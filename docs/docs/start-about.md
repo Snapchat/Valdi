@@ -83,7 +83,7 @@ UIView *view = [[SCValdiHelloWorldView alloc]
 ```java (works better than kotlin syntax highlighting)
 // In Android
 import com.snap.valdi.support.SupportValdiRuntimeManager
-import com.valdimodule.HelloWorldView
+import com.snap.hello_world.HelloWorldView
 
 val runtimeManager = SupportValdiRuntimeManager.createWithSupportLibs(this.applicationContext)
 val view: View = HelloWorldView.create(

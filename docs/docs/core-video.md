@@ -37,7 +37,7 @@ export class VideoExample extends StatefulComponent<{}, State> {
             onError={this.onVideoError}
             onCompleted={this.onCompleted}
             onProgressUpdated={this.onProgressUpdated}
-            src='https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4'
+            src='https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'
           ></video>
           <view style={controlsStyle}>
             <CoreButton

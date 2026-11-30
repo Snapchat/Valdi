@@ -136,7 +136,7 @@ Registers a function or unsubscribable (like an RxJS Subscription) which will be
 **Example with RxJS:**
 ```tsx
 import { Component } from 'valdi_core/src/Component';
-import { interval } from 'valdi_rxjs/src/interval';
+import { interval } from 'valdi_rxjs/src/observable/interval';
 
 export class MyComponent extends Component {
   onCreate() {

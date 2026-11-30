@@ -140,7 +140,7 @@ Compose's `Column`, `Row`, and `Box` map to Valdi's flexbox-based `<view>` and `
 | `Modifier.fillMaxHeight()` | `height="100%"` |
 | `Modifier.padding(16.dp)` | `padding={16}` (on any element) |
 | `Modifier.background(Color.White)` | `backgroundColor="#ffffff"` |
-| `Modifier.clip(RoundedCornerShape(8.dp))` | `borderRadius={8} clipToBounds={true}` |
+| `Modifier.clip(RoundedCornerShape(8.dp))` | `borderRadius={8} slowClipping={true}` |
 | `Modifier.clickable { }` | `onTap={this.handler}` on `<view>` |
 | `Arrangement.Center` / `Alignment.Center` | `justifyContent="center" alignItems="center"` |
 
@@ -271,9 +271,9 @@ See [Provider documentation](./advanced-provider.md).
 | Compose (Navigation component) | Valdi |
 |---|---|
 | `NavHost` | `<NavigationRoot>` |
-| `navController.navigate("detail")` | `this.navigationController.push(DetailPage, viewModel)` |
+| `navController.navigate("detail")` | `this.navigationController.push(DetailPage, viewModel, context)` |
 | `navController.popBackStack()` | `this.navigationController.pop()` |
-| `ModalBottomSheet` / `Dialog` | `this.navigationController.present(Page, viewModel)` |
+| `ModalBottomSheet` / `Dialog` | `this.navigationController.present(Page, viewModel, context)` |
 | `rememberNavController()` | `this.navigationController` (available on `NavigationPageComponent`) |
 
 ## Networking

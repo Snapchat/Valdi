@@ -4,7 +4,7 @@ To support the ability to listen to and respond to native-side and user interact
 
 ## View and Layout Events
 
-In Valdi the `<view>` or `<layout>` elements exposes some lifecycle events such as `onLayout`, `onViewPortChanged`, `onLayoutComplete`, `onVisible`, `onMeasure`, etc., which can be called with a `Frame` that describes the actual components.
+In Valdi the `<view>` or `<layout>` elements exposes some lifecycle events such as `onLayout`, `onViewportChanged`, `onLayoutComplete`, `onVisibilityChanged`, `onMeasure`, etc., which can be called with a `Frame` that describes the actual components.
 
 These view and layout based events will also receive information regarding its position and dimensions with the defined interface of an `ElementFrame`.
 

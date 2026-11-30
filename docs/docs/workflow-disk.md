@@ -10,7 +10,7 @@ You may also choose to install a tool like `ncdu` to clean up your local disk, d
 
 #### Bazel & Valdi
 
-In your top level project folder (containing a `WORKSPACE` file):
+In your top level project folder (containing a `MODULE.bazel` file):
 
 ```bash
 cd path/to/your/project

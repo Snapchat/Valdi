@@ -24,10 +24,10 @@ bazel test //src/valdi_modules/src/valdi/your_module_name:test
 
 ### How to iterate on my tests using the hot reloader?
 
-You can run your unit tests with both the VSCode debugger and the hot reloader. This enables you to iterate on your tests as well as debug them. To enable the debugger and hot reloader service, you need to pass the `--//src/valdi_modules/bzl:hot_reload_enabled` flag to the Bazel invocation. Tests running with the hot reloader should be run using `bazel run` instead of `bazel test`, so that you can get your logs in the console.
+You can run your unit tests with both the VSCode debugger and the hot reloader. This enables you to iterate on your tests as well as debug them. To enable the debugger and hot reloader service, you need to pass the `--@valdi//bzl/valdi:hot_reload_enabled` flag to the Bazel invocation. Tests running with the hot reloader should be run using `bazel run` instead of `bazel test`, so that you can get your logs in the console.
 
 - Start the hot reloader (using `valdi hotreload`)
-- Run `bazel run //src/valdi_modules/src/valdi/your_module_name:test --//src/valdi_modules/bzl:hot_reload_enabled` to run the standalone test runtime in hot reload mode
+- Run `bazel run //src/valdi_modules/src/valdi/your_module_name:test --@valdi//bzl/valdi:hot_reload_enabled` to run the standalone test runtime in hot reload mode
 
 Now, whenever you edit the test files in `your_module_name/test` and hit save, the hot reloader will compile and send
 the updated tests to the standalone runtime, which will then re-run the tests and show you the results.

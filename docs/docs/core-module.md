@@ -21,7 +21,7 @@ Requirements for Valdi module names:
 
 Recommended Directory Structure:
 my_application/          # Root directory of your application
-├── WORKSPACE            # Bazel Workspace
+├── MODULE.bazel         # Bazel module (bzlmod)
 ├── BUILD.bazel          # Bazel build
 └── modules/
     ├── module_a/
@@ -42,7 +42,7 @@ my_application/          # Root directory of your application
 ## Project Structure
 
 A Valdi project is defined by:
-- **`WORKSPACE`**: The Bazel workspace file that defines external dependencies. Created automatically by `valdi bootstrap`.
+- **`MODULE.bazel`**: The Bazel module file that defines external dependencies. Created automatically by `valdi bootstrap`.
 - **`.bazelrc`**: Bazel configuration file with build settings.
 - **User Config** (`~/.valdi/config.yaml`): Per-user CLI settings (created by `valdi bootstrap`).
 - **Modules**: A list of directories, each containing a `BUILD.bazel` file defining a Valdi module.
@@ -118,19 +118,19 @@ bazel path of iOS sources this module depends on.
 
 Class prefix to use for the generated Objective-C classes.
 
-#### `ios_output_target` (Default: `debug`)
+#### `ios_output_target` (Default: `release`)
 
 One of: `debug` or `release`.
-Change the output_target to `release` if you'd like your module to be available in non-debug builds. Defaults to `debug` to avoid accidentally leaking in-development features.
+Set it to `debug` to keep an in-development module out of non-debug builds.
 
 #### `android_class_path`
 
 Package prefix to use for generated Kotlin classes.
 
-#### `android_output_target` (Default: `debug`)
+#### `android_output_target` (Default: `release`)
 
 One of: `debug` or `release`.
-Change the output_target to `release` if you'd like your module to be available in non-debug builds. Defaults to `debug` to avoid accidentally leaking in-development features.
+Set it to `debug` to keep an in-development module out of non-debug builds.
 
 #### `res`
 

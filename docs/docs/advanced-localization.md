@@ -61,7 +61,7 @@ onRender() {
 
 // ...
 ```
-Note that the `Strings` module exported property names are camelCased based on the snake_case localizable key provided in `strings.yaml`. E.g. in the above example the snake_case `hello_world` string is referred to using camelCase `helloWorld`.
+Note that the `Strings` module exported property names are camelCased based on the snake_case localizable key provided in `strings-en.json`. E.g. in the above example the snake_case `hello_world` string is referred to using camelCase `helloWorld`.
 
 ### 5. Use strings from Kotlin code:
 
