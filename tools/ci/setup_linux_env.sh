@@ -152,22 +152,50 @@ fetch_cached() {
 }
 
 # libtinfo5 is not in the default repos on Ubuntu 24.04+ (used by newer GHA runners).
-# Fall back to the 22.04 archive package if apt can't find it. Discover the deb
-# filename dynamically so a security-update revision bump (Ubuntu drops the old
-# file when it publishes the new one) doesn't 404 our pinned URL.
-ARCHIVE_URL="https://archive.ubuntu.com/ubuntu/pool/universe/n/ncurses"
+# Fall back to the 22.04 package if apt can't find it. Look it up in the package index
+# apt itself reads, not the pool directory listing: the archive mirrors answer listings
+# with 403 at times, and the index also carries the sha256 to check the download against.
+UBUNTU_MIRROR="https://archive.ubuntu.com/ubuntu"
+
+# Prints "<pool path> <sha256>" for the newest 22.04 libtinfo5.
+libtinfo5_index_entry() {
+    local pocket index entry
+    index=$(mktemp)
+    for pocket in jammy-updates jammy; do
+        if curl -fsSL --retry 3 --retry-all-errors -o "$index" "$UBUNTU_MIRROR/dists/$pocket/universe/binary-amd64/Packages.gz"; then
+            entry=$(gzip -dc "$index" | awk '/^Package: libtinfo5$/{p=1} p&&/^Filename:/{f=$2} p&&/^SHA256:/{print f, $2; p=0}' | tail -n1)
+            if [ -n "$entry" ]; then
+                rm -f "$index"
+                echo "$entry"
+                return 0
+            fi
+        fi
+    done
+    rm -f "$index"
+    return 1
+}
+
 if ! apt_installed libtinfo5 && { apt_update_once; ! sudo apt-get install -y libtinfo5 2>/dev/null; }; then
     echo "libtinfo5 not available in apt, downloading from Ubuntu archive..."
     DEB=$(ls "$DOWNLOAD_CACHE" 2>/dev/null | grep -E '^libtinfo5_.*_amd64\.deb$' | sort -Vu | tail -n1 || true)
-    if [ -z "$DEB" ]; then
-        DEB=$(curl -fsSL --retry 3 --retry-all-errors "$ARCHIVE_URL/" | grep -oE 'libtinfo5_[^"]*_amd64\.deb' | sort -Vu | tail -n1)
+    if [ -n "$DEB" ]; then
+        fetch_cached "unused" "$DEB"
+    else
+        ENTRY=$(libtinfo5_index_entry) || {
+            echo "Could not find libtinfo5 in the jammy package index at $UBUNTU_MIRROR" >&2
+            exit 1
+        }
+        DEB_PATH="${ENTRY% *}"
+        DEB_SHA256="${ENTRY#* }"
+        DEB="$(basename "$DEB_PATH")"
+        echo "Fetching $DEB"
+        fetch_cached "$UBUNTU_MIRROR/$DEB_PATH" "$DEB"
+        if ! echo "$DEB_SHA256  $DEB" | sha256sum -c -; then
+            if [ -n "$DOWNLOAD_CACHE" ]; then rm -f "$DOWNLOAD_CACHE/$DEB"; fi
+            rm -f "$DEB"
+            exit 1
+        fi
     fi
-    if [ -z "$DEB" ]; then
-        echo "Could not locate a libtinfo5 deb under $ARCHIVE_URL/" >&2
-        exit 1
-    fi
-    echo "Fetching $DEB"
-    fetch_cached "$ARCHIVE_URL/$DEB" "$DEB"
     sudo apt install -y "./$DEB"
     rm "$DEB"
 fi
