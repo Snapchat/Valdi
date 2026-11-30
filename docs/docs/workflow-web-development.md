@@ -44,6 +44,8 @@ The compiler remains the only source monitor. Its normal Watchman subscription e
 
 A `valdi_module` may provide browser-only code with `web_deps`. Web dependencies must be typed `ts_project` targets, not filegroups.
 
+If the module's Valdi source imports a native TypeScript API that the web dependency implements, also declare `web_register_native_module_id_overrides`. Without it the browser implementation is bundled, but nothing exists at the imported module id and the bundler reports `Module not found`. See [`web_register_native_module_id_overrides`](./core-module.md#web_register_native_module_id_overrides) for the mapping and an example.
+
 Custom views use `webClass`, with factories exported through `webPolyglotViews`. A factory receives its container DOM element and may return a `changeAttribute(name, value)` handler.
 
 See [Native custom views](./native-customviews.md) for a complete cross-platform example.
