@@ -183,6 +183,8 @@ jobs:
           service_account_ro: ${{ vars.GCP_SERVICE_ACCOUNT_RO }}
           cache_bucket: ${{ vars.BAZEL_CACHE_BUCKET }}
           cache_key: valdi-tsan-tests
+          # Nightly only, so no fork PR restores this, and the remote cache already holds the outputs.
+          disk_cache: 'false'
 
       - name: Restore CI download cache
         uses: ./.github/actions/download-cache
