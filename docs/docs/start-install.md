@@ -4,6 +4,7 @@
 
 ## Prerequisites
 
+- **Host:** an Apple Silicon Mac or a Linux machine. Intel Macs aren't supported.
 - **All platforms:** [Node.js](https://nodejs.org/) 20 or later (22 recommended)
 - **macOS:** Xcode 26.5 or 27; see [Prerequisites](../INSTALL.md#prerequisites).
 

@@ -59,18 +59,13 @@ Tests are critical - add tests for new features and error cases. Run the test su
 
 ## Build
 
-### Using the update script (recommended):
+### Using Bazel (recommended):
 
 ```bash
-cd compiler/compiler
-./scripts/update_compiler_bazel.sh -o bin/compiler
+bazel build //compiler/compiler:local_valdi_compiler
 ```
 
-This script:
-- Builds the compiler with Bazel (`//compiler/compiler:local_valdi_compiler`); no Swift toolchain install is required
-- Builds the compiler for the correct architecture (on macOS, lipos arm64 + x86_64 into a universal binary and codesigns it)
-- Copies the binary to `bin/compiler/macos/valdi_compiler` (or `linux/valdi_compiler`)
-- Handles platform differences (macOS vs Linux)
+There are no prebuilt compiler binaries: the compiler is built from source only, and Bazel rebuilds it as part of normal builds when its sources change. No Swift toolchain install is required.
 
 ### Alternative: Using Xcode
 

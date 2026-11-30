@@ -26,15 +26,14 @@ import { StatefulComponent } from 'valdi_core/src/Component';
 class Counter extends StatefulComponent<ViewModel, State> {
   state = { count: 0 };
   
-  incrementCount() {
+  incrementCount = () => {
     this.setState({ count: this.state.count + 1 }); // setState auto re-renders
-  }
+  };
   
   onRender() {
-    <button 
-      title={`Count: ${this.state.count}`}
-      onPress={this.incrementCount}
-    />;
+    <view onTap={this.incrementCount}>
+      <label value={`Count: ${this.state.count}`} />
+    </view>;
   }
 }
 ```
@@ -79,8 +78,8 @@ class DataComponent extends StatefulComponent<ViewModel, State> {
 **AI might suggest:**
 ```typescript
 // ❌ WRONG - Functional components don't exist in Valdi
-const Button = ({ title, onPress }) => {
-  return <button title={title} onPress={onPress} />;
+const Button = ({ title, onTap }) => {
+  return <view onTap={onTap}><label value={title} /></view>;
 };
 ```
 
@@ -91,15 +90,14 @@ import { Component } from 'valdi_core/src/Component';
 
 interface ButtonViewModel {
   title: string;
-  onPress: () => void;
+  onTap: () => void;
 }
 
 class Button extends Component<ButtonViewModel> {
   onRender() {
-    <button 
-      title={this.viewModel.title} 
-      onPress={this.viewModel.onPress} 
-    />;
+    <view onTap={this.viewModel.onTap}>
+      <label value={this.viewModel.title} />
+    </view>;
   }
 }
 ```
@@ -243,7 +241,7 @@ Add this to your workspace settings:
 
 ### Claude Code
 
-Run `valdi skills install --for=claude` to install Valdi skills globally into Claude Code (`~/.claude/plugins/valdi/skills/`). Skills activate automatically when you work on Valdi projects in any directory.
+Run `valdi skills install --for=claude` to install Valdi skills globally into Claude Code (`~/.claude/skills/`). Skills activate automatically when you work on Valdi projects in any directory.
 
 For one-off conversations without skills installed, include this in your first message:
 

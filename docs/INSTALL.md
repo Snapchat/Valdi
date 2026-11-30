@@ -7,6 +7,8 @@ This guide will help you set up your development environment and get started wit
 ## Prerequisites
 
 ### All Platforms
+**Use an Apple Silicon Mac or a Linux machine.** Intel Macs aren't supported (see [Troubleshooting](./docs/help-troubleshooting.md#setup-issues)).
+
 **Install [Node.js](https://nodejs.org/) 20 or later** (22 recommended; it's what Valdi's CI uses). You need `npm` to install the Valdi CLI. On macOS you can use `brew install node`.
 
 ### macOS
@@ -16,7 +18,7 @@ This guide will help you set up your development environment and get started wit
 > **Supported toolchain:** Valdi is tested with **Xcode 26.5** on **macOS 26** and **Xcode 27** on **macOS 27**. A project created with an older Valdi release needs to update Valdi to build with Xcode 27 (see [Troubleshooting](./TROUBLESHOOTING.md#xcode-27-libcxx)). If you have several Xcode versions installed, see [Troubleshooting](./TROUBLESHOOTING.md#bazel-uses-the-wrong-xcode-version) to make sure Bazel picks the one you want.
 
 ### Linux
-No other prerequisites. The Valdi CLI installs everything else.
+No other prerequisites. The Valdi CLI installs everything else. Note that `valdi dev_setup` downloads the x86-64 build of Bazelisk.
 
 ### What `valdi dev_setup` installs
 - **macOS:** Homebrew (if missing), then `npm`, `bazelisk`, `openjdk@17`, `temurin`, `watchman`, `ios-webkit-debug-proxy` and `android-platform-tools` via Homebrew
@@ -106,7 +108,7 @@ valdi hotreload
 Valdi apps are standard TypeScript/TSX projects, so no Valdi-specific editor extensions are required — syntax highlighting and type checking come from the workspace TypeScript version (configured below). Device logs and debugging are handled by the CLI and standard tooling:
 
 - **Device logs:** `valdi log`
-- **Debugging:** the JavaScript runtime is debuggable over the Chrome DevTools Protocol; no custom debugger extension is needed. CDP debugging requires the Hermes engine, which isn't the default. See the [Hermes Debugger guide](./docs/workflow-hermes-debugger.md) to switch to it and attach the debugger.
+- **Debugging:** the JavaScript runtime is debuggable over the Chrome DevTools Protocol; no custom debugger extension is needed. CDP debugging requires the Hermes engine. Projects created with `valdi bootstrap` use it by default wherever it is compiled in: debug builds on iOS and Android, and all macOS builds. See the [Hermes Debugger guide](./docs/workflow-hermes-debugger.md) to enable it in other projects and attach the debugger.
 
 ### 1. Install VSCode or Cursor
 

@@ -42,7 +42,9 @@ class MyComponent extends StatefulComponent<ViewModel, State> {
   };
   
   onRender() {  // Returns void, not JSX!
-    <button title={`Count: ${this.state.count}`} onPress={this.handleClick} />;
+    <view onTap={this.handleClick}>
+      <label value={`Count: ${this.state.count}`} />
+    </view>;
   }
 }
 ```
@@ -94,8 +96,6 @@ const MyComponentWithProvider = withProviders(MyServiceProvider)(MyComponent);
   <label value="Click me" />
 </view>
 
-<button title="Press me" onPress={this.handleAction} />
-
 // ❌ WRONG - No global keyboard events
 window.addEventListener('keydown', ...);  // Doesn't work!
 document.addEventListener('click', ...);  // Doesn't work!
@@ -116,7 +116,7 @@ document.addEventListener('click', ...);  // Doesn't work!
 )}
 ```
 
-**Important**: Valdi doesn't support `addEventListener`, `keydown`, or other global DOM events. Use element-specific callbacks like `onTap`, `onPress`, `onChange`, etc. For keyboard input on macOS desktop, use a polyglot `<custom-view>` with a native NSView that captures `keyDown:` events and forwards them via a bound callback attribute.
+**Important**: Valdi doesn't support `addEventListener`, `keydown`, or other global DOM events. Use element-specific callbacks like `onTap`, `onChange`, etc. For keyboard input on macOS desktop, use a polyglot `<custom-view>` with a native NSView that captures `keyDown:` events and forwards them via a bound callback attribute.
 
 ## Timers and Scheduling
 
@@ -426,7 +426,7 @@ interface GameState {
 3. **Using this.props** - Should be this.viewModel
 4. **Wrong lifecycle names** - onCreate/onViewModelUpdate/onDestroy (not mount/update/unmount)
 5. **Suggesting scheduleRender()** - Deprecated, use StatefulComponent + setState()
-6. **Using addEventListener** - Use element callbacks like onTap, onPress, onChange
+6. **Using addEventListener** - Use element callbacks like onTap, onChange
 7. **Using setInterval/setTimeout directly** - Use this.setTimeoutDisposable()
 8. **Using CSS properties that don't exist** - No paddingHorizontal, paddingVertical, paddingInline. (`gap`/`rowGap`/`columnGap` DO now exist (Yoga upgrade), though margins remain the common way children are spaced in existing code.)
 9. **Using `flex: 1`** - `flex` doesn't exist on `View`; use `flexGrow: 1` instead

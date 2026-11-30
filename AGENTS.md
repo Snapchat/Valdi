@@ -130,12 +130,13 @@ class MyComponent extends StatefulComponent<ViewModel, State> {
     // JSX is written as a statement, not returned
     <view>
       <label value={`Count: ${this.state.count}`} />
-      <button 
-        title="Increment"
-        onPress={() => {
+      <view
+        onTap={() => {
           this.setState({ count: this.state.count + 1 }); // setState triggers re-render
         }}
-      />
+      >
+        <label value="Increment" />
+      </view>
     </view>;
   }
 }
@@ -172,7 +173,9 @@ class Counter extends StatefulComponent<ViewModel, State> {
   };
   
   onRender() {
-    <button title={`Count: ${this.state.count}`} onPress={this.handleClick} />;
+    <view onTap={this.handleClick}>
+      <label value={`Count: ${this.state.count}`} />
+    </view>;
   }
 }
 
@@ -354,16 +357,11 @@ When adding a flag or setting, put it here:
 ### Building the Compiler
 
 ```bash
-# Build the compiler
-bazel build //compiler/compiler:valdi-compiler
-
-# After building, move the binary to bin/ directory for use by the toolchain
-# The exact path depends on your platform (macos/linux and architecture)
-# Example for macOS ARM64:
-cp bazel-bin/compiler/compiler/valdi-compiler bin/compiler/macos/arm64/
+# Build the compiler from source
+bazel build //compiler/compiler:local_valdi_compiler
 ```
 
-Note: Pre-built compiler binaries are checked in to `/bin/compiler/` for convenience, but you can build and use your own version during development.
+Note: There are no prebuilt compiler binaries. The compiler is built from source only, and Bazel does that as part of your normal build, so you rarely need to build it by hand.
 
 ### Running Tests
 
@@ -406,22 +404,23 @@ Use existing apps in `/apps/` as templates. Each app needs:
 
 ## Toolchain Locations
 
-Pre-built binaries are stored in `/bin/`:
-- Compiler binaries for Linux/macOS
-- SQLite compiler for data persistence
-- Other build tools
+`/bin/` defines the Bazel targets for the toolchain (see `/bin/BUILD.bazel`):
+- The compiler companion
+- The SQLite compiler for data persistence
+
+The Valdi compiler itself is built from source with `//compiler/compiler:local_valdi_compiler`.
 
 ## Platform-Specific Notes
 
 ### iOS
 - Uses Objective-C++ bridge layer for TypeScript-native communication
 - Metal for GPU-accelerated rendering
-- See `/valdi/src/ios/` for platform implementations
+- See `/valdi/src/valdi/ios/` for platform implementations
 
 ### Android
 - Kotlin/Java implementations
 - Uses Android NDK for C++ integration
-- See `/valdi/src/android/` for platform implementations
+- See `/valdi/src/valdi/android/` for platform implementations
 
 ### Web
 - TypeScript runtime for web targets
@@ -621,7 +620,7 @@ String management for multi-language support:
 3. **Generated code exists** - Some files are auto-generated from Djinni interfaces
 4. **Performance is paramount** - This is a production UI framework used at scale
 5. **Follow existing patterns** - This is a mature codebase with established conventions
-6. **TypeScript is compiled** - Unlike React Native, this doesn't run JavaScript at runtime
+6. **TypeScript is compiled** - It is compiled to minified JavaScript and runs in an embedded JavaScript engine (JavaScriptCore, QuickJS or Hermes). QuickJS is the default engine for ahead-of-time bytecode (`js_bytecode_format`); Hermes can also be configured to compile bytecode ahead of time. There is no WebView and no bridge to a browser
 7. **Native integration is deep** - Direct access to platform APIs via polyglot modules
 
 ## Quick Reference Commands
@@ -671,11 +670,16 @@ Valdi includes a built-in testing framework:
 - See `/docs/docs/workflow-testing.md`
 
 ```typescript
-import { TestRunner } from 'valdi_core/src/TestRunner';
+import 'jasmine/src/jasmine';
+import { valdiIt } from 'valdi_test/test/JSXTestUtils';
 
-TestRunner.test('component renders correctly', () => {
-  const component = new MyComponent();
-  // Test assertions
+describe('MyComponent', () => {
+  valdiIt('renders', async driver => {
+    const nodes = driver.render(() => {
+      <MyComponent />;
+    });
+    expect(nodes.length).toBe(1);
+  });
 });
 ```
 
@@ -797,7 +801,7 @@ Scoped (trace to consumers, review lighter): `apps/**`, `docs/**`, examples.
 
 - Continuous gestures (drag, pinch, rotate) are hot paths. Treat them like render code.
 - SnapDrawing is allocation-sensitive, and a synchronous API design can deadlock when the main thread races draw calls.
-- `compiler/**`: check codegen and output changes for backward compatibility. When compiler source changes, confirm any pinned prebuilt-archive hashes are updated too.
+- `compiler/**`: check codegen and output changes for backward compatibility.
 
 ### Memory / OOM (C++ runtime, TS modules, decode and asset paths)
 
