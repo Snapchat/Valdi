@@ -95,6 +95,14 @@ runs:
         > "$CACHE_RC"
         echo "BAZEL_CACHE_RC=$CACHE_RC" >> "$GITHUB_ENV"
 
+        # `common`, not `build`: query does not inherit build options, and the select_tests
+        # queries are the first thing to fetch external repos in some jobs. See
+        # tools/ci/downloader_config.txt.
+        echo "common --downloader_config=$GITHUB_WORKSPACE/tools/ci/downloader_config.txt" >> .bazelrc.local
+        echo "common --http_connector_attempts=12" >> .bazelrc.local
+        echo "common --downloader_config=$GITHUB_WORKSPACE/tools/ci/downloader_config.txt" >> "$CACHE_RC"
+        echo "common --http_connector_attempts=12" >> "$CACHE_RC"
+
         if [ "$SKIP_REMOTE" = "true" ]; then
           exit 0
         fi
