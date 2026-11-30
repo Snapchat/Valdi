@@ -60,14 +60,34 @@ if [[ $(uname) == Linux ]]; then
 
     EXTERNAL_FLAG="--//bzl/valdi:use_local_compiler=true"
     DEPS_FILE=$(mktemp)
-    trap 'rm -f "$DEPS_FILE"' EXIT
+    CQUERY_ERR=$(mktemp)
+    trap 'rm -f "$DEPS_FILE" "$CQUERY_ERR"' EXIT
 
-    if bzl cquery //valdi:test_layout "$EXTERNAL_FLAG" --output=label 2>/dev/null; then
+    # Runs bzl cquery with stdout going to $1 and stderr kept in $CQUERY_ERR. Retries once, because
+    # the first analysis fetches external repos and a network blip there is not a graph problem.
+    cquery_retry() {
+        local out="$1" attempt
+        shift
+        for attempt in 1 2; do
+            if bzl cquery "$@" >"$out" 2>"$CQUERY_ERR"; then
+                return 0
+            fi
+            if (( attempt == 1 )); then
+                echo "cquery failed, retrying once. Last Bazel output:"
+                tail -n 20 "$CQUERY_ERR"
+                sleep "${CQUERY_RETRY_DELAY:-30}"
+            fi
+        done
+        return 1
+    }
+
+    if cquery_retry "$DEPS_FILE" //valdi:test_layout "$EXTERNAL_FLAG" --output=label; then
+        cat "$DEPS_FILE"
         pass "test_layout analyzable with use_local_compiler=true"
 
         # Write deps to a file (can be tens of thousands of lines — too large
         # for a shell variable without hitting ARG_MAX on printf).
-        if bzl cquery "deps(//valdi:test_layout)" "$EXTERNAL_FLAG" --output=label >"$DEPS_FILE" 2>/dev/null; then
+        if cquery_retry "$DEPS_FILE" "deps(//valdi:test_layout)" "$EXTERNAL_FLAG" --output=label; then
             if grep -q '//valdi:valdi_jscore' "$DEPS_FILE"; then
                 fail "valdi_jscore reachable from test_layout under use_local_compiler=true — will cause link failures"
             else
@@ -80,10 +100,18 @@ if [[ $(uname) == Linux ]]; then
                 fail "valdi_hermes NOT reachable from test_layout — no JS engine available"
             fi
         else
+            tail -n 40 "$CQUERY_ERR"
             fail "deps() query failed for test_layout"
         fi
     else
-        echo "SKIP: cquery failed (Swift toolchain likely not installed) — structural checks above are sufficient"
+        tail -n 40 "$CQUERY_ERR"
+        # GitHub Actions runners have the toolchains, so a failure there is real (often a failed
+        # external repo fetch) and must not pass as a skip.
+        if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+            fail "cquery failed for test_layout (Bazel output above)"
+        else
+            echo "SKIP: cquery failed (Swift toolchain likely not installed) — structural checks above are sufficient"
+        fi
     fi
 else
     echo ""
