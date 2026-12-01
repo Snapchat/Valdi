@@ -1282,6 +1282,29 @@ class SwiftValdiMarshallerTests : XCTestCase {
         }
     }
 
+    func testPushObjectDoesNotLeakClassName() throws {
+        // A long name makes a per-push leak dwarf unrelated allocator noise.
+        let className = String(repeating: "a", count: 4096)
+        registerProxy(className, ValdiMarshallerTestDoubleObject.self)
+        let pushCount = 1000
+
+        func heapBytesInUse() -> Int {
+            var stats = malloc_statistics_t()
+            malloc_zone_statistics(nil, &stats)
+            return Int(stats.size_in_use)
+        }
+
+        try withMarshaller { _ = try $0.pushObject(className: className) }
+        let before = heapBytesInUse()
+        try withMarshaller { marshaller in
+            for _ in 0..<pushCount {
+                _ = try marshaller.pushObject(className: className)
+            }
+        }
+        let growth = heapBytesInUse() - before
+        XCTAssertLessThan(growth, pushCount * className.utf8.count / 4)
+    }
+
     func testStringMarshallingPerformance() throws {
         self.measure {
             do {
