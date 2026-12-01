@@ -16,6 +16,7 @@ import { RendererError } from 'valdi_core/src/utils/RendererError';
 import 'jasmine/src/jasmine';
 import { PropertyList } from 'valdi_tsx/src/PropertyList';
 import { ViewFactory } from 'valdi_tsx/src/ViewFactory';
+import { legacyAccessorsThrowWhenProxyRefusesDefine, prototypeLookupsAfterProxyHasMiss } from './EngineSupport';
 import { RawRenderRequestEntryType, RendererTestDelegate } from './RendererTestDelegate';
 
 const createdRenderers: Renderer[] = [];
@@ -2753,8 +2754,15 @@ describe('Renderer', () => {
     expect(overlay.constructor).toBe(Object);
     expect(overlay.__defineGetter__).toBe(objectPrototype.__defineGetter__);
     expect(overlay.__defineSetter__).toBe(objectPrototype.__defineSetter__);
-    expect(() => overlay.__defineGetter__('injectedGetter', () => 'value')).toThrowError(TypeError);
-    expect(() => overlay.__defineSetter__('injectedSetter', () => {})).toThrowError(TypeError);
+    const defineInjectedGetter = () => overlay.__defineGetter__('injectedGetter', () => 'value');
+    const defineInjectedSetter = () => overlay.__defineSetter__('injectedSetter', () => {});
+    if (legacyAccessorsThrowWhenProxyRefusesDefine) {
+      expect(defineInjectedGetter).toThrowError(TypeError);
+      expect(defineInjectedSetter).toThrowError(TypeError);
+    } else {
+      expect(defineInjectedGetter).not.toThrow();
+      expect(defineInjectedSetter).not.toThrow();
+    }
     expect(Object.getOwnPropertyDescriptor(viewModel, 'injectedGetter')).toBeUndefined();
     expect(Object.getOwnPropertyDescriptor(viewModel, 'injectedSetter')).toBeUndefined();
     expect(Object.getOwnPropertyDescriptor(overlay, 'injectedGetter')).toBeUndefined();
@@ -2975,7 +2983,9 @@ describe('Renderer', () => {
     expect(trapCalls.has).toBeGreaterThan(callsBeforeReadChecks.has);
     expect(trapCalls.ownKeys).toBe(callsBeforeReadChecks.ownKeys);
     expect(trapCalls.descriptor).toBe(callsBeforeReadChecks.descriptor);
-    expect(trapCalls.prototype).toBe(callsBeforeReadChecks.prototype);
+    // 'second' is the only `in` check the source reports as missing, which costs one prototype
+    // lookup on some engines.
+    expect(trapCalls.prototype).toBe(callsBeforeReadChecks.prototype + prototypeLookupsAfterProxyHasMiss);
     expect(trapCalls.extensible).toBe(callsBeforeReadChecks.extensible);
 
     expect(Reflect.set(firstOverlay, 'second', 'mutated')).toBeFalse();
