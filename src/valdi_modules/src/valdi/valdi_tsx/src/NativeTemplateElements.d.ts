@@ -1423,6 +1423,16 @@ export interface TextView extends _TextView, CommonEditTextInterface, ContainerT
   textOverflow?: 'ellipsis' | 'clip';
 
   /**
+   * Line break strategy for text wrapping.
+   * 'noPushOut' disables orphan avoidance (PushOut), which otherwise pulls a word from the previous
+   * line when the last line holds only one word. This keeps line 1 stable while typing on line 2.
+   * iOS: maps to NSLineBreakStrategyStandard & ~NSLineBreakStrategyPushOut (Hangul word priority unchanged).
+   * Android: maps to Layout.BREAK_STRATEGY_SIMPLE (API 23+; no-op on earlier versions).
+   * @default: undefined (Standard/high-quality strategy with orphan avoidance enabled)
+   */
+  lineBreakStrategy?: 'noPushOut';
+
+  /**
    * Rendering size of each line of the text view as a multiple of the font height.
    * If the lineHeight value is above 1, spacing is added on top of each line of the text.
    * @default: 1

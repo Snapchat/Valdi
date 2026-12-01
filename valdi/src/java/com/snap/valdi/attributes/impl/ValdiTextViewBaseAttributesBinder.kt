@@ -1,6 +1,9 @@
 package com.snap.valdi.attributes.impl
 
 import android.content.Context
+import android.os.Build
+import android.text.Layout
+import android.widget.EditText
 import com.snap.valdi.attributes.AttributesBindingContext
 import com.snap.valdi.attributes.impl.animations.ValdiAnimator
 import com.snap.valdi.attributes.impl.fonts.FontManager
@@ -78,10 +81,34 @@ class ValdiTextViewBaseAttributesBinder(
         view.onSelectionChangeFunction = null
     }
 
+    fun applyLineBreakStrategy(view: ValdiTextViewBase, value: String, animator: ValdiAnimator?) {
+        if (value == "noPushOut") {
+            setBreakStrategy(view, Layout.BREAK_STRATEGY_SIMPLE)
+        } else {
+            resetLineBreakStrategy(view, animator)
+        }
+    }
+
+    fun resetLineBreakStrategy(view: ValdiTextViewBase, animator: ValdiAnimator?) {
+        val default = if (view.bindingTextView is EditText) {
+            Layout.BREAK_STRATEGY_SIMPLE
+        } else {
+            Layout.BREAK_STRATEGY_HIGH_QUALITY
+        }
+        setBreakStrategy(view, default)
+    }
+
+    private fun setBreakStrategy(view: ValdiTextViewBase, strategy: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            view.bindingTextView.breakStrategy = strategy
+        }
+    }
+
     override fun bindAttributes(attributesBindingContext: AttributesBindingContext<ValdiTextViewBase>) {
         bindTextAttributes(attributesBindingContext)
         attributesBindingContext.bindBooleanAttribute("selectable", false, this::applySelectable, this::resetSelectable)
         attributesBindingContext.bindUntypedAttribute("selection", false, this::applySelection, this::resetSelection)
         attributesBindingContext.bindFunctionAttribute("onSelectionChange", this::applyOnSelectionChange, this::resetOnSelectionChange)
+        attributesBindingContext.bindStringAttribute("lineBreakStrategy", true, this::applyLineBreakStrategy, this::resetLineBreakStrategy)
     }
 }

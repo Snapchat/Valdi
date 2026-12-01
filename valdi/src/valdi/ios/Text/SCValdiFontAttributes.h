@@ -39,4 +39,8 @@ FOUNDATION_EXPORT NSAttributedStringKey const SCValdiLineHeightAbsoluteAttribute
 
 + (void)applyLineHeightInAttributes:(NSMutableDictionary<NSAttributedStringKey, id>*)attributes font:(UIFont*)font;
 
++ (NSLineBreakStrategy)lineBreakStrategyFromAttributeValue:(NSString*)value;
+
+- (SCValdiFontAttributes*)fontAttributesBySettingLineBreakStrategy:(NSLineBreakStrategy)lineBreakStrategy;
+
 @end

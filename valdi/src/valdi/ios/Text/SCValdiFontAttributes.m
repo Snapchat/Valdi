@@ -12,6 +12,7 @@
 NSAttributedStringKey const SCValdiLineHeightAttributeName = @"valdi_lineHeight";
 NSAttributedStringKey const SCValdiLineHeightAbsoluteAttributeName = @"valdi_lineHeightAbsolute";
 static CGFloat const SCValdiBaselineOffsetEpsilon = 0.001;
+static NSString * const SCValdiLineBreakStrategyNoPushOutValue = @"noPushOut";
 
 NSTextAlignment SCValdiFontAttributesResolveTextAlignment(NSTextAlignment textAlignment, BOOL isRightToLeft)
 {
@@ -162,6 +163,39 @@ NSTextAlignment SCValdiFontAttributesResolveTextAlignment(NSTextAlignment textAl
             return _attributesResolvedLeftToRight;
         }
     }
+}
+
++ (NSLineBreakStrategy)lineBreakStrategyFromAttributeValue:(NSString *)value
+{
+    if ([value isEqualToString:SCValdiLineBreakStrategyNoPushOutValue]) {
+        return NSLineBreakStrategyStandard & ~NSLineBreakStrategyPushOut;
+    }
+    return NSLineBreakStrategyStandard;
+}
+
+- (SCValdiFontAttributes *)fontAttributesBySettingLineBreakStrategy:(NSLineBreakStrategy)lineBreakStrategy
+{
+    NSParagraphStyle *paragraphStyle = _attributesOriginal[NSParagraphStyleAttributeName];
+    if (paragraphStyle != nil && paragraphStyle.lineBreakStrategy == lineBreakStrategy) {
+        return self;
+    }
+
+    // Without an explicit paragraph style UIKit applies its own default strategy, which is not
+    // the same as NSParagraphStyle.defaultParagraphStyle, so the style has to be written out.
+    NSMutableParagraphStyle *updatedStyle =
+        paragraphStyle != nil ? [paragraphStyle mutableCopy] : [NSParagraphStyle.defaultParagraphStyle mutableCopy];
+    updatedStyle.lineBreakStrategy = lineBreakStrategy;
+
+    NSMutableDictionary *updatedAttributes = [_attributesOriginal mutableCopy];
+    updatedAttributes[NSParagraphStyleAttributeName] = [updatedStyle copy];
+
+    return [[SCValdiFontAttributes alloc] initWithAttributes:[updatedAttributes copy]
+                                                        font:_font
+                                                       color:_color
+                                                textAligment:_textAlignment
+                                               numberOfLines:_numberOfLines
+                                               lineBreakMode:_lineBreakMode
+                                        needAttributedString:_needAttributedString];
 }
 
 - (NSString *)debugDescription

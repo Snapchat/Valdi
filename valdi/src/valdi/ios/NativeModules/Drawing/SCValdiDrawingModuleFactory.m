@@ -27,23 +27,27 @@
 @interface SCValdiDrawingFontImpl: NSObject<SCValdiDrawingFont>
 
 - (instancetype)initWithFont:(SCValdiFont *)font
-                  lineHeight:(NSNumber* _Nullable)lineHeight;
+                  lineHeight:(NSNumber* _Nullable)lineHeight
+           lineBreakStrategy:(NSString* _Nullable)lineBreakStrategy;
 
 @end
 
 @implementation SCValdiDrawingFontImpl {
     SCValdiFont* _font;
     NSNumber* _Nullable _lineHeight;
+    NSString* _Nullable _lineBreakStrategy;
 }
 
 - (instancetype)initWithFont:(SCValdiFont*)font
                   lineHeight:(NSNumber* _Nullable)lineHeight
+           lineBreakStrategy:(NSString* _Nullable)lineBreakStrategy
 {
     self = [super init];
 
     if (self) {
         _font = font;
         _lineHeight = lineHeight;
+        _lineBreakStrategy = lineBreakStrategy;
     }
 
     return self;
@@ -81,6 +85,10 @@
                                                                             letterSpacing:nil
                                                                             numberOfLines:maxLines
                                                                              textOverflow:nil];
+
+    if (_lineBreakStrategy != nil) {
+        fontAttributes = [fontAttributes fontAttributesBySettingLineBreakStrategy:[SCValdiFontAttributes lineBreakStrategyFromAttributeValue:_lineBreakStrategy]];
+    }
 
     CGFloat maxWidthF = maxWidth != nil ? maxWidth.doubleValue : CGFLOAT_MAX;
     CGFloat maxHeightF = maxHeight != nil ? maxHeight.doubleValue : CGFLOAT_MAX;
@@ -145,7 +153,8 @@
     SCValdiFont *font = [SCValdiFont fontFromValdiAttribute:specs.font fontManager:_fontManager];
 
     return [[SCValdiDrawingFontImpl alloc] initWithFont:font
-                                                   lineHeight:specs.lineHeight];
+                                             lineHeight:specs.lineHeight
+                                      lineBreakStrategy:specs.lineBreakStrategy];
 }
 
 - (BOOL)isFontRegisteredWithFontName:(NSString * _Nonnull)fontName

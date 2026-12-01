@@ -76,6 +76,7 @@ class DrawingModuleImpl(
         return DrawingModuleFontImpl(typeface,
                 fontSizePixels,
                 specs.lineHeight,
+                specs.lineBreakStrategy,
                 coordinateResolver)
     }
 
