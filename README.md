@@ -55,6 +55,8 @@ valdi bootstrap
 valdi install ios  # or android
 ```
 
+`valdi bootstrap` prompts for a project name and application type. In scripts, pass them as flags: `valdi bootstrap -y -n my_project -t ui_application`.
+
 > [!TIP]
 > **Editor setup:** No Valdi-specific extension is needed. See [VSCode/Cursor setup](./docs/INSTALL.md#vscodecursor-setup-optional-but-recommended) to point your editor at the workspace TypeScript version.
 

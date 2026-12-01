@@ -76,6 +76,8 @@ valdi bootstrap
 
 This will create all necessary files for a new Valdi project in your current directory.
 
+`valdi bootstrap` asks for a project name and application type. To skip the prompts, for example in a script, pass them as flags: `valdi bootstrap -y -n my_project -t ui_application` (`-t` also accepts `cli_application`).
+
 ### 2. Run Your Project
 
 Choose your target platform and install dependencies:
@@ -91,10 +93,6 @@ valdi install android
 > [!NOTE]
 > The first build may take several minutes while Bazel downloads and builds dependencies.
 
-### Versions
-
-The CLI and the framework are versioned separately. The CLI is the `@snap/valdi` npm package (e.g. `1.2.1`). The framework is released as tags on GitHub (e.g. `beta-0.2.1`). `valdi bootstrap` pins your project to the latest framework release; pass `--valdiVersion=<tag>` (or `--valdiVersion=main` for the development branch) to choose a different one. See the [releases page](https://github.com/Snapchat/Valdi/releases) for available tags.
-
 ### 3. Enable Hot Reloading
 
 Once your app is running in a simulator or emulator, start the hot reloader to see your changes in real-time:
@@ -102,6 +100,10 @@ Once your app is running in a simulator or emulator, start the hot reloader to s
 ```bash
 valdi hotreload
 ```
+
+## Versions
+
+The CLI and the framework are versioned separately. The CLI is the `@snap/valdi` npm package (e.g. `1.3.0`). The framework is released as tags on GitHub (e.g. `1.0.0`). Each CLI release bootstraps new projects at the framework release it was built for, which is `1.0.0` for CLI `1.3.0`. Pass `--valdiVersion=<tag>` (or `--valdiVersion=main` for the development branch) to choose a different one. See the [releases page](https://github.com/Snapchat/Valdi/releases) for available tags.
 
 ## VSCode/Cursor Setup (Optional but Recommended)
 

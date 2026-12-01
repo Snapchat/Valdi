@@ -58,9 +58,9 @@ const VALDI_GIT_URL = 'https://github.com/Snapchat/Valdi';
 const VALDI_WIDGETS_GIT_URL = 'https://github.com/Snapchat/Valdi_Widgets';
 
 /** Pinned Valdi release used by default for reproducible bootstraps. Bump when cutting a new Valdi release. */
-const DEFAULT_VALDI_RELEASE_TAG = 'beta-0.2.1';
+const DEFAULT_VALDI_RELEASE_TAG = '1.0.0';
 /** Pinned Valdi_Widgets release used by default. Should match the Valdi release cycle. */
-const DEFAULT_VALDI_WIDGETS_RELEASE_TAG = 'beta-0.2.1';
+const DEFAULT_VALDI_WIDGETS_RELEASE_TAG = '1.0.0';
 
 
 function isAlreadyInitialized(): boolean {
@@ -391,7 +391,7 @@ export const builder = (yargs: Argv<CommandParameters>) => {
       alias: 'n',
     })
     .option('valdiVersion', {
-      describe: `Valdi release tag or branch to use (e.g. beta-0.1.0, main). Use "latest" for the GitHub latest release, or "main" for bleeding edge. Default: ${DEFAULT_VALDI_RELEASE_TAG}`,
+      describe: `Valdi release tag or branch to use (e.g. 1.0.0, main). Use "latest" for the GitHub latest release, or "main" for bleeding edge. Default: ${DEFAULT_VALDI_RELEASE_TAG}`,
       type: 'string',
     })
     .option('valdiWidgetsVersion', {

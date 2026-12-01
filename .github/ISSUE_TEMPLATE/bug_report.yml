@@ -52,7 +52,7 @@ body:
     attributes:
       label: Valdi version
       description: The output of `valdi --version`, plus the Valdi release tag or commit your project depends on.
-      placeholder: "CLI 1.2.0, Valdi beta-0.2.0"
+      placeholder: "CLI 1.3.0, Valdi 1.0.0"
     validations:
       required: true
   - type: dropdown
