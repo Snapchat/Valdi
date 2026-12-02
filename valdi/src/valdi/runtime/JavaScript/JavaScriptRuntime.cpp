@@ -182,7 +182,7 @@ STRING_CONST(callActionParameterParametersKey, "parameters")
 class ScopedANRAttribution {
 public:
     ScopedANRAttribution(JavaScriptRuntime& runtime, const JavaScriptANRAttribution* attribution) {
-        if (runtime.anrDiagnosticsActiveOnJsThread()) {
+        if (runtime.isInJsThread()) {
             _runtime = &runtime;
             _previous = runtime.enterANRAttribution(attribution != nullptr ? *attribution : JavaScriptANRAttribution());
         }
@@ -787,7 +787,7 @@ JSValueRef JavaScriptRuntime::runtimeWithCallbackAttribution(JSFunctionNativeCal
         return callContext.throwError(Error("Expecting callback function"));
     }
     JSFunctionCallContext callbackContext(callContext.getContext(), nullptr, 0, callContext.getExceptionTracker());
-    if (!anrDiagnosticsActiveOnJsThread()) {
+    if (!isInJsThread()) {
         return callContext.getContext().callObjectAsFunction(callback, callbackContext);
     }
     auto attribution = callContext.getParameterAsString(0);
@@ -800,9 +800,6 @@ JSValueRef JavaScriptRuntime::runtimeWithCallbackAttribution(JSFunctionNativeCal
 
 JSValueRef JavaScriptRuntime::runtimeMakeANRAttributionProxy(JSFunctionNativeCallContext& callContext) {
     auto callback = callContext.getParameter(1);
-    if (!anrDiagnosticsEnabled()) {
-        return JSValueRef::makeRetained(callContext.getContext(), callback);
-    }
     auto attribution = callContext.getParameterAsString(0);
     CHECK_CALL_CONTEXT(callContext);
     if (!callContext.getContext().isValueFunction(callback)) {
@@ -1187,7 +1184,7 @@ JSValueRef JavaScriptRuntime::runtimeTrace(JSFunctionNativeCallContext& callCont
     VALDI_TRACE_META("Valdi.jsTrace", traceName);
 
     StringBox nativeCallName;
-    if (anrDiagnosticsActiveOnJsThread()) {
+    if (isInJsThread()) {
         nativeCallName = anrNativeCallNameForTraceSpan(traceName);
     }
     // Nested inside the generic builtin activity so an ANR inside the traced callback names the
@@ -1649,7 +1646,7 @@ JSValueRef JavaScriptRuntime::loadJsModule(IJavaScriptContext& jsContext,
     sw.start();
 
     StringBox nativeCallName;
-    if (anrDiagnosticsActiveOnJsThread()) {
+    if (isInJsThread()) {
         nativeCallName =
             StringCache::getGlobal().makeString(fmt::format("runtime.loadJsModule({})", importPath.toStringView()));
     }
@@ -2266,8 +2263,7 @@ JSValueRef JavaScriptRuntime::runtimeScheduleWorkItem(JSFunctionNativeCallContex
     auto delayMs = std::chrono::milliseconds(static_cast<int64_t>(delayResult));
 
     auto funcContext = func->getContext();
-    auto dispatchAttribution =
-        anrDiagnosticsEnabled() ? dispatchReasonName(JsThreadDispatchReason::ScheduleWorkItem) : StringBox();
+    auto dispatchAttribution = dispatchReasonName(JsThreadDispatchReason::ScheduleWorkItem);
     auto dispatchFunc = makeJsThreadDispatchFunction(
         Ref(std::move(funcContext)),
         [func = std::move(func), interruptible](JavaScriptEntryParameters& jsEntry) {
@@ -2488,8 +2484,7 @@ JSValueRef JavaScriptRuntime::runtimeSetUnhandledRejectionHandler(JSFunctionNati
 JSValueRef JavaScriptRuntime::runtimeCreateWorker(JSFunctionNativeCallContext& callContext) {
     auto url = callContext.getParameterAsString(0);
     CHECK_CALL_CONTEXT(callContext);
-    auto attribution =
-        anrDiagnosticsActiveOnJsThread() ? JavaScriptWorker::makeANRAttribution("create", url) : StringBox();
+    auto attribution = isInJsThread() ? JavaScriptWorker::makeANRAttribution("create", url) : StringBox();
     ScopedNativeCallActivity activity(this, attribution);
     auto workerRuntime = makeShared<JavaScriptRuntime>(_javaScriptBridge,
                                                        _resourceManager,
@@ -2593,8 +2588,7 @@ JSValueRef JavaScriptRuntime::workerSetOnMessage(JSFunctionNativeCallContext& ca
 JSValueRef JavaScriptRuntime::workerPostMessage(JSFunctionNativeCallContext& callContext) {
     auto worker = thisFromCallContext<JavaScriptWorker>(callContext);
     if (worker != nullptr) {
-        ScopedNativeCallActivity activity(this,
-                                          anrDiagnosticsEnabled() ? worker->getSendANRAttribution() : StringBox());
+        ScopedNativeCallActivity activity(this, worker->getSendANRAttribution());
         auto data = callContext.getParameterAsValue(0);
         CHECK_CALL_CONTEXT(callContext);
         auto transfer = callContext.getParameterSize() > 1 ? callContext.getParameterAsValue(1) : Value::undefined();
@@ -3724,9 +3718,7 @@ int32_t JavaScriptRuntime::pushModuleToMarshaller(
     bool taskRan = false;
     // Callers resolving from off the JS thread have no parent label to inherit, so the module path is
     // the only thing that points the dispatch at an owner.
-    auto attribution = anrDiagnosticsEnabled() ?
-                           STRING_FORMAT("runtime.pushModuleToMarshaller({})", path.toStringView()) :
-                           StringBox();
+    auto attribution = STRING_FORMAT("runtime.pushModuleToMarshaller({})", path.toStringView());
     dispatchOnJsThreadSync(attribution, [&](JavaScriptEntryParameters& jsEntry) {
         taskRan = true;
         auto importResult = this->importModule(path, jsEntry);
@@ -3922,7 +3914,7 @@ void JavaScriptRuntime::runOnJsThread(const Value& runnable) {
 }
 
 void JavaScriptRuntime::runOnJsThreadWithAttribution(const std::string& attribution, const Value& runnable) {
-    auto dispatchAttribution = anrDiagnosticsEnabled() ? StringCache::getGlobal().makeString(attribution) : StringBox();
+    auto dispatchAttribution = StringCache::getGlobal().makeString(attribution);
     dispatchOnJsThreadAsync(dispatchAttribution, [=](JavaScriptEntryParameters& entry) {
         auto* func = runnable.getFunction();
         if (func != nullptr) {
@@ -4220,10 +4212,11 @@ void JavaScriptRuntime::onInterrupt(IJavaScriptContext& jsContext) {
 
         auto stacktrace = doCaptureCurrentStackTrace(jsContext);
         auto stackTraceString = stacktrace->getStackTrace();
-        // The bundle named by the stack only feeds ANR reporting, so it rides the same gate as the breadcrumbs.
-        auto stackBundleName = anrDiagnosticsEnabled() ? stacktrace->getStackBundleName() : StringBox();
-        captureSession->setCapturedStacktrace(JavaScriptCapturedStacktrace(
-            JavaScriptCapturedStacktrace::Status::RUNNING, stackTraceString, Context::currentRef(), stackBundleName));
+        captureSession->setCapturedStacktrace(
+            JavaScriptCapturedStacktrace(JavaScriptCapturedStacktrace::Status::RUNNING,
+                                         stackTraceString,
+                                         Context::currentRef(),
+                                         stacktrace->getStackBundleName()));
     }
 }
 
@@ -4350,28 +4343,22 @@ void JavaScriptRuntime::dispatchOnJsThread(Ref<Context> ownerContext,
                                            JavaScriptTaskScheduleType scheduleType,
                                            uint32_t delayMs,
                                            JavaScriptThreadTask&& function) {
-    dispatchOnJsThreadImpl(std::move(ownerContext),
-                           scheduleType,
-                           delayMs,
-                           anrDiagnosticsEnabled() ? attribution : StringBox(),
-                           std::move(function));
+    dispatchOnJsThreadImpl(std::move(ownerContext), scheduleType, delayMs, attribution, std::move(function));
 }
 
 void JavaScriptRuntime::dispatchOnJsThread(JsThreadDispatchReason reason,
                                            JavaScriptTaskScheduleType scheduleType,
                                            uint32_t delayMs,
                                            JavaScriptThreadTask&& function) {
-    auto attribution = anrDiagnosticsEnabled() ? dispatchReasonName(reason) : StringBox();
-    dispatchOnJsThreadImpl(nullptr, scheduleType, delayMs, std::move(attribution), std::move(function));
+    dispatchOnJsThreadImpl(nullptr, scheduleType, delayMs, dispatchReasonName(reason), std::move(function));
 }
 
 void JavaScriptRuntime::dispatchOnJsThread(const StringBox& attribution,
                                            JavaScriptTaskScheduleType scheduleType,
                                            uint32_t delayMs,
                                            JavaScriptThreadTask&& function) {
-    SC_ASSERT(!anrDiagnosticsEnabled() || !attribution.isEmpty());
-    auto dispatchAttribution = anrDiagnosticsEnabled() ? attribution : StringBox();
-    dispatchOnJsThreadImpl(nullptr, scheduleType, delayMs, std::move(dispatchAttribution), std::move(function));
+    SC_ASSERT(!attribution.isEmpty());
+    dispatchOnJsThreadImpl(nullptr, scheduleType, delayMs, attribution, std::move(function));
 }
 
 void JavaScriptRuntime::dispatchOnJsThreadImpl(Ref<Context> ownerContext,
@@ -4466,20 +4453,8 @@ Ref<Context> JavaScriptRuntime::getLastDispatchedContext() const {
     return _contextManager->getContext(_lastDispatchedContextId.load());
 }
 
-void JavaScriptRuntime::setANRDiagnosticsEnabled(bool enabled) {
-    _anrDiagnosticsEnabled.store(enabled, std::memory_order_relaxed);
-}
-
 void JavaScriptRuntime::setANRFrameDurationsEnabled(bool enabled) {
     _anrFrameDurationsEnabled.store(enabled, std::memory_order_relaxed);
-}
-
-bool JavaScriptRuntime::anrDiagnosticsEnabled() const {
-    return _anrDiagnosticsEnabled.load(std::memory_order_relaxed);
-}
-
-bool JavaScriptRuntime::anrDiagnosticsActiveOnJsThread() {
-    return anrDiagnosticsEnabled() && isInJsThread();
 }
 
 StringBox JavaScriptRuntime::anrNativeCallNameForTraceSpan(const StringBox& traceName) {
@@ -4534,10 +4509,6 @@ JavaScriptANRAttribution::TimePoint JavaScriptRuntime::anrFrameStartTime() const
 
 Shared<const JavaScriptANRAttribution> JavaScriptRuntime::captureANRAttribution(const Context& ownerContext,
                                                                                 const StringBox& dispatchAttribution) {
-    if (!anrDiagnosticsEnabled()) {
-        return nullptr;
-    }
-
     JavaScriptANRAttribution attribution;
     StringBox dispatcherScopeName;
     // Another thread submitting work is not a child of the task currently running on this runtime.
@@ -4591,10 +4562,6 @@ uint64_t JavaScriptRuntime::copyANRAttribution(JavaScriptANRAttribution& attribu
 }
 
 std::string JavaScriptRuntime::formatANRAttributionInfo() const {
-    if (!anrDiagnosticsEnabled()) {
-        return {};
-    }
-
     JavaScriptANRAttribution attribution;
     {
         std::lock_guard<Mutex> lock(_nativeCallActivityMutex);
@@ -4634,7 +4601,7 @@ DispatchFunction JavaScriptRuntime::makeJsThreadDispatchFunction(Ref<Context>&& 
             retainedSelf = (_joinJsThreadOnTeardown ? strongSmallRef(this) : Ref<JavaScriptRuntime>()),
             retainedContext = RetainedContext(std::move(ownerContext)),
             jsTask = std::move(jsTask),
-            callbackAttribution = anrDiagnosticsActiveOnJsThread() ? _callbackAttribution : StringBox(),
+            callbackAttribution = isInJsThread() ? _callbackAttribution : StringBox(),
             attribution = std::move(attribution)]() {
         if (_hostTornDown) {
             return;

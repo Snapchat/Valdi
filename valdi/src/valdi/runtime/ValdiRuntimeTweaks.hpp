@@ -81,7 +81,6 @@ public:
     // restore the old behavior. Snapshotted on ViewManagerContext by RuntimeManager, never read per tree
     // or per layout.
     bool disableViewPoolingOnLayoutCallbacks() const;
-    bool enableANRDiagnostics() const;
     // VALDI_ENABLE_ANR_FRAME_DURATIONS (default false). When true, ANR reports say how long each attribution
     // frame has been open, at the cost of one clock read per frame push on the JS thread.
     bool enableANRFrameDurations() const;

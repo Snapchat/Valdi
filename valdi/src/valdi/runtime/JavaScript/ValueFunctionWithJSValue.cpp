@@ -63,12 +63,9 @@ const StringBox& ValueFunctionWithJSValue::getFunctionName() {
     return _functionName;
 }
 
-const StringBox& ValueFunctionWithJSValue::getDispatchAttribution(const JavaScriptTaskScheduler& taskScheduler) {
+const StringBox& ValueFunctionWithJSValue::getDispatchAttribution() {
     const auto& attribution = getANRAttribution();
     if (!attribution.isEmpty()) {
-        return attribution;
-    }
-    if (!taskScheduler.anrDiagnosticsEnabled()) {
         return attribution;
     }
     // Built from the immutable ReferenceInfo rather than getFunctionName(): callers dispatch from any
@@ -218,7 +215,7 @@ Result<Value> ValueFunctionWithJSValue::dispatchAndWaitOnJsThread(const Ref<Java
 
     taskScheduler->dispatchOnJsThreadAsync(
         getContext(),
-        getDispatchAttribution(*taskScheduler),
+        getDispatchAttribution(),
         [self = strongSmallRef(this), parameters = captureParameters(parameters, parametersSize), promise](
             auto& jsEntry) {
             MainThreadBatchAllowScope mainThreadBatchAllowScope;
@@ -260,7 +257,7 @@ Result<Value> ValueFunctionWithJSValue::dispatchAndWaitOnJsThreadWithCircuitBrea
         if (!skipIfTimedOut) {
             taskScheduler->dispatchOnJsThreadAsync(
                 getContext(),
-                getDispatchAttribution(*taskScheduler),
+                getDispatchAttribution(),
                 [self = strongSmallRef(this),
                  parameters = captureParameters(parameters, parametersSize)](auto& jsEntry) {
                     MainThreadBatchAllowScope mainThreadBatchAllowScope;
@@ -278,7 +275,7 @@ Result<Value> ValueFunctionWithJSValue::dispatchAndWaitOnJsThreadWithCircuitBrea
 
     taskScheduler->dispatchOnJsThreadAsync(
         getContext(),
-        getDispatchAttribution(*taskScheduler),
+        getDispatchAttribution(),
         [self = strongSmallRef(this),
          taskScheduler,
          parameters = captureParameters(parameters, parametersSize),
@@ -328,9 +325,8 @@ Result<Value> ValueFunctionWithJSValue::dispatchAndWaitOnJsThreadWithCircuitBrea
         return future.get();
     }
 
-    // Name what the JS thread is doing instead of running us. The attribution only has content
-    // when ANR diagnostics are on, and it is the one signal that tells a slow JS thread apart from
-    // a JS thread that is itself blocked on the main thread.
+    // Name what the JS thread is doing instead of running us. It is the one signal that tells a slow
+    // JS thread apart from a JS thread that is itself blocked on the main thread.
     // Built from the immutable ReferenceInfo rather than getFunctionName(): that cache is lazily
     // written on the JS thread (doJsCall), which may be initializing it right now.
     [[maybe_unused]] auto waitedMs =
@@ -349,7 +345,7 @@ Value ValueFunctionWithJSValue::callSync(ValueFunctionFlags flags,
                                          const Ref<JavaScriptTaskScheduler>& taskScheduler,
                                          const ValueFunctionCallContext& callContext) {
     auto retValue = Value::undefined();
-    const auto& dispatchAttribution = getDispatchAttribution(*taskScheduler);
+    const auto& dispatchAttribution = getDispatchAttribution();
     getContext()->withAttribution([&]() {
         auto shouldStartMainThreadBatch =
             _shouldBlockMainThread && _mainThreadManager != nullptr && _mainThreadManager->currentThreadIsMainThread();
@@ -477,7 +473,7 @@ Value ValueFunctionWithJSValue::operator()(const ValueFunctionCallContext& callC
 
         taskScheduler->dispatchOnJsThreadAsync(
             getContext(),
-            getDispatchAttribution(*taskScheduler),
+            getDispatchAttribution(),
             [self = strongSmallRef(this), parameters = captureParameters(callContext), callId](auto& jsEntry) {
                 auto currentCallId = self->_callSequence.load();
                 if (currentCallId != callId) {
@@ -493,7 +489,7 @@ Value ValueFunctionWithJSValue::operator()(const ValueFunctionCallContext& callC
     } else {
         taskScheduler->dispatchOnJsThreadAsync(
             getContext(),
-            getDispatchAttribution(*taskScheduler),
+            getDispatchAttribution(),
             [self = strongSmallRef(this), parameters = captureParameters(callContext)](auto& jsEntry) {
                 self->doJsCall(jsEntry, parameters.data(), parameters.size(), nullptr, true);
             });
@@ -508,7 +504,7 @@ Value ValueFunctionWithJSValue::callPromise(const Ref<JavaScriptTaskScheduler>& 
 
     taskScheduler->dispatchOnJsThreadAsync(
         getContext(),
-        getDispatchAttribution(*taskScheduler),
+        getDispatchAttribution(),
         [self = strongSmallRef(this), promise, parameters = captureParameters(callContext)](auto& jsEntry) {
             Value result = self->doJsCall(jsEntry, parameters.data(), parameters.size(), nullptr, false);
             if (!jsEntry.exceptionTracker) {

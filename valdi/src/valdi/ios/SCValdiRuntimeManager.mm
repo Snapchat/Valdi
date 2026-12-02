@@ -883,7 +883,7 @@ static SCValdiCapturedJSStacktrace *toObjCStacktrace(const Valdi::JavaScriptCapt
                 auto runtime = runtimeInstance->getJavaScriptRuntime();
                 SC_ASSERT(runtime);
                 if (runtime != nullptr) {
-                    auto attribution = runtime->anrDiagnosticsActiveOnJsThread() ?
+                    auto attribution = runtime->isInJsThread() ?
                         ValdiIOS::InternedStringFromNSString(
                             SCValdiComposeWorkerAttribution(@"worker.create", executor)) : Valdi::StringBox();
                     Valdi::ScopedNativeCallActivity activity(runtime, attribution);

@@ -183,7 +183,7 @@ void JSPromise::doOnCompleteWithValue(const Ref<PromiseCallback>& callback,
 
 StringBox JSPromise::getCompletionAttribution(const JavaScriptEntryParameters& jsEntry) const {
     auto* taskScheduler = jsEntry.jsContext.getTaskScheduler();
-    if (taskScheduler == nullptr || !taskScheduler->anrDiagnosticsEnabled()) {
+    if (taskScheduler == nullptr) {
         return StringBox();
     }
     return JavaScriptANRAttribution::referenceLabel(_jsValue.getReferenceInfo());

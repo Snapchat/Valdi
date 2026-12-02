@@ -1240,9 +1240,7 @@ void ValdiAndroid::NativeBridge::callOnJsThread( // NOLINT
 
     auto runnableRef = Valdi::makeShared<ValdiAndroid::JavaRunnable>(ValdiAndroid::JavaEnv(), runnable);
     auto* jsRuntime = runtimeWrapper->getRuntime().getJavaScriptRuntime();
-    auto attributionCpp = jsRuntime->anrDiagnosticsEnabled() ?
-                              ValdiAndroid::toInternedString(ValdiAndroid::JavaEnv(), attribution) :
-                              Valdi::StringBox();
+    auto attributionCpp = ValdiAndroid::toInternedString(ValdiAndroid::JavaEnv(), attribution);
 
     jsRuntime->dispatchOnJsThread(attributionCpp,
                                   (sync != 0u) ? Valdi::JavaScriptTaskScheduleTypeAlwaysSync :

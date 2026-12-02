@@ -203,7 +203,6 @@ void Runtime::postInit() {
 
     if (_javaScriptRuntime != nullptr) {
         _javaScriptRuntime->setListener(this, weakRef(this));
-        _javaScriptRuntime->setANRDiagnosticsEnabled(enableANRDiagnostics());
         const auto& runtimeTweaks = getRuntimeTweaks();
         _javaScriptRuntime->setANRFrameDurationsEnabled(runtimeTweaks != nullptr &&
                                                         runtimeTweaks->enableANRFrameDurations());
@@ -567,15 +566,6 @@ void Runtime::runWithExclusiveJsThreadLock(DispatchFunction&& cb) {
     } else {
         _mainThreadManager->dispatch(nullptr, std::move(cb));
     }
-}
-
-bool Runtime::enableANRDiagnostics() {
-    const auto& runtimeTweaks = getRuntimeTweaks();
-    if (runtimeTweaks == NULL) {
-        return false;
-    }
-
-    return runtimeTweaks->enableANRDiagnostics();
 }
 
 void Runtime::daemonClientConnected(const Shared<IDaemonClient>& daemonClient) {

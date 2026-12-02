@@ -124,14 +124,13 @@ void JavaScriptWorker::doPostInit() {
                 callContext.getExceptionTracker().onError(message.moveError());
                 return Value::undefined();
             }
-            auto attribution = hostRuntime->anrDiagnosticsEnabled() ? self->_receiveANRAttribution : StringBox();
             message.value()->dispatchHandler(
                 self->getHostOnMessage(),
                 [weakSelf]() {
                     auto self = weakSelf.lock();
                     return self != nullptr && self->canDeliverPendingMessage();
                 },
-                attribution);
+                self->_receiveANRAttribution);
         }
         return Value::undefined();
     };

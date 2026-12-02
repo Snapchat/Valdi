@@ -446,8 +446,7 @@ static SCNValdiCoreAsset *getAssetWithKey(Valdi::Runtime &runtime, const Valdi::
                         attribution:(NSString *)attribution
 {
     auto* jsRuntime = _runtime->getJavaScriptRuntime();
-    auto attributionCpp = jsRuntime->anrDiagnosticsEnabled() ? ValdiIOS::InternedStringFromNSString(attribution)
-                                                             : Valdi::StringBox();
+    auto attributionCpp = ValdiIOS::InternedStringFromNSString(attribution);
     if (sync) {
         jsRuntime->dispatchSynchronouslyOnJsThread(attributionCpp, [&](auto &/*jsEntry*/) {
             block();

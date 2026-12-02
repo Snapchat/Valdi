@@ -108,8 +108,7 @@
 {
     auto wrappedValue = ValdiIOS::ValueFromNSObject([block copy]);
     auto cppRuntime = [self cppRuntime];
-    auto attributionCpp = cppRuntime->anrDiagnosticsEnabled() ? ValdiIOS::InternedStringFromNSString(attribution)
-                                                              : Valdi::StringBox();
+    auto attributionCpp = ValdiIOS::InternedStringFromNSString(attribution);
     cppRuntime->dispatchOnJsThreadAsync(attributionCpp, [=](auto &/*jsEntry*/) {
             dispatch_block_t block = ValdiIOS::NSObjectFromValue(wrappedValue);
             block();
@@ -134,8 +133,7 @@
 - (void)dispatchInJsThreadSyncWithBlock:(dispatch_block_t)block attribution:(NSString *)attribution
 {
     auto cppRuntime = [self cppRuntime];
-    auto attributionCpp = cppRuntime->anrDiagnosticsEnabled() ? ValdiIOS::InternedStringFromNSString(attribution)
-                                                              : Valdi::StringBox();
+    auto attributionCpp = ValdiIOS::InternedStringFromNSString(attribution);
     cppRuntime->dispatchSynchronouslyOnJsThread(attributionCpp, [&](auto &/*jsEntry*/) {
             block();
         });

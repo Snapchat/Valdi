@@ -120,10 +120,10 @@ private:
     /**
      ANR attribution for dispatching this function to the JS thread: the explicit attribution when
      there is one, else the bridge reference the function was passed through (e.g.
-     "<anon>.friendmojiProvider.forUsers.<p1>"). Empty when ANR diagnostics are off or the reference
-     has no assigned name. Safe to call from any thread.
+     "<anon>.friendmojiProvider.forUsers.<p1>"). Empty when the reference has no
+     assigned name. Safe to call from any thread.
      */
-    const StringBox& getDispatchAttribution(const JavaScriptTaskScheduler& taskScheduler);
+    const StringBox& getDispatchAttribution();
 
     Value callPromise(const Ref<JavaScriptTaskScheduler>& taskScheduler, const ValueFunctionCallContext& callContext);
 };

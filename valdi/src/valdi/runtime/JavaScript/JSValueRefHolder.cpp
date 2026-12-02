@@ -29,7 +29,7 @@ JSValueRefHolder::JSValueRefHolder(IJavaScriptContext& jsContext,
     _context->insertDisposable(this);
 
     auto* runtime = dynamic_cast<JavaScriptRuntime*>(jsContext.getTaskScheduler());
-    if (runtime != nullptr && runtime->anrDiagnosticsActiveOnJsThread() && jsContext.isValueFunction(jsValue)) {
+    if (runtime != nullptr && runtime->isInJsThread() && jsContext.isValueFunction(jsValue)) {
         _anrAttribution = runtime->getCallbackAttribution();
         // Some engines report an error when a valid JS function has no native wrapper.
         JSExceptionTracker attributionExceptionTracker(jsContext);

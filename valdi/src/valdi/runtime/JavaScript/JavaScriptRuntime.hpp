@@ -218,7 +218,6 @@ public:
      */
     void setListener(IJavaScriptRuntimeListener* listener, const Weak<SharedPtrRefCountable>& listenerOwner);
     RetainedListener getListener() const;
-    void setANRDiagnosticsEnabled(bool enabled);
     // Records when each ANR attribution frame starts, so reports can say how long each scope has run.
     // Costs one clock read per frame push on the JS thread.
     void setANRFrameDurationsEnabled(bool enabled);
@@ -304,12 +303,6 @@ public:
     void freeModuleResourceTrackerForTesting() {
         std::vector<ModuleResourceConsumptionInfo>().swap(_moduleResourceTracker);
     }
-
-    // True when ANR diagnostics are on and the caller is on this runtime's JS thread. Guards the
-    // native-call activity writes so worker threads never touch the JS thread's slot.
-    bool anrDiagnosticsActiveOnJsThread();
-    // Safe to read from any thread so bridges can skip attribution conversion before dispatch.
-    bool anrDiagnosticsEnabled() const override;
 
     // Breadcrumb name for an ANR inside a runtime.trace span: the tag cut at its first ':' (tags put
     // dynamic payloads after it) and capped, so one span is one group.
@@ -554,11 +547,8 @@ private:
     RecursiveMutex _jsQueueTeardownMutex;
     bool _jsQueueTornDown = false;
     std::atomic<ContextId> _lastDispatchedContextId;
-    // ANR attribution diagnostics, gated by the VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS tweak key (key
-    // name kept from the earlier module-load diagnostics for config continuity). The mutex guards
-    // the attribution stack: written on the JS thread around JS->native bridge calls,
+    // The mutex guards the attribution stack: written on the JS thread around JS->native bridge calls,
     // read by the ANR detector without running JS.
-    std::atomic<bool> _anrDiagnosticsEnabled = false;
     std::atomic<bool> _anrFrameDurationsEnabled = false;
     mutable Mutex _nativeCallActivityMutex;
     JavaScriptANRAttribution _anrAttribution;
@@ -858,13 +848,13 @@ private:
 
 /**
  Records the JS->native call the JS thread is inside so an ANR whose stack capture times out can
- name it alongside its enclosing scopes. No-op when ANR diagnostics are off, off the runtime's
- JS thread, or the name is empty.
+ name it alongside its enclosing scopes. No-op off the runtime's JS thread, so worker threads never
+ touch the JS thread's slot, or when the name is empty.
  */
 class ScopedNativeCallActivity {
 public:
     ScopedNativeCallActivity(JavaScriptRuntime* runtime, const StringBox& functionName) {
-        if (runtime != nullptr && !functionName.isEmpty() && runtime->anrDiagnosticsActiveOnJsThread()) {
+        if (runtime != nullptr && !functionName.isEmpty() && runtime->isInJsThread()) {
             _runtime = runtime;
             _restoreToken = runtime->pushNativeCallActivity(functionName);
         }
@@ -888,7 +878,7 @@ private:
 class ScopedCallbackAttribution {
 public:
     ScopedCallbackAttribution(JavaScriptRuntime* runtime, const StringBox& attribution) {
-        if (runtime != nullptr && runtime->anrDiagnosticsActiveOnJsThread()) {
+        if (runtime != nullptr && runtime->isInJsThread()) {
             _runtime = runtime;
             _previous = std::exchange(runtime->_callbackAttribution, attribution);
         }

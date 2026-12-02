@@ -176,11 +176,6 @@ public:
     virtual std::vector<JavaScriptCapturedStacktrace> captureStackTraces(
         std::chrono::steady_clock::duration timeout) = 0;
 
-    /** Whether extra ANR diagnostics are enabled. Safe to read from any thread. */
-    virtual bool anrDiagnosticsEnabled() const {
-        return false;
-    }
-
     // ANR messages can carry two views of the breadcrumb stack:
     // - The deadline stack is the stack the JS thread is in when the detector reports the ANR, after its probe
     //   has waited a full threshold. It is reported on the first line as [stuck-in:] (its innermost frame) and
@@ -190,8 +185,8 @@ public:
     //   each level, followed while it holds at least half of the sampled time.
 
     // The deadline stack for ANR messages (" [stuck-in: <frame>] [attribution: <stack>] [module: <module>]"), or
-    // empty if unavailable or ANR diagnostics are off. Reads saved native state without running JS, so it is safe
-    // to call while the JS thread is stuck.
+    // empty if unavailable. Reads saved native state without running JS, so it is safe to call while the JS thread
+    // is stuck.
     virtual std::string getANRAttributionInfo() const {
         return {};
     }

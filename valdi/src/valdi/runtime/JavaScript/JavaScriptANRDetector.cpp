@@ -161,7 +161,7 @@ void JavaScriptANRDetector::scheduleNextTick() {
 
 // Must be called with _mutex held, for an entry whose syn is still waiting at a tick.
 void JavaScriptANRDetector::startSampling(Entry& entry, std::chrono::steady_clock::time_point now) {
-    if (!_samplingConfig.enabled || entry.sampler != nullptr || !entry.taskScheduler->anrDiagnosticsEnabled()) {
+    if (!_samplingConfig.enabled || entry.sampler != nullptr) {
         return;
     }
     entry.sampler = std::make_unique<JavaScriptANRSampler>(_samplingConfig.maxSamples, _samplingConfig.interval);

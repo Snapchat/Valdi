@@ -75,10 +75,6 @@ public:
         return _chain.format();
     }
 
-    bool anrDiagnosticsEnabled() const override {
-        return _anrDiagnosticsEnabled;
-    }
-
     uint64_t getANRAttributionGeneration() const override {
         std::lock_guard<Mutex> lock(_chainMutex);
         return _chainGeneration;
@@ -96,7 +92,6 @@ public:
         _chain = JavaScriptANRAttribution();
         _chain.push(StringBox::fromCString(label));
         ++_chainGeneration;
-        _anrDiagnosticsEnabled = true;
     }
 
     bool isReadyForANRDetection() const override {
@@ -134,7 +129,6 @@ private:
     std::atomic_bool _readyForANRDetection = true;
     std::atomic_bool _clearAttributionOnCapture = false;
     std::atomic_int _taskIdSequence = 0;
-    std::atomic_bool _anrDiagnosticsEnabled = false;
     std::string _anrAttributionInfo;
     StringBox _stackBundleName;
     mutable Mutex _chainMutex;

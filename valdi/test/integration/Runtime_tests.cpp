@@ -9212,10 +9212,6 @@ TEST_P(RuntimeFixture, showStackTraceResponsibleForEmittingDanglingReference) {
 }
 
 TEST_P(RuntimeFixture, namesUnlabeledScopedRuntimeTaskAfterItsScopeForANRAttribution) {
-    wrapper.teardown();
-    auto tweaks = makeShared<TestTweakValueProvider>().toShared();
-    tweaks->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Value(true));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweaks);
     auto* runtime = wrapper.runtime->getJavaScriptRuntime();
     auto objectsManager = runtime->createNativeObjectsManager("MyFeature.MyCallsite");
 
@@ -9240,10 +9236,6 @@ TEST_P(RuntimeFixture, namesUnlabeledScopedRuntimeTaskAfterItsScopeForANRAttribu
 }
 
 TEST_P(RuntimeFixture, leadsScopedRuntimeANRAttributionWithItsScope) {
-    wrapper.teardown();
-    auto tweaks = makeShared<TestTweakValueProvider>().toShared();
-    tweaks->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Value(true));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweaks);
     auto* runtime = wrapper.runtime->getJavaScriptRuntime();
     auto objectsManager = runtime->createNativeObjectsManager("MyFeature.MyCallsite");
 
@@ -9265,10 +9257,6 @@ TEST_P(RuntimeFixture, leadsScopedRuntimeANRAttributionWithItsScope) {
 }
 
 TEST_P(RuntimeFixture, dropsScopedRuntimeANRAttributionWhenANestedCallReturns) {
-    wrapper.teardown();
-    auto tweaks = makeShared<TestTweakValueProvider>().toShared();
-    tweaks->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Value(true));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweaks);
     auto* runtime = wrapper.runtime->getJavaScriptRuntime();
     auto objectsManager = runtime->createNativeObjectsManager("MyFeature.MyCallsite");
 
@@ -9513,10 +9501,6 @@ static std::string getANRAttributionDuringNativePromiseCompletion(RuntimeWrapper
 }
 
 TEST_P(RuntimeFixture, namesNativePromiseCompletionAfterItsReferenceForANRAttribution) {
-    wrapper.teardown();
-    auto tweaks = makeShared<TestTweakValueProvider>().toShared();
-    tweaks->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Value(true));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweaks);
     auto* runtime = wrapper.runtime->getJavaScriptRuntime();
 
     auto attribution = getANRAttributionDuringNativePromiseCompletion(wrapper);
@@ -9527,16 +9511,7 @@ TEST_P(RuntimeFixture, namesNativePromiseCompletionAfterItsReferenceForANRAttrib
     EXPECT_EQ("", runtime->getANRAttributionInfo());
 }
 
-TEST_P(RuntimeFixture, doesNotNameNativePromiseCompletionWithoutANRDiagnostics) {
-    auto attribution = getANRAttributionDuringNativePromiseCompletion(wrapper);
-    EXPECT_EQ(std::string::npos, attribution.find("getStringAsync")) << attribution;
-}
-
 TEST_P(RuntimeFixture, namesJsAfterANativePromiseAfterTheCallThatReturnedIt) {
-    wrapper.teardown();
-    auto tweaks = makeShared<TestTweakValueProvider>().toShared();
-    tweaks->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Value(true));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweaks);
     auto* runtime = wrapper.runtime->getJavaScriptRuntime();
 
     auto continueAfterNativePromise = getJsModulePropertyWithSchema(
@@ -11105,13 +11080,7 @@ static std::vector<JavaScriptCapturedStacktrace> captureStackTracesWhileLooping(
     return output;
 }
 
-TEST_P(RuntimeFixture, capturesBundleNamedByStackWhenANRDiagnosticsAreEnabled) {
-    wrapper.teardown();
-
-    auto tweakModule = makeShared<TestTweakValueProvider>().toShared();
-    tweakModule->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Valdi::Value(static_cast<bool>(true)));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweakModule);
-
+TEST_P(RuntimeFixture, capturesBundleNamedByStack) {
     wrapper.hotReload(
         STRING_LITERAL("valdi_core"), STRING_LITERAL("src/Symbolicator.js"), bundleNamingSymbolicatorBody());
 
@@ -11120,19 +11089,6 @@ TEST_P(RuntimeFixture, capturesBundleNamedByStackWhenANRDiagnosticsAreEnabled) {
     ASSERT_EQ(static_cast<size_t>(1), output.size());
     ASSERT_EQ(JavaScriptCapturedStacktrace::Status::RUNNING, output[0].getStatus());
     ASSERT_EQ(STRING_LITERAL("send_to"), output[0].getStackBundleName());
-}
-
-TEST_P(RuntimeFixture, dropsBundleNamedByStackWhenANRDiagnosticsAreDisabled) {
-    ASSERT_FALSE(wrapper.runtime->getJavaScriptRuntime()->anrDiagnosticsEnabled());
-
-    wrapper.hotReload(
-        STRING_LITERAL("valdi_core"), STRING_LITERAL("src/Symbolicator.js"), bundleNamingSymbolicatorBody());
-
-    auto output = captureStackTracesWhileLooping(wrapper);
-
-    ASSERT_EQ(static_cast<size_t>(1), output.size());
-    ASSERT_EQ(JavaScriptCapturedStacktrace::Status::RUNNING, output[0].getStatus());
-    ASSERT_TRUE(output[0].getStackBundleName().isEmpty());
 }
 
 static std::atomic_int myAttributionFnCallCount = 0;
@@ -11206,13 +11162,6 @@ TEST_P(RuntimeFixture, supportsCommonJsStyleModuleLoading) {
 }
 
 TEST_P(RuntimeFixture, recordsRuntimeBuiltinWithModulePathForANRAttribution) {
-    wrapper.teardown();
-
-    auto tweakModule = makeShared<TestTweakValueProvider>().toShared();
-    tweakModule->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Valdi::Value(static_cast<bool>(true)));
-
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweakModule);
-
     auto* jsRuntime = wrapper.runtime->getJavaScriptRuntime();
 
     // Spins on a builtin whose load always fails until the gate bundle exists, keeping the JS
@@ -11303,12 +11252,6 @@ static bool isRuntimeTraceBound(JavaScriptRuntime& jsRuntime) {
 // A trace span runs its callback synchronously inside runtime.trace, so the breadcrumb used to
 // read "[stuck-in: runtime.trace]" for the whole span. It must name the span instead.
 TEST_P(RuntimeFixture, recordsTraceSpanTagForANRAttribution) {
-    wrapper.teardown();
-
-    auto tweakModule = makeShared<TestTweakValueProvider>().toShared();
-    tweakModule->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Valdi::Value(static_cast<bool>(true)));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweakModule);
-
     auto* jsRuntime = wrapper.runtime->getJavaScriptRuntime();
     if (!isRuntimeTraceBound(*jsRuntime)) {
         GTEST_SKIP() << "tracing disabled in this build (runtime.trace not bound)";
@@ -11328,12 +11271,6 @@ TEST_P(RuntimeFixture, recordsTraceSpanTagForANRAttribution) {
 }
 
 TEST_P(RuntimeFixture, recordsScheduledWorkItemForANRAttribution) {
-    wrapper.teardown();
-
-    auto tweakModule = makeShared<TestTweakValueProvider>().toShared();
-    tweakModule->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Valdi::Value(static_cast<bool>(true)));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweakModule);
-
     std::string spinBody = "runtime.scheduleWorkItem(() => {"
                            "  while (!runtime.isModuleLoaded('anr_attribution_gate_work_item')) {}"
                            "}, 0);"
@@ -11367,12 +11304,6 @@ private:
 };
 
 TEST_P(RuntimeFixture, recordsModulePathWhenPushingModuleToMarshallerForANRAttribution) {
-    wrapper.teardown();
-
-    auto tweakModule = makeShared<TestTweakValueProvider>().toShared();
-    tweakModule->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Valdi::Value(static_cast<bool>(true)));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweakModule);
-
     std::promise<void> release;
     auto moduleFactory = makeShared<BlockingModuleFactory>(release.get_future().share());
     auto loading = moduleFactory->loading.get_future();
@@ -11411,24 +11342,7 @@ TEST(JavaScriptRuntimeANRAttribution, traceSpanNameKeepsStaticPrefixOnly) {
               JavaScriptRuntime::anrNativeCallNameForTraceSpan(StringBox::fromString(std::string(200, 'x'))).length());
 }
 
-TEST_P(RuntimeFixture, acceptsEmptyOwnerlessAttributionWhenDiagnosticsAreDisabled) {
-    auto* jsRuntime = wrapper.runtime->getJavaScriptRuntime();
-    ASSERT_FALSE(jsRuntime->anrDiagnosticsEnabled());
-
-    bool ran = false;
-    jsRuntime->dispatchSynchronouslyOnJsThread(StringBox(), [&](JavaScriptEntryParameters& /*entry*/) { ran = true; });
-
-    EXPECT_TRUE(ran);
-}
-
 TEST_P(RuntimeFixture, recordsAttributionForOwnerlessJsThreadDispatch) {
-    wrapper.teardown();
-
-    auto tweakModule = makeShared<TestTweakValueProvider>().toShared();
-    tweakModule->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Valdi::Value(static_cast<bool>(true)));
-
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweakModule);
-
     auto* jsRuntime = wrapper.runtime->getJavaScriptRuntime();
 
     // The live runtime owns several threads; a fork()ed child can inherit one of their locks held and
@@ -11485,10 +11399,6 @@ TEST_P(RuntimeFixture, recordsAttributionForOwnerlessJsThreadDispatch) {
 }
 
 TEST_P(RuntimeFixture, preservesBridgedCallbackANRAttributionDuringPromiseContinuations) {
-    wrapper.teardown();
-    auto tweaks = makeShared<TestTweakValueProvider>().toShared();
-    tweaks->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Value(true));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweaks);
     auto* runtime = wrapper.runtime->getJavaScriptRuntime();
     auto label = STRING_LITERAL("worker.receive(TestService.run@test/WorkerService)");
 
@@ -11536,10 +11446,6 @@ TEST_P(RuntimeFixture, preservesBridgedCallbackANRAttributionDuringPromiseContin
 }
 
 TEST_P(RuntimeFixture, namesUnattributedBridgedCallbackAfterItsReferenceForANRAttribution) {
-    wrapper.teardown();
-    auto tweaks = makeShared<TestTweakValueProvider>().toShared();
-    tweaks->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Value(true));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweaks);
     auto* runtime = wrapper.runtime->getJavaScriptRuntime();
 
     std::string script = "return services => services.subscribe((callReport, timerReport) => {"
@@ -11598,33 +11504,7 @@ TEST_P(RuntimeFixture, namesUnattributedBridgedCallbackAfterItsReferenceForANRAt
     EXPECT_EQ("", runtime->getANRAttributionInfo());
 }
 
-TEST_P(RuntimeFixture, returnsOriginalANRAttributionCallbackWhenDiagnosticsAreDisabled) {
-    auto* runtime = wrapper.runtime->getJavaScriptRuntime();
-    ASSERT_FALSE(runtime->anrDiagnosticsEnabled());
-    std::string script = "const callback = () => 42;"
-                         "if (runtime.makeANRAttributionProxy('test.callback', callback) !== callback) {"
-                         "  throw new Error('Expected the original callback');"
-                         "}"
-                         "return callback;";
-    auto callbackResult =
-        runtime->evaluateScript(makeShared<ByteBuffer>(script)->toBytesView(), STRING_LITERAL("attribution.js"));
-    ASSERT_TRUE(callbackResult) << callbackResult.description();
-    auto callback = callbackResult.value().getFunctionRef();
-    ASSERT_NE(nullptr, callback);
-    auto* bridgedCallback = dynamic_cast<ValueFunctionWithJSValue*>(callback.get());
-    ASSERT_NE(nullptr, bridgedCallback);
-    EXPECT_TRUE(bridgedCallback->getANRAttribution().isEmpty());
-    auto callResult = callback->call(ValueFunctionFlagsCallSync, {});
-    ASSERT_TRUE(callResult) << callResult.description();
-    EXPECT_EQ(42, callResult.value().toInt());
-    EXPECT_EQ("", runtime->getANRAttributionInfo());
-}
-
 TEST_P(RuntimeFixture, preservesNestedScopesForANRAttribution) {
-    wrapper.teardown();
-    auto tweaks = makeShared<TestTweakValueProvider>().toShared();
-    tweaks->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Value(true));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweaks);
     auto* runtime = wrapper.runtime->getJavaScriptRuntime();
 
     std::promise<void> entered;
@@ -11668,10 +11548,6 @@ TEST_P(RuntimeFixture, preservesNestedScopesForANRAttribution) {
 }
 
 TEST_P(RuntimeFixture, carriesANRAttributionToQueuedChildrenWithoutAttributingUnrelatedTasks) {
-    wrapper.teardown();
-    auto tweaks = makeShared<TestTweakValueProvider>().toShared();
-    tweaks->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Value(true));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, tweaks);
     auto* runtime = wrapper.runtime->getJavaScriptRuntime();
 
     std::promise<void> parentEntered;
@@ -11709,26 +11585,6 @@ TEST_P(RuntimeFixture, carriesANRAttributionToQueuedChildrenWithoutAttributingUn
               " [attribution: Product.load -> SharedWrapper.load -> Bridge.decode -> Native.read]",
               childFuture.get());
     EXPECT_EQ(" [stuck-in: OtherProduct.load]", unrelatedFuture.get());
-    EXPECT_EQ("", runtime->getANRAttributionInfo());
-}
-
-TEST_P(RuntimeFixture, disabledANRAttributionDoesNotRecordNestedOrQueuedScopes) {
-    auto* runtime = wrapper.runtime->getJavaScriptRuntime();
-    ASSERT_FALSE(runtime->anrDiagnosticsEnabled());
-    std::promise<std::string> childReport;
-    auto childFuture = childReport.get_future();
-    runtime->dispatchSynchronouslyOnJsThread(STRING_LITERAL("Product.load"), [&](auto&) {
-        ScopedNativeCallActivity wrapperScope(runtime, STRING_LITERAL("SharedWrapper.load"));
-        EXPECT_EQ("", runtime->getANRAttributionInfo());
-        runtime->dispatchOnJsThread(
-            STRING_LITERAL("Bridge.decode"), JavaScriptTaskScheduleTypeAlwaysAsync, 0, [&](auto&) {
-                ScopedNativeCallActivity nativeScope(runtime, STRING_LITERAL("Native.read"));
-                childReport.set_value(runtime->getANRAttributionInfo());
-            });
-    });
-    runtime->dispatchSynchronouslyOnJsThread(STRING_LITERAL("test.barrier"), [](auto&) {});
-    ASSERT_EQ(std::future_status::ready, childFuture.wait_for(std::chrono::seconds(30)));
-    EXPECT_EQ("", childFuture.get());
     EXPECT_EQ("", runtime->getANRAttributionInfo());
 }
 
@@ -11938,11 +11794,11 @@ TEST_P(RuntimeFixture, canDetectANR) {
     // On a starved CI runner the JS thread can miss the stack-capture window. The capture then times out with no
     // context, so the stall is reported unattributed, and the detector doesn't report it again while it lasts.
     if (anr.getCapturedStacktraces()[0].getStatus() == JavaScriptCapturedStacktrace::Status::TIMED_OUT) {
-        ASSERT_EQ("Detected unattributed ANR after 10.0 ms", anr.getMessage());
+        ASSERT_TRUE(anr.getMessage().starts_with("Detected unattributed ANR after 10.0 ms")) << anr.getMessage();
         GTEST_SKIP() << "Stack capture timed out, so attribution can't be checked on this run";
     }
 
-    ASSERT_EQ("Detected ANR in 'test' after 10.0 ms", anr.getMessage());
+    ASSERT_TRUE(anr.getMessage().starts_with("Detected ANR in 'test' after 10.0 ms")) << anr.getMessage();
 
     const auto& stacktrace = anr.getCapturedStacktraces()[0].getStackTrace();
 
@@ -12059,7 +11915,6 @@ bool endsWith(const std::string& text, const std::string& suffix) {
 
 Shared<TestTweakValueProvider> makeANRAttributionTweaks(bool samplingEnabled) {
     auto tweaks = makeShared<TestTweakValueProvider>().toShared();
-    tweaks->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Valdi::Value(true));
     tweaks->config.setMapValue("VALDI_ENABLE_ANR_FRAME_DURATIONS", Valdi::Value(true));
     tweaks->config.setMapValue("VALDI_ENABLE_ANR_SAMPLING", Valdi::Value(samplingEnabled));
     tweaks->config.setMapValue("VALDI_ANR_SAMPLING_INTERVAL_MS", Valdi::Value(static_cast<int32_t>(5)));
@@ -12136,10 +11991,6 @@ std::optional<JavaScriptANR> runLongScopeWithVictimAtDeadline(RuntimeWrapper& wr
 } // namespace
 
 TEST_P(RuntimeFixture, appliesANRFrameDurationsFromTweaksAttachedAfterInit) {
-    wrapper.teardown();
-    auto initTweaks = makeShared<TestTweakValueProvider>().toShared();
-    initTweaks->config.setMapValue("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS", Valdi::Value(true));
-    wrapper = RuntimeWrapper(getJsBridge(), getTSNMode(), false, initTweaks);
     if (!isRuntimeTraceBound(*wrapper.runtime->getJavaScriptRuntime())) {
         GTEST_SKIP() << "tracing disabled in this build (runtime.trace not bound)";
     }

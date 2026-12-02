@@ -739,7 +739,7 @@ public:
         // breadcrumb. Name it after the bridged call that returned the promise: the innermost frame while its return
         // value is converted. Only copy the label here; fulfill() builds the name off the JS thread.
         auto* runtime = dynamic_cast<JavaScriptRuntime*>(jsContext.getTaskScheduler());
-        _namesFulfill = runtime != nullptr && runtime->anrDiagnosticsActiveOnJsThread();
+        _namesFulfill = runtime != nullptr && runtime->isInJsThread();
         if (_namesFulfill) {
             _returningCall = runtime->getInnermostANRAttributionLabel();
         }

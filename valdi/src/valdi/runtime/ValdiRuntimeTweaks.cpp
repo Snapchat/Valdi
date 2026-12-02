@@ -188,11 +188,6 @@ bool ValdiRuntimeTweaks::disableViewPoolingOnLayoutCallbacks() const {
     return getConfigKey("VALDI_DISABLE_VIEW_POOLING_ON_LAYOUT_CALLBACKS");
 }
 
-bool ValdiRuntimeTweaks::enableANRDiagnostics() const {
-    // Key name kept from the earlier module-load diagnostics so the existing tweak config carries over.
-    return getConfigKey("VALDI_ENABLE_MODULE_LOAD_DIAGNOSTICS");
-}
-
 bool ValdiRuntimeTweaks::enableANRFrameDurations() const {
     return getConfigKey("VALDI_ENABLE_ANR_FRAME_DURATIONS");
 }

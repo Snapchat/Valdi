@@ -18,7 +18,6 @@ protected:
         if (!IsSkipped()) {
             wrapper = RuntimeWrapper(getJsBridge(), isWithTSN() ? TSNMode::Enabled : TSNMode::Disabled);
             runtime = wrapper.runtime->getJavaScriptRuntime();
-            runtime->setANRDiagnosticsEnabled(true);
         }
     }
 
@@ -304,58 +303,6 @@ TEST_P(CallbackAttributionFixture, preservesReturnValueAndRejectsEmptyLabel) {
     EXPECT_EQ(42, result.value().toInt());
 }
 
-TEST_P(CallbackAttributionFixture, diagnosticsDisabledSkipsLabelConversionAndPreservesCallbackBehavior) {
-    runtime->setANRDiagnosticsEnabled(false);
-    auto result = evaluate(R"JS(
-        const label = {toString() { throw new Error('Unexpected label conversion'); }};
-        if (runtime.withCallbackAttribution(label, () => 42) !== 42) {
-          throw new Error('Lost return value');
-        }
-        const expected = new Error('Expected callback error');
-        try {
-          runtime.withCallbackAttribution(label, () => { throw expected; });
-          throw new Error('Swallowed callback error');
-        } catch (error) {
-          if (error !== expected) { throw error; }
-        }
-        try {
-          runtime.withCallbackAttribution(label, null);
-          throw new Error('Invalid callback accepted');
-        } catch (error) {
-          if (error.message !== 'Expecting callback function') { throw error; }
-        }
-        return 42;
-    )JS");
-    ASSERT_TRUE(result) << result.description();
-    EXPECT_EQ(42, result.value().toInt());
-}
-
-TEST_P(CallbackAttributionFixture, diagnosticsDisabledPreservesBehaviorWithoutCapturingOwner) {
-    runtime->setANRDiagnosticsEnabled(false);
-    auto installer = evaluate(R"JS(
-        return native => {
-          const {withGlobalNativeRefs} = global.require('valdi_core/src/NativeReferences');
-          return withGlobalNativeRefs('featureA:FeatureA.update', () => {
-            native.subscribe(report => report());
-            return 42;
-          });
-        };
-    )JS");
-    ASSERT_TRUE(installer) << installer.description();
-    Ref<ValueFunction> callback;
-    auto subscribe = makeShared<ValueFunctionWithCallable>([&](const auto& context) {
-        callback = context.getParameter(0).getFunctionRef();
-        return Value::undefined();
-    });
-    auto installed = installer.value().getFunctionRef()->call(ValueFunctionFlagsCallSync,
-                                                              {Value().setMapValue("subscribe", Value(subscribe))});
-    ASSERT_TRUE(installed) << installed.description();
-    EXPECT_EQ(42, installed.value().toInt());
-    auto* bridged = dynamic_cast<ValueFunctionWithJSValue*>(callback.get());
-    ASSERT_NE(nullptr, bridged);
-    EXPECT_TRUE(bridged->getANRAttribution().isEmpty());
-    EXPECT_EQ("", invoke(callback));
-}
 
 INSTANTIATE_TEST_SUITE_P(CallbackAttributionTests,
                          CallbackAttributionFixture,
