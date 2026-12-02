@@ -464,7 +464,7 @@
     },
     "com.snap.valdi.ValdiTweaks": {
       "bindings": [],
-      "declaration": "data class ValdiTweaks(val javaScriptEngineType: JavaScriptEngineType = JavaScriptEngineType.AUTO, val maxJsStackSize: Int = 0, val maxJsStackSizePercentToNative: Int = 0, val disableBoxShadow: Boolean = false, val disableAnimations: Boolean = false, val disableSlowClipping: Boolean = false, val useNativeHandlersManager: Boolean = false, val forceDarkMode: Boolean = false, val maxImageCacheSizeInBytes: Long = 0, val enableSkia: Boolean = false, val enableLeakTracker: Boolean = false, val debugTouchEvents: Boolean = false, val keepDebuggerServiceOnPause: Boolean = false, val fatalExceptionSleepTimeBeforeRethrowing: Long? = null, val disableLegacyMeasureBehavior: Boolean = false, val renderBackend: RenderBackend = RenderBackend.DEFAULT, val snapDrawingOptions: SnapDrawingOptions = SnapDrawingOptions(), val jsThreadQoS: QoSClass = QoSClass.MAX, val isTestEnvironment: Boolean = false, val anrTimeoutMs: Int = 0, val enableKeychainEncryptorBypass: Boolean = false, val enableHardwareLayerWorkaround: Boolean = false, val maxViewOperationsProcessingTimeMs: Int = 0, val disableHitTestSyncDeadline: Boolean = false, val enableLayoutInvalidationRetry: Boolean = false, val enableLayoutSpecsCaching: Boolean = false, val enableTextAlignmentForRTL: Boolean = true, val updatePointScaleOnResume: Boolean = false, val disableTransformAwareHitTest: Boolean = false, val editTextResetSelectionMatchesIos: Boolean = false, val enableAtomicInitialAutoRenderState: Boolean = false, val disableModuleArchiveCacheForBuild: Boolean = false, val enableScrollPinchWhileDragging: Boolean = false)",
+      "declaration": "data class ValdiTweaks(val javaScriptEngineType: JavaScriptEngineType = JavaScriptEngineType.AUTO, val maxJsStackSize: Int = 0, val maxJsStackSizePercentToNative: Int = 0, val disableBoxShadow: Boolean = false, val disableAnimations: Boolean = false, val disableSlowClipping: Boolean = false, val useNativeHandlersManager: Boolean = false, val forceDarkMode: Boolean = false, val maxImageCacheSizeInBytes: Long = 0, val enableSkia: Boolean = false, val enableLeakTracker: Boolean = false, val debugTouchEvents: Boolean = false, val keepDebuggerServiceOnPause: Boolean = false, val fatalExceptionSleepTimeBeforeRethrowing: Long? = null, val disableLegacyMeasureBehavior: Boolean = false, val renderBackend: RenderBackend = RenderBackend.DEFAULT, val snapDrawingOptions: SnapDrawingOptions = SnapDrawingOptions(), val jsThreadQoS: QoSClass = QoSClass.MAX, val isTestEnvironment: Boolean = false, val anrTimeoutMs: Int = 0, val enableKeychainEncryptorBypass: Boolean = false, val enableHardwareLayerWorkaround: Boolean = false, val maxViewOperationsProcessingTimeMs: Int = 0, val disableHitTestSyncDeadline: Boolean = false, val enableLayoutInvalidationRetry: Boolean = false, val enableLayoutSpecsCaching: Boolean = false, val enableTextAlignmentForRTL: Boolean = true, val updatePointScaleOnResume: Boolean = false, val disableTransformAwareHitTest: Boolean = false, val editTextResetSelectionMatchesIos: Boolean = false, val enableAtomicInitialAutoRenderState: Boolean = false, val disableModuleArchiveCacheForBuild: Boolean = false, val enableScrollPinchWhileDragging: Boolean = false, val enableEditTextRelayout: Boolean = false)",
       "members": {}
     },
     "com.snap.valdi.ViewFactory": {
@@ -3509,7 +3509,11 @@
     "com.snap.valdi.views.ValdiEditTextInput.Companion": {
       "bindings": [],
       "declaration": "companion object",
-      "members": {}
+      "members": {
+        "enableRelayout": [
+          "var enableRelayout: Boolean"
+        ]
+      }
     },
     "com.snap.valdi.views.ValdiEditTextMultiline": {
       "bindings": [],

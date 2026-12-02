@@ -336,6 +336,10 @@ class ValdiEditTextInput(context: Context) : AppCompatEditText(context), ValdiTo
 
             callEventCallback(onChangeFunction)
 
+            if (enableRelayout) {
+                // Typing never requests layout on this MATCH_PARENT child, so its measure cache would keep the old size.
+                requestLayout()
+            }
             ViewUtils.invalidateLayout(owner)
         }
     }
@@ -670,6 +674,10 @@ class ValdiEditTextInput(context: Context) : AppCompatEditText(context), ValdiTo
     }
 
     companion object {
+        /** Set from [com.snap.valdi.ValdiTweaks.enableEditTextRelayout]. */
+        @JvmStatic
+        var enableRelayout: Boolean = false
+
         private val focusedAttribute = InternedString.create("focused")
         private val valueProperty = InternedString.create("value")
         private val textProperty = InternedString.create("text")

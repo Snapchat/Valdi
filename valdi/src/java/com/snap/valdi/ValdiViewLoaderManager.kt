@@ -71,6 +71,7 @@ import com.snap.valdi.snapdrawing.SnapDrawingRuntimeCPP
 import com.snap.valdi.snapdrawing.SnapDrawingThreadedFrameScheduler
 import com.snap.valdi.ValdiRuntimeManager
 import com.snap.valdi.views.AnimatedImageView
+import com.snap.valdi.views.ValdiEditTextInput
 import com.snap.valdi.views.ValdiRootView
 import com.snapchat.client.valdi_core.HTTPRequestManager
 import com.snapchat.client.valdi_core.JavaScriptEngineType;
@@ -263,6 +264,7 @@ class ValdiRuntimeManager(context: Context,
         ViewUtils.enableTextAlignmentForRTL = tweaks?.enableTextAlignmentForRTL ?: true
         ValdiRootView.enableLayoutInvalidationRetry = tweaks?.enableLayoutInvalidationRetry ?: false
         ValdiRootView.enableLayoutSpecsCaching = tweaks?.enableLayoutSpecsCaching ?: false
+        ValdiEditTextInput.enableRelayout = tweaks?.enableEditTextRelayout ?: false
 
         viewManager = ValdiViewManager(context, logger,
             tweaks?.disableAnimations ?: false, viewRefSupport,

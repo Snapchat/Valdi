@@ -67,4 +67,9 @@ data class ValdiTweaks(
           * bounce-back and `onScrollEnd`, and the resume emits a fresh `onDragStart`, all within one touch.
          */
          val enableScrollPinchWhileDragging: Boolean = false,
+         /**
+          * When true, a text input requests layout on every text change so a sized-to-content input
+          * re-measures and grows while typing. When false (default), typing keeps the legacy behavior.
+         */
+         val enableEditTextRelayout: Boolean = false,
 )
