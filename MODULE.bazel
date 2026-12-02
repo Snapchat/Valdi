@@ -353,6 +353,40 @@ rust.toolchain(
 )
 use_repo(rust, "rust_toolchains")
 
+# Static musl build of the Linux valdi_compiler_toolbox (//valdi/compiler/toolbox:
+# valdi_compiler_toolbox_linux_x86_64, built for //bzl/toolbox:linux_x86_64_musl), so the published
+# binary doesn't depend on the build host's glibc. Dev-only, and every toolchain here
+# requires the //bzl/toolbox:musl constraint, so no other build selects them. They're registered
+# ahead of the default Rust and LLVM toolchains because those also match the musl platform: their
+# constraints are only os/cpu (rules_rust 0.64 even comments out its own musl constraint in
+# triple_mappings.bzl).
+rust_musl = use_extension("@rules_rust//rust:extensions.bzl", "rust", dev_dependency = True)
+rust_musl.repository_set(
+    name = "rust_linux_x86_64_musl",
+    edition = "2024",
+    exec_triple = "x86_64-unknown-linux-gnu",
+    target_compatible_with = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:linux",
+        "//bzl/toolbox:musl",
+    ],
+    target_triple = "x86_64-unknown-linux-musl",
+    versions = ["1.87.0"],
+)
+
+register_toolchains(
+    "@rust_toolchains//:rust_linux_x86_64_musl__x86_64-unknown-linux-musl__stable",
+    dev_dependency = True,
+)
+
+toolbox_musl = use_extension("//bzl/toolbox:musl.bzl", "toolbox_musl", dev_dependency = True)
+use_repo(toolbox_musl, "alpine_musl_sysroot", "llvm_toolchain_musl")
+
+register_toolchains(
+    "@llvm_toolchain_musl//:all",
+    dev_dependency = True,
+)
+
 register_toolchains("@rust_toolchains//:all")
 
 resvg_crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")

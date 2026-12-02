@@ -1,3 +1,5 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("@valdi//bzl/toolbox:dist.bzl", "dist_binary")
 load("@valdi//bzl/valdi:valdi_toolchain_binary.bzl", "valdi_toolchain_binary")
 
 cc_library(
@@ -44,6 +46,56 @@ valdi_toolchain_binary(
     bin = ":valdi_compiler_toolbox_cc_bin",
     visibility = ["//visibility:public"],
 )
+
+# The toolbox as published for other machines (the prebuilt in the internal monorepo), with what it
+# needs to run pinned rather than inherited from the build host. Built and uploaded by
+# tools/ci/build_compiler_toolbox_dist.sh; the _test targets check the result.
+#
+# Linux: fully static, against musl (see //bzl/toolbox), so it runs whatever glibc the host has.
+dist_binary(
+    name = "valdi_compiler_toolbox_linux_x86_64",
+    binary = ":valdi_compiler_toolbox",
+    platform = "//bzl/toolbox:linux_x86_64_musl",
+    target_compatible_with = ["@platforms//os:linux"],
+    visibility = ["//visibility:public"],
+)
+
+# macOS: arm64, runs on macOS 26.0 and later (the default would be the build host's SDK version).
+TOOLBOX_MACOS_MINIMUM_OS = "26.0"
+
+dist_binary(
+    name = "valdi_compiler_toolbox_macos_arm64",
+    binary = ":valdi_compiler_toolbox",
+    macos_minimum_os = TOOLBOX_MACOS_MINIMUM_OS,
+    platform = "@build_bazel_apple_support//platforms:macos_arm64",
+    target_compatible_with = ["@platforms//os:macos"],
+    visibility = ["//visibility:public"],
+)
+
+[sh_test(
+    name = name + "_test",
+    srcs = ["//bzl/toolbox:check_dist_binary.sh"],
+    args = [
+        "$(rootpath :{})".format(name),
+        "$(rootpath //bzl/toolbox:testdata/smoke.svg)",
+    ] + extra_args,
+    data = [
+        ":" + name,
+        "//bzl/toolbox:testdata/smoke.svg",
+    ],
+    target_compatible_with = compatible_with,
+) for name, extra_args, compatible_with in [
+    (
+        "valdi_compiler_toolbox_linux_x86_64",
+        [],
+        ["@platforms//os:linux"],
+    ),
+    (
+        "valdi_compiler_toolbox_macos_arm64",
+        [TOOLBOX_MACOS_MINIMUM_OS],
+        ["@platforms//os:macos"],
+    ),
+]]
 
 cc_test(
     name = "test",

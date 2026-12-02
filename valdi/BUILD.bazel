@@ -680,8 +680,11 @@ cc_library(
     deps = [
         ":valdi_runtime",
         ":valdi_snap_drawing",
-        "@backward-cpp",
-    ],
+    ] + select({
+        # backward-cpp needs glibc's <execinfo.h>; see SignalHandler.cpp.
+        "//bzl/toolbox:is_musl": [],
+        "//conditions:default": ["@backward-cpp"],
+    }),
 )
 
 filegroup(
