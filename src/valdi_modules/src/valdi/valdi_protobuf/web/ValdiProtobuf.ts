@@ -14,7 +14,6 @@ export type {
   INativeMessageFactory,
   INativeNamespaceEntries,
   INativeMessageIndex,
-  NativeDecodingMode,
   NativeFieldValues,
 } from './src_symlink/ValdiProtobuf';
 

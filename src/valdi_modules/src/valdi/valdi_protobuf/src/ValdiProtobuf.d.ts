@@ -64,14 +64,8 @@ export interface ILoadMessageResult {
   namespaces?: any;
 }
 
-/**
- * Decoding mode handed to createArena: 0 lazy, 1 eager, 2 lets the runtime config
- * (VALDI_PROTOBUF_LAZY_DEFAULT) pick. 0 and 1 match the former boolean eagerDecoding parameter.
- */
-export type NativeDecodingMode = 0 | 1 | 2;
-
 export interface ValdiProtobufModule {
-  createArena(decodingMode: NativeDecodingMode, ignoreAllFieldsDuringEncoding: boolean): INativeMessageArena;
+  createArena(eagerDecoding: boolean, ignoreAllFieldsDuringEncoding: boolean): INativeMessageArena;
 
   loadMessages(path: string): ILoadMessageResult;
 
@@ -134,22 +128,6 @@ export interface ValdiProtobufModule {
   ): void;
 
   getMessageFields(arena: INativeMessageArena, messageIndex: INativeMessageIndex): NativeFieldValues[];
-
-  /**
-   * Returns the value of a single field, in the same representation getMessageFields uses.
-   * Absent on implementations that only support getMessageFields.
-   */
-  getMessageField?(
-    arena: INativeMessageArena,
-    messageIndex: INativeMessageIndex,
-    fieldIndex: number,
-  ): NativeFieldValues | undefined;
-
-  /**
-   * True when the runtime config (VALDI_PROTOBUF_FIELD_READS) asks arenas to read fields
-   * one at a time through getMessageField.
-   */
-  fieldReadsEnabled?: boolean;
 
   copyMessage(
     arena: INativeMessageArena,

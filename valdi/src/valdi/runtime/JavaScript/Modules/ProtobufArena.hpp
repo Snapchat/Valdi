@@ -70,7 +70,7 @@ public:
 
     size_t fieldToMessageIndex(JSProtobufMessage& message,
                                Protobuf::Field& field,
-                               const google::protobuf::FieldDescriptor* fieldDescriptor,
+                               const google::protobuf::Descriptor* descriptor,
                                ExceptionTracker& exceptionTracker);
 
     BytesView encodeMessage(size_t messageIndex, ExceptionTracker& exceptionTracker) const;
