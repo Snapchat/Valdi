@@ -31,7 +31,7 @@ This page is a decision guide. It covers what Valdi is good at and honest gaps i
 
 ## When another framework is a better fit
 
-**You need Windows or Intel Mac development machines.** The Valdi compiler binary currently ships only for Apple Silicon macOS. Intel Mac and Windows development are not supported yet. Linux is supported for Android-only work. If your engineers are on Windows or Intel Macs and need iOS support, choose React Native or Flutter.
+**You need Windows or Intel Mac development machines.** Valdi development is supported on Apple Silicon Macs. Intel Mac and Windows development are not supported yet. Linux is supported for Android-only work. If your engineers are on Windows or Intel Macs and need iOS support, choose React Native or Flutter.
 
 ## Current gaps (as of 1.0)
 

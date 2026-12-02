@@ -269,6 +269,8 @@ static CGFloat SCValdiTextViewContentHeightForGravity(UITextView *textView,
     BOOL _hasCustomUnderlineAttribute;
     BOOL _hasTextOverflow;
     NSLineBreakMode _textOverflowLineBreakMode;
+    NSString *_lineBreakStrategyValue;
+    SCValdiFontAttributes *_lineBreakStrategyFontAttributes;
     SCValdiTextGradientHelper *_textGradientHelper;
 
     SCValdiTextInputUnfocusReason _lastUnfocusReason;
@@ -1068,7 +1070,25 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
 
 - (BOOL)_needAttributedString
 {
-    return SCValdiNeedAttributedString(self, [self fontAttributes]);
+    if (SCValdiNeedAttributedString(self, [self fontAttributes])) {
+        return YES;
+    }
+
+    // The plain-text path only applies font, color and alignment, so a paragraph style carrying the
+    // line break strategy is dropped unless a non-empty string goes through the attributed path.
+    // Empty strings stay plain so typing attributes keep working.
+    NSString *textValue = ObjectAs(self.textValue, NSString);
+    return _lineBreakStrategyValue != nil && textValue.length > 0;
+}
+
+// lineBreakStrategy makes _needAttributedString true for plain strings, so only views that set it
+// use the value-type check; every other view keeps the original guard.
+- (BOOL)_shouldSyncTextValueFromNativeEdit
+{
+    if (_lineBreakStrategyValue != nil) {
+        return self.textValue == nil || [self.textValue isKindOfClass:[NSString class]];
+    }
+    return ![self _needAttributedString];
 }
 
 - (SCValdiProcessedTextConfiguration *)_processedTextConfigurationWithFontAttributes:(SCValdiFontAttributes *)fontAttributes
@@ -1298,15 +1318,27 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
 
 - (SCValdiFontAttributes *)fontAttributes
 {
-    if (_fontAttributes) {
-        return _fontAttributes;
+    SCValdiFontAttributes *baseAttributes = _fontAttributes;
+    if (baseAttributes == nil) {
+        static dispatch_once_t onceToken;
+        static SCValdiFontAttributes *defaultFontAttributes;
+        dispatch_once(&onceToken, ^{
+            defaultFontAttributes = [NSAttributedString fontAttributesWithCompositeValueGrowable:nil];
+        });
+        baseAttributes = defaultFontAttributes;
     }
-    static dispatch_once_t onceToken;
-    static SCValdiFontAttributes *fontAttributes;
-    dispatch_once(&onceToken, ^{
-        fontAttributes = [NSAttributedString fontAttributesWithCompositeValueGrowable:nil];
-    });
-    return fontAttributes;
+
+    if (_lineBreakStrategyValue == nil) {
+        return baseAttributes;
+    }
+
+    // Rebuilt only when the font attributes or the strategy change, so the resolved attribute
+    // caches inside SCValdiFontAttributes survive across layout passes while typing.
+    if (_lineBreakStrategyFontAttributes == nil) {
+        _lineBreakStrategyFontAttributes = [baseAttributes
+            fontAttributesBySettingLineBreakStrategy:[SCValdiFontAttributes lineBreakStrategyFromAttributeValue:_lineBreakStrategyValue]];
+    }
+    return _lineBreakStrategyFontAttributes;
 }
 
 // Attribute setters mark the text dirty and defer the rebuild to the next layout pass
@@ -1317,8 +1349,17 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
 - (void)valdi_setFontAttributes:(SCValdiFontAttributes *)fontAttributes
 {
     _fontAttributes = fontAttributes;
+    _lineBreakStrategyFontAttributes = nil;
     _needAttributedTextUpdate = YES;
     [self _applyNumberOfLinesAttributes];
+    [self setNeedsLayout];
+}
+
+- (void)valdi_setLineBreakStrategy:(NSString *)lineBreakStrategy
+{
+    _lineBreakStrategyValue = lineBreakStrategy;
+    _lineBreakStrategyFontAttributes = nil;
+    _needAttributedTextUpdate = YES;
     [self setNeedsLayout];
 }
 
@@ -1792,6 +1833,11 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
     if (!fontAttributes) {
         fontAttributes = [NSAttributedString fontAttributesWithCompositeValueGrowable:nil];
     }
+    NSString *lineBreakStrategy = ObjectAs([attributes valueForAttributeName:@"lineBreakStrategy"], NSString);
+    if (lineBreakStrategy != nil) {
+        fontAttributes = [fontAttributes
+            fontAttributesBySettingLineBreakStrategy:[SCValdiFontAttributes lineBreakStrategyFromAttributeValue:lineBreakStrategy]];
+    }
     id text = [attributes valueForAttributeName:@"value"];
     NSString *placeholder = ObjectAs([attributes valueForAttributeName:@"placeholder"], NSString);
     CGFloat backgroundEffectPadding = [attributes doubleValueForAttributeName:@"backgroundEffectPadding"];
@@ -1961,6 +2007,16 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
         }
         resetBlock:^(SCValdiTextView *textView, id<SCValdiAnimatorProtocol> animator) {
             [textView valdi_setTextOverflow:nil];
+        }];
+
+    [attributesBinder bindAttribute:@"lineBreakStrategy"
+        invalidateLayoutOnChange:YES
+        withStringBlock:^BOOL(SCValdiTextView *textView, NSString *attributeValue, id<SCValdiAnimatorProtocol> animator) {
+            [textView valdi_setLineBreakStrategy:attributeValue];
+            return YES;
+        }
+        resetBlock:^(SCValdiTextView *textView, id<SCValdiAnimatorProtocol> animator) {
+            [textView valdi_setLineBreakStrategy:nil];
         }];
 
     [attributesBinder bindAttribute:@"closesWhenReturnKeyPressed"
@@ -2251,8 +2307,8 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
                     SCValdiMarshallerPop(marshaller);
 
                     // First, update the text value (so the selection can have the proper clamped range)
-                    // We update only non-attributed strings, as we expect the JS side to be generating AttributedText
-                    if (![self _needAttributedString]) {
+                    // We update only plain strings; AttributedText values from JS are preserved
+                    if ([self _shouldSyncTextValueFromNativeEdit]) {
                         _textValue = newText;
                         _textView.text = newText;
                         _needAttributedTextUpdate = YES;
@@ -2275,8 +2331,8 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
         });
     }
 
-    // we update only non-attributed strings, as we expect the JS side to be generating AttributedText
-    if (![self _needAttributedString]) {
+    // we update only plain strings; AttributedText values from JS are preserved
+    if ([self _shouldSyncTextValueFromNativeEdit]) {
         _textValue = _textView.text;
         _needAttributedTextUpdate = YES;
         [self _updateAttributedTextIfNeeded];

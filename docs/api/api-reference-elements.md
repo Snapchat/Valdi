@@ -676,10 +676,11 @@ All properties from [View](#view), except `flexDirection` (which is replaced by 
 - If the keyboard is open, close it when we start scrolling.
 - Default: `false`
 
-**`dismissKeyboardOnDragMode`**: `'immediate' | 'touch-exit-below'`
+**`dismissKeyboardOnDragMode`**: `'immediate' | 'touch-exit-below' | 'touch-exit-above'`
 - When dismissKeyboardOnDrag is `true`, this changes the behavior of when the keyboard is dismissed.
 - `immediate`: keyboard is dismissed as soon as scrolling begins
 - `touch-exit-below`: keyboard is dismissed when the scroll drag gesture touches leave the lower boundary of the scroll bounds
+- `touch-exit-above`: keyboard is dismissed when the scroll drag gesture touches leave the upper boundary of the scroll bounds
 - Default: `'immediate'`
 
 #### Visual Indicators
@@ -936,7 +937,7 @@ All view properties from [View](#view).
 **JSX Element:** `<label>`
 
 **iOS Native:** `SCValdiLabel`  
-**Android Native:** `android.widget.TextView`
+**Android Native:** `com.snap.valdi.views.ValdiTextView`
 
 A view for displaying text.
 
@@ -1062,7 +1063,7 @@ All view properties from [View](#view).
 **JSX Element:** `<textfield>`
 
 **iOS Native:** `SCValdiTextField`  
-**Android Native:** `com.snap.valdi.views.ValditText`
+**Android Native:** `com.snap.valdi.views.ValdiEditText`
 
 A single-line text input field.
 

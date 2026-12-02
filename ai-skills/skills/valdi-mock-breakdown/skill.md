@@ -52,7 +52,7 @@ Start with primitives to get a bare-bones skeleton on screen fast:
 | `<image>` | Images, icons (use `src` prop with Asset) |
 | `<scroll>` | Scrollable content areas |
 | `<shape>` | Rounded rects, circles, dividers, decorative shapes |
-| `<button>` | Tappable areas (has `title` and `onPress`) |
+| `<view onTap={...}>` | Tappable areas (there is no `<button>` element) |
 
 ### Then upgrade to widget library components (if available)
 

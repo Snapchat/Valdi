@@ -30,10 +30,8 @@ Valdi renders to iOS, Android, and macOS. The web renderer targets HTML/CSS. Web
 ### Linux app host
 Two accepted RFCs let you run Valdi on Linux from source: [embedding the runtime](./rfcs/0002-linux-headless-sdk.md) in a Linux program, and an [optional window host](./rfcs/0001-linux-snapdrawing-host.md) that draws Valdi components in an SDL3 window. Contributors have started implementing them. Linux stays development only, not supported for shipping apps. See [#6](https://github.com/Snapchat/Valdi/issues/6).
 
-## Under discussion
-
 ### Terminal renderer
-[RFC 0003](https://github.com/Snapchat/Valdi/pull/202) proposes a renderer for command-line apps. It's in review.
+[RFC 0003](https://github.com/Snapchat/Valdi/pull/202) is accepted. It describes a renderer for command-line apps, and the [implementation](https://github.com/Snapchat/Valdi/pull/203) is in progress.
 
 ## Done recently
 

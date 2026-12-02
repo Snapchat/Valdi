@@ -7,6 +7,8 @@ This guide will help you set up your development environment and get started wit
 ## Prerequisites
 
 ### All Platforms
+**Use an Apple Silicon Mac or a Linux machine.** Intel Macs aren't supported (see [Troubleshooting](./docs/help-troubleshooting.md#setup-issues)).
+
 **Install [Node.js](https://nodejs.org/) 20 or later** (22 recommended; it's what Valdi's CI uses). You need `npm` to install the Valdi CLI. On macOS you can use `brew install node`.
 
 ### macOS
@@ -16,7 +18,7 @@ This guide will help you set up your development environment and get started wit
 > **Supported toolchain:** Valdi is tested with **Xcode 26.5** on **macOS 26** and **Xcode 27** on **macOS 27**. A project created with an older Valdi release needs to update Valdi to build with Xcode 27 (see [Troubleshooting](./TROUBLESHOOTING.md#xcode-27-libcxx)). If you have several Xcode versions installed, see [Troubleshooting](./TROUBLESHOOTING.md#bazel-uses-the-wrong-xcode-version) to make sure Bazel picks the one you want.
 
 ### Linux
-No other prerequisites. The Valdi CLI installs everything else.
+No other prerequisites. The Valdi CLI installs everything else. Note that `valdi dev_setup` downloads the x86-64 build of Bazelisk.
 
 ### What `valdi dev_setup` installs
 - **macOS:** Homebrew (if missing), then `npm`, `bazelisk`, `openjdk@17`, `temurin`, `watchman`, `ios-webkit-debug-proxy` and `android-platform-tools` via Homebrew
@@ -74,6 +76,8 @@ valdi bootstrap
 
 This will create all necessary files for a new Valdi project in your current directory.
 
+`valdi bootstrap` asks for a project name and application type. To skip the prompts, for example in a script, pass them as flags: `valdi bootstrap -y -n my_project -t ui_application` (`-t` also accepts `cli_application`).
+
 ### 2. Run Your Project
 
 Choose your target platform and install dependencies:
@@ -89,10 +93,6 @@ valdi install android
 > [!NOTE]
 > The first build may take several minutes while Bazel downloads and builds dependencies.
 
-### Versions
-
-The CLI and the framework are versioned separately. The CLI is the `@snap/valdi` npm package (e.g. `1.2.1`). The framework is released as tags on GitHub (e.g. `beta-0.2.1`). `valdi bootstrap` pins your project to the latest framework release; pass `--valdiVersion=<tag>` (or `--valdiVersion=main` for the development branch) to choose a different one. See the [releases page](https://github.com/Snapchat/Valdi/releases) for available tags.
-
 ### 3. Enable Hot Reloading
 
 Once your app is running in a simulator or emulator, start the hot reloader to see your changes in real-time:
@@ -101,12 +101,16 @@ Once your app is running in a simulator or emulator, start the hot reloader to s
 valdi hotreload
 ```
 
+## Versions
+
+The CLI and the framework are versioned separately. The CLI is the `@snap/valdi` npm package (e.g. `1.3.0`). The framework is released as tags on GitHub (e.g. `1.0.0`). Each CLI release bootstraps new projects at the framework release it was built for, which is `1.0.0` for CLI `1.3.0`. Pass `--valdiVersion=<tag>` (or `--valdiVersion=main` for the development branch) to choose a different one. See the [releases page](https://github.com/Snapchat/Valdi/releases) for available tags.
+
 ## VSCode/Cursor Setup (Optional but Recommended)
 
 Valdi apps are standard TypeScript/TSX projects, so no Valdi-specific editor extensions are required — syntax highlighting and type checking come from the workspace TypeScript version (configured below). Device logs and debugging are handled by the CLI and standard tooling:
 
 - **Device logs:** `valdi log`
-- **Debugging:** the JavaScript runtime is debuggable over the Chrome DevTools Protocol; no custom debugger extension is needed. CDP debugging requires the Hermes engine, which isn't the default. See the [Hermes Debugger guide](./docs/workflow-hermes-debugger.md) to switch to it and attach the debugger.
+- **Debugging:** the JavaScript runtime is debuggable over the Chrome DevTools Protocol; no custom debugger extension is needed. CDP debugging requires the Hermes engine. Projects created with `valdi bootstrap` use it by default wherever it is compiled in: debug builds on iOS and Android, and all macOS builds. See the [Hermes Debugger guide](./docs/workflow-hermes-debugger.md) to enable it in other projects and attach the debugger.
 
 ### 1. Install VSCode or Cursor
 

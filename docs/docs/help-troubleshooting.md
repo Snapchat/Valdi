@@ -120,7 +120,7 @@ Try restarting the hotreloader after the watch list have been cleared. The hotre
 
 ### Intel Mac: `valdi: Bad CPU type in executable` or `cannot execute binary file`
 
-The Valdi compiler binary is built for Apple Silicon (arm64). It will not run on Intel Macs (x86_64), even under Rosetta 2.
+Valdi's tooling targets Apple Silicon (arm64). Intel Macs (x86_64) aren't supported, and some tools fail with this error there.
 
 **Intel Mac is not a supported development platform.** You need an Apple Silicon Mac (M1 or later) for iOS + Android development. If you only need Android, Linux is an alternative — see the [Linux setup guide](../setup/linux_setup.md).
 
@@ -166,7 +166,7 @@ export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java))))
 
 1. Run a full build to generate `res.ts`:
    ```sh
-   valdi build   # or: bazel build //your_module
+   valdi build ios   # or android; or: bazel build //your_module
    ```
 2. If the file still doesn't appear, run `valdi projectsync` to sync the workspace.
 3. Restart the TypeScript language server in VSCode: open the Command Palette (`Cmd+Shift+P`) → `TypeScript: Restart TS Server`.

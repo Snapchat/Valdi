@@ -6,6 +6,13 @@ import { AttributedTextNative } from './AttributedTextNative';
 export interface FontSpecs {
   font: string;
   lineHeight?: number;
+  /**
+   * Line break strategy for text wrapping.
+   * 'noPushOut' disables orphan avoidance (PushOut), keeping line 1 stable while typing on line 2.
+   * iOS: NSLineBreakStrategyStandard & ~NSLineBreakStrategyPushOut.
+   * Android: Layout.BREAK_STRATEGY_SIMPLE.
+   */
+  lineBreakStrategy?: string;
 }
 
 /**

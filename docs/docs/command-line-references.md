@@ -77,9 +77,14 @@ Sets up a basic Valdi project in the current path by creating all required files
 Options:
 - `-y, --confirm-bootstrap`: Skip confirmation prompt and start bootstrap process
 - `-n, --project-name`: Name of the project
-- `-t, --application-type`: Type of application to create
-- `-l, --valdi-import`: Full path to a local checkout of the Valdi repo
-- `-c, --with-cleanup`: Deletes all existing files in the current directory before initiating bootstrap<br></br>
+- `-t, --application-type`: Type of application to create: `ui_application` or `cli_application`
+- `--valdiVersion`: Valdi release tag or branch to use. `latest` uses the newest GitHub release and `main` the bleeding edge. Defaults to the release this CLI was built with
+- `--valdiWidgetsVersion`: Valdi_Widgets release tag or branch to use, with the same values as `--valdiVersion`
+- `-l, --local-valdi-path`: Full path to a local checkout of the Valdi repo
+- `-p, --skipProjectsync`: Skip `projectsync` (for testing purposes)
+- `-c, --with-cleanup`: Deletes all existing files in the current directory before initiating bootstrap
+
+The project name becomes the Bazel module name, so it must also start with a lowercase letter and end with a lowercase letter or digit.<br></br>
 
 `valdi dev_setup`\
 Runs the automated environment setup script to install dependencies and configure the development environment. This command is typically run once during initial setup.<br></br>
@@ -98,8 +103,9 @@ Options:
 - `--skip-checks`: Skips confirmation prompts
 
 **Module naming requirements:**
-- May contain: A-Z, a-z, 0-9, '-', '_', '.'
-- Must start with a letter
+- May contain: A-Z, a-z, 0-9, '-' and '_'. A '-' is converted to '_'. Any other character, including '.', is rejected
+- Must not start with a digit
+- Must not be a reserved word, such as `test`, `build`, `module`, `main`, `src`, `lib`, `data` or `config` (case-insensitive)
 
 Example:
 ```sh
@@ -114,14 +120,14 @@ valdi new_module my_module --skip-checks
 `valdi build <platform> [--application] [--bazel_args]`\
 Build the application without installing it to a device. Useful for CI/CD pipelines or when you just want to verify the build succeeds.
 
-- Supported platforms: `android`, `ios`, `macos`, `cli`, `web`
+- Supported platforms: `android`, `ios`, `macos`, `linux`, `cli`, `web`
 - If no `--application` is specified, command will query for valid targets in the current workspace.
 - Additional Bazel arguments can be passed in via `--bazel_args` option.<br></br>
 
 `valdi install <platform> [--application] [--bazel_args]`\
 Build and install a Valdi application on the given platform to a connected device or emulator, or serve a web app locally.
 
-- Supported platforms: `android`, `ios`, `macos`, `web`
+- Supported platforms: `android`, `ios`, `macos`, `linux`, `cli`, `web`
 - If no `--application` is specified, command will query for valid targets in the current workspace.
 - Additional Bazel arguments can be passed in via `--bazel_args` option.
 - Web options: `--host`, `--port`, and `--no-open` to prevent opening the default browser. `--port` defaults to `0`, which lets the operating system select an available port.<br></br>

@@ -268,7 +268,7 @@ onRender() {
 | `PageView` | `<scroll pagingEnabled={true}>` | |
 | `CircularProgressIndicator` | `<spinner>` | |
 | `Lottie` | `<animatedimage>` | |
-| `ClipRRect` / `ClipOval` | `<view clipToBounds={true} borderRadius={...}>` | |
+| `ClipRRect` / `ClipOval` | `<view slowClipping={true} borderRadius={...}>` | |
 | `BackdropFilter` | `<blur>` | iOS only |
 | `UiKitView` / `AndroidView` | `<custom-view iosClass="..." androidClass="...">` | |
 
@@ -319,7 +319,7 @@ For performance with very large lists, use `lazy={true}` on children to enable v
 | `Navigator.pop(context)` | `navigationController.pop()` |
 | `Navigator.pushReplacement` | `navigationController.push` + `pop` |
 | `showModalBottomSheet` | `navigationController.present(Page, viewModel, context)` |
-| `Navigator.of(context).pop()` from modal | `navigationController.dismiss()` |
+| `Navigator.of(context).pop()` from modal | `navigationController.dismiss(true)` |
 
 ```tsx
 import { NavigationRoot } from 'valdi_navigation/src/NavigationRoot';
@@ -340,7 +340,7 @@ class App extends Component {
 @NavigationPage(module)
 class HomePage extends NavigationPageComponent<HomeViewModel> {
   private goToDetail = () => {
-    this.navigationController.push(DetailPage, { id: '123' });
+    this.navigationController.push(DetailPage, { id: '123' }, {});
   };
 
   onRender() {

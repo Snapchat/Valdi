@@ -2,17 +2,18 @@
 
 In this codelab you will learn a handful of advanced UI topics.
 
-This example relies on components from the [Valdi_Widgets][Valdi_Widgets setup] library. You will need to update your `WORKSPACE` to use this library:
+This example relies on components from the [Valdi_Widgets][Valdi_Widgets setup] library. Projects created with `valdi bootstrap` already depend on it in `MODULE.bazel`. If you are working in a checkout of the Valdi repo instead, add it to the repo's `MODULE.bazel`:
 
 ```starlark
-load("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
-
-git_repository(
-    name = "valdi_widgets",
-    branch = "main",
-    remote = "git@github.com:Snapchat/Valdi_Widgets.git",
+bazel_dep(name = "valdi_widgets")
+archive_override(
+    module_name = "valdi_widgets",
+    urls = ["https://github.com/Snapchat/Valdi_Widgets/archive/<release-tag>.tar.gz"],
+    strip_prefix = "Valdi_Widgets-<release-tag>",
 )
 ```
+
+Replace `<release-tag>` with a tag from the [Valdi_Widgets releases](https://github.com/Snapchat/Valdi_Widgets/tags), then add `@valdi_widgets//valdi_modules/widgets` to your module's `deps`.
 
 ## Setup `HelloWorld.tsx`
 

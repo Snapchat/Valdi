@@ -40,7 +40,7 @@ class HelloWorld extends Component {
 
 ## Quick Start
 
-**Prerequisites:** [Node.js](https://nodejs.org/) 20 or later (22 recommended) and, on macOS, Xcode 26.5 or 27. `valdi dev_setup` installs the rest. See the [Installation Guide](./docs/INSTALL.md#prerequisites).
+**Prerequisites:** an Apple Silicon Mac (Intel Macs aren't supported) or a Linux machine, [Node.js](https://nodejs.org/) 20 or later (22 recommended) and, on macOS, Xcode 26.5 or 27. `valdi dev_setup` installs the rest. See the [Installation Guide](./docs/INSTALL.md#prerequisites).
 
 ```bash
 # Install Valdi CLI
@@ -54,6 +54,8 @@ mkdir my_project && cd my_project
 valdi bootstrap
 valdi install ios  # or android
 ```
+
+`valdi bootstrap` prompts for a project name and application type. In scripts, pass them as flags: `valdi bootstrap -y -n my_project -t ui_application`.
 
 > [!TIP]
 > **Editor setup:** No Valdi-specific extension is needed. See [VSCode/Cursor setup](./docs/INSTALL.md#vscodecursor-setup-optional-but-recommended) to point your editor at the workspace TypeScript version.

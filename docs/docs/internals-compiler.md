@@ -10,7 +10,7 @@ The compiler uses a **Pipeline-based Architecture** where inputs are transformed
 Every input to the compiler is represented as a `CompilationItem`. Items are immutable objects that can represent:
 - Source files (TypeScript, JavaScript, TSX)
 - Resources (Images, SVG, Fonts)
-- Metadata (OWNERS files, `strings.yaml`)
+- Metadata (OWNERS files, `strings-en.json`)
 - Intermediate states (Exported types, processed assets)
 - Final artifacts (Minified JS, bytecode, native headers)
 
@@ -68,7 +68,7 @@ The compiler performs several critical tasks beyond simple code transformation:
 
 1. **Asset Generation**: Automatically generates missing image variants (densities) and compresses them.
 2. **Asset Catalog**: Generates a type-safe TypeScript accessor for all assets. It also pre-calculates image dimensions so the runtime can perform layout without loading the image data.
-3. **Localization**: Transforms `strings.yaml` into TypeScript accessors and native platform string files (`Localizable.strings` for iOS, `strings.xml` for Android).
+3. **Localization**: Transforms `strings-en.json` into TypeScript accessors and native platform string files (`Localizable.strings` for iOS, `strings.xml` for Android).
 4. **TSX to TS Transformation**: Our custom transformer converts TSX expressions into high-performance stack-based API calls.
 5. **Minification**: Uses Terser to reduce JavaScript code size.
 6. **Bytecode Compilation**: On Android, the compiler produces QuickJS-compatible bytecode for even faster execution.

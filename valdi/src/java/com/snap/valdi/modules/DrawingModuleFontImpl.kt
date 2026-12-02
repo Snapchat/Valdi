@@ -15,6 +15,7 @@ import kotlin.math.min
 class DrawingModuleFontImpl(typeface: Typeface,
                             val fontSizePixels: Float,
                             lineHeight: Double?,
+                            private val lineBreakStrategy: String?,
                             private val coordinateResolver: CoordinateResolver): Font {
 
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -36,6 +37,10 @@ class DrawingModuleFontImpl(typeface: Typeface,
                 .setLineSpacing(0f, lineSpacing)
                 .setIncludePad(false)
                 .apply {
+                    if (lineBreakStrategy == "noPushOut") {
+                        setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
+                    }
+
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         // TextView renders with fallback line spacing by default on P+, so measure
                         // with it too; otherwise text drawn with taller fallback fonts (e.g.

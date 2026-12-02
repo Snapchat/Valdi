@@ -13,7 +13,7 @@ We’ve taken this approach historically to fit with Valdi’s model of integrat
 
 ## Gesture Recognizers 
 
-In general, each of the gestures other than onTouch consist of a `on<Gesture>` function, an `<Gesture>Enabled` boolean, and a `on<Gesture>Predicate` function. The enabled and predicates determine whether a gesture should or should not run.
+In general, each of the gestures other than onTouch consist of a `on<Gesture>` function, an `on<Gesture>Disabled` boolean, and a `on<Gesture>Predicate` function. The disabled flag and predicates determine whether a gesture should or should not run.
 
 We first gather a list of potential candidates for gesture recognizers. When determining what element/node’s gestures should be run - the top most in the visible plane is the first one selected. If it’s enabled and the predicate (if it exists) returns true, that action will be fired, and we prevent conflicting gestures on additional elements after.
 

@@ -87,7 +87,7 @@ Once the build is done, you can upload the .ipa file to the App Store. You can f
 
 ## Submitting to Google Play Store
 
-In your `valdi_application()` target, specify the list of Android resource files to include in your application using the `android_resource_files` attribute. These should contain the app icons, and potentially a theme for the main activity so that a splash background is shown when the application starts. You can then specify which app icon or activity theme to use using the `android_app_icon_name`, `android_app_round_icon_name` and `android_activity_theme_name` attributes.
+In your `valdi_application()` target, specify the list of Android resource files to include in your application using the `android_resource_files` attribute. These should contain the app icons, and potentially a theme for the main activity so that a splash background is shown when the application starts. You can then specify which app icon or activity theme to use using the `android_app_icon_name`, `android_round_app_icon_name` and `android_activity_theme_name` attributes.
 
 ```py
 valdi_application(

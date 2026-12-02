@@ -65,26 +65,20 @@ Once implemented, users will be able to run linting for a single module using Ba
 
 ## Rebuilding the compiler and companion
 
-By default, Bazel uses the **prebuilt compiler** and builds the **companion from source** (the companion is the JS/TS app in `compiler/companion`). To use your own builds so they are not overwritten by prebuilts:
+Bazel builds the **compiler** (`compiler/compiler`) and the **companion** (the JS/TS app in `compiler/companion`) from source. There are no prebuilt compiler binaries.
 
-### Using a locally built compiler
+### Rebuilding the compiler
 
+Building Valdi modules rebuilds the compiler when its sources change. To build it on its own:
 
-1. Build the Valdi compiler and place the binary where the toolchain can find it:
-   ```sh
-   compiler/compiler/scripts/update_compiler_bazel.sh -o compiler/compiler/out
-   ```
-   This produces `compiler/compiler/out/macos/valdi_compiler` (or `out/linux/valdi_compiler` on Linux). The compiler is built with Bazel (`//compiler/compiler:local_valdi_compiler`), so no Swift toolchain install is required. The script works in both the mirrored public repo and the mobile monorepo.
+```sh
+bazel build //compiler/compiler:local_valdi_compiler
+```
 
-2. Build Valdi modules with the local compiler:
-   ```sh
-   bazel build //src/valdi_modules/src/valdi/jasmine --//bzl/valdi:use_local_compiler=true
-   ```
-
-The `out/` directory is gitignored so your local binary is never committed.
+The compiler is built with Bazel, so no Swift toolchain install is required.
 
 > [!TIP]
-> To confirm the local binary is being picked up, check the Bazel worker log after the first build:
+> To confirm your compiler build is being picked up, check the Bazel worker log after the first build:
 > ```sh
 > cat "$(ls ~/.cache/bazel/*/bazel-workers/worker-*-ValdiCompile.log 2>/dev/null | head -1)"
 > ```

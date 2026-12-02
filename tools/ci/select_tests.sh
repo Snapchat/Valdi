@@ -16,6 +16,24 @@
 # Fails if an entry is no longer a test target, or if a run_by entry's file doesn't mention the
 # label, so the list can't go stale.
 
+# Prints the labels `bzl query` returns for $1. Retries once and shows Bazel's stderr on failure,
+# so a failed external repo fetch isn't mistaken for a stale skip-list entry.
+_select_tests_query() {
+    local out err attempt
+    err=$(mktemp)
+    for attempt in 1 2; do
+        if out="$(bzl query "$1" --output=label 2>"$err")"; then
+            rm -f "$err"
+            printf '%s' "$out"
+            return 0
+        fi
+        (( attempt == 1 )) && sleep "${SELECT_TESTS_RETRY_DELAY:-15}"
+    done
+    cat "$err" >&2
+    rm -f "$err"
+    return 1
+}
+
 select_tests() {
     local scope="$1"
     local platform platform_except
@@ -44,8 +62,9 @@ select_tests() {
             skipped+=("$label")
         fi
         # A stale entry (renamed or deleted target) fails here.
-        if [[ -z "$(bzl query "tests($label)" --output=label 2>/dev/null)" ]] ; then
-            echo "error: $skiplist lists $label, which is not a test target" >&2
+        local found
+        if ! found="$(_select_tests_query "tests($label)")" || [[ -z "$found" ]] ; then
+            echo "error: $skiplist lists $label, which is not a test target, or the query failed (Bazel's error is above if it did)" >&2
             return 1
         fi
     done < "$skiplist"

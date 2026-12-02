@@ -95,6 +95,14 @@ runs:
         > "$CACHE_RC"
         echo "BAZEL_CACHE_RC=$CACHE_RC" >> "$GITHUB_ENV"
 
+        # `common`, not `build`: query does not inherit build options, and the select_tests
+        # queries are the first thing to fetch external repos in some jobs. See
+        # tools/ci/downloader_config.txt.
+        echo "common --downloader_config=$GITHUB_WORKSPACE/tools/ci/downloader_config.txt" >> .bazelrc.local
+        echo "common --http_connector_attempts=12" >> .bazelrc.local
+        echo "common --downloader_config=$GITHUB_WORKSPACE/tools/ci/downloader_config.txt" >> "$CACHE_RC"
+        echo "common --http_connector_attempts=12" >> "$CACHE_RC"
+
         if [ "$SKIP_REMOTE" = "true" ]; then
           exit 0
         fi
@@ -201,17 +209,29 @@ runs:
           echo "build --repository_cache=$HOME/.cache/bazel/repo" >> "$BAZEL_CACHE_RC"
         fi
 
-    - name: Mount Bazel cache
+    # The repository cache (downloaded external repos) is small and every run reads it, so it sits in
+    # its own entry. One entry per hash of the build files, version pin and lockfiles, saved once: a
+    # per-run key would add a new copy on every run, and a hash missing a pin would never refresh.
+    # Bundled with the multi-GB disk cache it was evicted along with it, and runs then re-downloaded
+    # every external repo from Maven Central and GitHub.
+    - name: Mount Bazel repository cache
       if: inputs.cache_key != '' && runner.environment == 'github-hosted'
       uses: actions/cache@v4
       continue-on-error: true
       with:
-        # With the disk cache off, leave its directory out too, or an older archive would still be restored
-        # onto the runner and saved again. actions/cache skips the empty line this leaves.
         path: |
-          ${{ inputs.disk_cache != 'false' && '~/.cache/bazel/disk' || '' }}
           ~/.cache/bazel/repo
           ~/.cache/bazelisk
+        key: bazel-repo-${{ runner.os }}-${{ inputs.cache_key }}-${{ hashFiles('.bazelversion', 'MODULE.bazel', 'linux_window_host/MODULE.bazel', '**/*.bzl', '*_install.json', 'bzl/valdi/npm/pnpm-lock.yaml', '**/cargo-bazel-lock.json', '**/Cargo.lock') }}
+        restore-keys: |
+          bazel-repo-${{ runner.os }}-${{ inputs.cache_key }}-
+
+    - name: Mount Bazel disk cache
+      if: inputs.cache_key != '' && inputs.disk_cache != 'false' && runner.environment == 'github-hosted'
+      uses: actions/cache@v4
+      continue-on-error: true
+      with:
+        path: ~/.cache/bazel/disk
         key: bazel-${{ runner.os }}-${{ inputs.cache_key }}-${{ hashFiles('MODULE.bazel', '**/*.bzl') }}-${{ github.run_id }}
         restore-keys: |
           bazel-${{ runner.os }}-${{ inputs.cache_key }}-${{ hashFiles('MODULE.bazel', '**/*.bzl') }}-

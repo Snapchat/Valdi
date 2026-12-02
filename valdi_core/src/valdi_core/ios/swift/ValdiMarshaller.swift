@@ -219,7 +219,7 @@ open class ValdiMarshaller {
      /// - Returns: The index of the object
     public func pushObject(className: String) throws -> Int {
         let registryCpp = ValdiMarshallableObjectRegistry.shared.registryCpp
-        let index = SwiftValdiMarshaller_PushObject(marshallerCpp, registryCpp, className.toCString())
+        let index = className.withCString { SwiftValdiMarshaller_PushObject(marshallerCpp, registryCpp, $0) }
         if index < 0 {
             throw ValdiError.runtimeError("Class schema \(className) not found")
         }

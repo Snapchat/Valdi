@@ -21,7 +21,7 @@ This just sets up the structure and creates a file. Open your new file.
 ## Test structure
 Let's create a barebones test file.
 
-Replace the contents of `GettingStartedCodelabTest.tsx` with one test.
+Replace the contents of `GettingStartedCodelab.spec.tsx` with one test.
 
 ```typescript
 import 'jasmine/src/jasmine';
@@ -43,7 +43,7 @@ It's good practice to keep unit tests small and the names descriptive.
 
 Running tests requires the test files to be added to the module. Open `apps/helloworld/src/valdi/hello_world/BUILD.bazel`.
 
-Update the `srcs` to include `test` files:
+Add the `test` files to the existing `srcs` glob. Keep the other entries as they are:
 
 ```bazel
 valdi_module(
@@ -51,6 +51,7 @@ valdi_module(
     srcs = glob([
         "src/**/*.ts",
         "src/**/*.tsx",
+        "src/**/*.bin",
         "test/**/*.ts",
         "test/**/*.tsx",
     ]) + [
@@ -58,10 +59,11 @@ valdi_module(
     ],
 ```
 
-Upate the `deps` to include the `valdi_test` dependency:
+Add the `valdi_test` and `foundation` dependencies to the existing `deps`:
 
 ```bazel
     deps = [
+        "//src/valdi_modules/src/valdi/drawing",
         "//src/valdi_modules/src/valdi/valdi_core",
         "//src/valdi_modules/src/valdi/valdi_tsx",
         "//src/valdi_modules/src/valdi/valdi_test",
@@ -73,7 +75,7 @@ Upate the `deps` to include the `valdi_test` dependency:
 Let's make sure you can run these new tests. 
 
 ```
-bazel build //apps/helloworld/src/valdi/hello_world:test
+bazel test //apps/helloworld/src/valdi/hello_world:test
 ```
 
 The initial build may take some time to pull in the test dependencies.
@@ -229,7 +231,7 @@ import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewC
 import { valdiIt, createComponent } from 'valdi_test/test/JSXTestUtils';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
-import { GettingStartedCodelab } from 'playground/src/GettingStartedCodelab';
+import { GettingStartedCodelab } from 'hello_world/src/GettingStartedCodelab';
 
 describe('GettingStartedCodelab', () => {
     valdiIt('creates component', async driver => {

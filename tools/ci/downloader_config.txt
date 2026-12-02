@@ -1,0 +1,7 @@
+# Bazel downloader config for public CI (see .github/actions/bazel-cache).
+#
+# Maven Central answers bursts from shared runner IPs with 429. Try Google's mirror of Maven
+# Central first; it serves the same files. The second rule falls back to the original URL, so
+# if the mirror fails or lacks a file, behavior is what it was before.
+rewrite ^repo1\.maven\.org/maven2/(.*)$ maven-central.storage-download.googleapis.com/maven2/$1
+rewrite (.*) $1

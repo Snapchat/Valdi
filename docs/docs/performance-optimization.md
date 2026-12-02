@@ -30,7 +30,7 @@ Sometimes, you may use a `view` to center or align elements. In that case, you c
 Valdi will render your Component in the following cases:
 - Your Component's state changed
 - Your Component's view model instance changed
-- You explicitly called `render()` or `animate()`
+- You explicitly called `scheduleRender()` or `animate()`
 
 Renders in Valdi are a lot cheaper than React, but they still have a cost that can add up if many components need to be rendered. As such, you should try to make sure the framework only render when something actually changed. Here are a few common pitfalls and how to fix them.
 

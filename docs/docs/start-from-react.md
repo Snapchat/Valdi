@@ -105,7 +105,7 @@ class MyComponent extends StatefulComponent<ViewModel, State> {
   onRender(): void {
     <view onTap={this.handleTap}>
       <label
-        value={$`{this.viewModel.label} (click count ${this.state.counter})`}
+        value={`${this.viewModel.label} (click count ${this.state.counter})`}
       />
     </view>;
   }
