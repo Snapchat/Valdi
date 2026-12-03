@@ -22,4 +22,12 @@ case "$(uname)" in
 esac
 
 bzl test -c opt "$@" "${TARGET}_test" >&2
-echo "$(pwd)/$(bzl cquery -c opt "$@" "$TARGET" --output files)"
+# A cached test result doesn't materialize the binary, and CI downloads only top-level outputs.
+bzl build -c opt "$@" "$TARGET" >&2
+
+OUTPUT="$(pwd)/$(bzl cquery -c opt "$@" "$TARGET" --output files)"
+if [[ ! -f "$OUTPUT" ]]; then
+    echo "error: built $TARGET but $OUTPUT does not exist" >&2
+    exit 1
+fi
+echo "$OUTPUT"

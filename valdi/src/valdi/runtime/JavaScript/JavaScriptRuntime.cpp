@@ -894,10 +894,14 @@ JSValueRef JavaScriptRuntime::runtimeGetBackendRenderingTypeForContextId(JSFunct
     static constexpr int32_t kBackendRenderingTypeIOS = 1;
     static constexpr int32_t kBackendRenderingTypeAndroid = 2;
     static constexpr int32_t kBackendRenderingTypeSnapDrawing = 3;
+    static constexpr int32_t kBackendRenderingTypeTerminal = 4;
 
     int32_t result;
-    if (viewManagerContext->getViewManager().getRenderingBackendType() == RenderingBackendTypeSnapDrawing) {
+    const auto backendType = viewManagerContext->getViewManager().getRenderingBackendType();
+    if (backendType == RenderingBackendTypeSnapDrawing) {
         result = kBackendRenderingTypeSnapDrawing;
+    } else if (backendType == RenderingBackendTypeTerminal) {
+        result = kBackendRenderingTypeTerminal;
     } else {
         switch (viewManagerContext->getViewManager().getPlatformType()) {
             case PlatformTypeAndroid:
