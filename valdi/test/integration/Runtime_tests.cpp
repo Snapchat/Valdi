@@ -7101,8 +7101,10 @@ static bool orphanedWorkerTestsQuarantined() {
     return std::getenv("VALDI_QUARANTINE_ORPHANED_WORKER_TESTS") != nullptr;
 }
 
+// https://github.com/Snapchat/Valdi/issues/226
 TEST_P(RuntimeFixture, FLAKY_workerWorks) {
     if (orphanedWorkerTestsQuarantined()) {
+        // https://github.com/Snapchat/Valdi/issues/226
         GTEST_SKIP() << "Quarantined: leaves a worker running past host teardown (see orphanedWorkerTestsQuarantined)";
     }
     auto tree =
@@ -7151,6 +7153,7 @@ static Value callWorkerTestMethod(RuntimeWrapper& wrapper, const Ref<Context>& c
 
 TEST_P(RuntimeFixture, workerCanBeTerminatedBeforeInitialization) {
     if (orphanedWorkerTestsQuarantined()) {
+        // https://github.com/Snapchat/Valdi/issues/226
         GTEST_SKIP() << "Quarantined: leaves a worker running past host teardown (see orphanedWorkerTestsQuarantined)";
     }
     auto tree =
@@ -7176,6 +7179,7 @@ static void useAggressiveWorkerTermination(RuntimeWrapper& wrapper) {
 
 TEST_P(RuntimeFixture, busyWorkerCanBeTerminated) {
     if (orphanedWorkerTestsQuarantined()) {
+        // https://github.com/Snapchat/Valdi/issues/226
         GTEST_SKIP() << "Quarantined: leaves a worker running past host teardown (see orphanedWorkerTestsQuarantined)";
     }
     if (isJSCore()) {
@@ -7197,6 +7201,7 @@ TEST_P(RuntimeFixture, busyWorkerCanBeTerminated) {
 
 TEST_P(RuntimeFixture, busyWorkerWithTransferredPortCanBeTerminated) {
     if (orphanedWorkerTestsQuarantined()) {
+        // https://github.com/Snapchat/Valdi/issues/226
         GTEST_SKIP() << "Quarantined: leaves a worker running past host teardown (see orphanedWorkerTestsQuarantined)";
     }
     if (isJSCore()) {
@@ -7221,6 +7226,7 @@ TEST_P(RuntimeFixture, busyWorkerWithTransferredPortCanBeTerminated) {
 
 TEST_P(RuntimeFixture, idleWorkerCanBeTerminated) {
     if (orphanedWorkerTestsQuarantined()) {
+        // https://github.com/Snapchat/Valdi/issues/226
         GTEST_SKIP() << "Quarantined: leaves a worker running past host teardown (see orphanedWorkerTestsQuarantined)";
     }
     auto tree =
@@ -7241,6 +7247,7 @@ TEST_P(RuntimeFixture, idleWorkerCanBeTerminated) {
 // lockAllJSContexts synchronously locks worker runtimes and the runtime forbids main-thread-to-worker dispatch.
 // Kept disabled through the #127 import: this is a pre-existing full-suite abort on master (disabled in
 // PR #119775) that #127 does not fix, so the upstream PR's enabled copy is intentionally not taken here.
+// https://github.com/Snapchat/Valdi/issues/227
 TEST_P(RuntimeFixture, DISABLED_canLockAllJSContexts) {
     auto tree1 =
         wrapper.createViewNodeTreeAndContext(STRING_LITERAL("WorkerTest@test/src/WorkerTest"), Value(), Value());
@@ -9541,7 +9548,7 @@ TEST_P(RuntimeFixture, namesJsAfterANativePromiseAfterTheCallThatReturnedIt) {
 
 TEST_P(RuntimeFixture, supportsPromiseCallWithPromiseParametersStepByStep) {
     if (isJSCore()) {
-        GTEST_SKIP() << "TODO(1929): The test is racy with the promise polyfill used on Linux JSCore.";
+        GTEST_SKIP() << "TODO(Snapchat/Valdi#228): The test is racy with the promise polyfill used on Linux JSCore.";
     }
 
     auto concatStringsFn = getJsModulePropertyWithSchema(
@@ -9997,8 +10004,8 @@ TEST_P(RuntimeFixture, supportsUncaughtExceptionHandler) {
 
 TEST_P(RuntimeFixture, supportsUnhandledRejectionHandler) {
     if (isJSCore() || isHermes()) {
-        GTEST_SKIP() << "TODO(1929): This test doesn't work with the promise polyfill used on Linux JSCore "
-                        "and on Hermes.";
+        GTEST_SKIP() << "TODO(Snapchat/Valdi#228): This test doesn't work with the promise polyfill used on Linux "
+                        "JSCore and on Hermes.";
     }
 
     auto messageHandler = makeShared<MockRuntimeMessageHandler>();

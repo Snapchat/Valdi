@@ -624,6 +624,7 @@ TEST_P(JSContextFixture, canCreateTypedArray) {
 }
 
 TEST_P(JSContextFixture, canCreateTypedArrayWithNoCopy) {
+    // https://github.com/Snapchat/Valdi/issues/231
     GTEST_SKIP() << "Test fails for QuickJS Only";
     SKIP_IF_V8("Ticket: 2250");
     MAIN_THREAD_INIT();

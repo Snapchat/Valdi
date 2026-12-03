@@ -3033,7 +3033,7 @@ TEST(ViewNode, canHandleLazyLayout) {
     ASSERT_EQ(Frame(8, 8, 8, 8), child->getCalculatedFrame());
 }
 
-// TODO(simon): This test fails because we are not currently able to recover from switching
+// TODO(Snapchat/Valdi#230): This test fails because we are not currently able to recover from switching
 // from non lazyLayout to lazyLayout after layout attributes have been applied.
 TEST(ViewNode, DISABLED_canToggleLazyLayout) {
     ViewNodeTestsDependencies utils;

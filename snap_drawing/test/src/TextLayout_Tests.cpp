@@ -1193,6 +1193,7 @@ TEST(TextLayout, supportsFontFallbackFromRegisteredFont) {
 // Text incorrect for appleColorEmojiFont
 // Expected: 🏳🏳👨👨👨👨
 // Actual: 🏳👨👨
+// https://github.com/Snapchat/Valdi/issues/229
 TEST(TextLayout, DISABLED_supportsZeroWidthJoiner) {
     TextLayoutTestContainer testContainer;
 
