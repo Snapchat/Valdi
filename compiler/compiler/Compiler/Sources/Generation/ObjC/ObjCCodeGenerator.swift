@@ -248,7 +248,8 @@ final class ObjCClassGenerator {
     func writeObjectDescriptorGetter(resolvedProperties: [ObjCProperty],
                                      objcSelectors: [ObjCSelector?],
                                      typeParameters: [ValdiTypeParameter]?,
-                                     objectDescriptorType: String) throws -> CodeWriter {
+                                     objectDescriptorType: String,
+                                     asyncStrictMode: Bool) throws -> CodeWriter {
         let output = ObjCCodeGenerator()
 
         output.appendBody("""
@@ -283,7 +284,7 @@ final class ObjCClassGenerator {
             }
 
             let schemaWriter = ObjCSchemaWriter(typeParameters: typeParameters, emittedIdentifiers: emittedIdentifiers)
-            try schemaWriter.appendType(objcProperty.modelProperty.type, asBoxed: false, isMethod: objcSelector != nil)
+            try schemaWriter.appendType(objcProperty.modelProperty.type, asBoxed: false, isMethod: objcSelector != nil, asyncStrictMode: asyncStrictMode)
 
             output.appendBody("{.name = \"\(objcProperty.modelProperty.name)\", .selName = \(selName), .type = \"\(schemaWriter.str)\"},\n")
         }

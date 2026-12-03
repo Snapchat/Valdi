@@ -47,7 +47,8 @@ final class SwiftFunctionGenerator {
             properties: [SwiftProperty(name: exportedFunction.functionName, typeParser: typeParser, comments: nil)],
             propertyTypes: [functionType],
             typeParameters: nil,
-            objectDescriptorType: "ValdiMarshallableObjectType.Function")
+            objectDescriptorType: "ValdiMarshallableObjectType.Function",
+            asyncStrictMode: bundleInfo.asyncStrictMode)
 
         guard let functionTypeParser = typeParser.functionTypeParser else {
             throw CompilerError("Expecting functionTypePArser")

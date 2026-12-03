@@ -269,7 +269,8 @@ final class ObjCModelGenerator {
         let objectDescriptor = try classGenerator.writeObjectDescriptorGetter(resolvedProperties: resolvedProperties,
                                                                               objcSelectors: allTypeParsers.map { $0.objcSelector },
                                                                               typeParameters: self.typeParameters,
-                                                                              objectDescriptorType: isInterface ? "SCValdiMarshallableObjectTypeProtocol" : "SCValdiMarshallableObjectTypeClass")
+                                                                              objectDescriptorType: isInterface ? "SCValdiMarshallableObjectTypeProtocol" : "SCValdiMarshallableObjectTypeClass",
+                                                                              asyncStrictMode: bundleInfo.asyncStrictMode)
 
         classImplBody.appendBody("\n")
         classImplBody.appendBody(objectDescriptor)

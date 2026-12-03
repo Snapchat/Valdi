@@ -323,7 +323,7 @@ final class KotlinModelGenerator {
             let expectedKotlinFieldName = isInterface ? (isFunction ? property.name : resolvePropertyGetterName(propertyName: property.name)) : "_\(property.name)"
 
             let fieldAnnotation = try descriptorAnnotation.appendField(propertyIndex: propertyIndex, propertyName: property.name, kotlinFieldName: publicFieldName, expectedKotlinFieldName: expectedKotlinFieldName, schemaBuilder: { schemaWriter in
-                try schemaWriter.appendType(property.type, asBoxed: false, isMethod: isInterface)
+                try schemaWriter.appendType(property.type, asBoxed: false, isMethod: isInterface, asyncStrictMode: bundleInfo.asyncStrictMode)
             })
 
             if !isInterface {

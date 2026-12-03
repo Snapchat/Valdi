@@ -98,7 +98,8 @@ final class ObjCFunctionGenerator {
         let objectDescriptor = try classGenerator.writeObjectDescriptorGetter(resolvedProperties: [objcProperty],
                                                                               objcSelectors: [nil],
                                                                               typeParameters: nil,
-                                                                              objectDescriptorType: "SCValdiMarshallableObjectTypeFunction")
+                                                                              objectDescriptorType: "SCValdiMarshallableObjectTypeFunction",
+                                                                              asyncStrictMode: bundleInfo.asyncStrictMode)
 
         let messageForwarder = ObjCCodeGenerator()
         messageForwarder.appendBody(objcSelector.messageDeclaration)

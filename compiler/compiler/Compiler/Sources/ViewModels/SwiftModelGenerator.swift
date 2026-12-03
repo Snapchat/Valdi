@@ -95,7 +95,8 @@ final class SwiftModelGenerator {
             properties: properties,
             propertyTypes: valdiModelProperties.map { $0.type },
             typeParameters: self.typeParameters,
-            objectDescriptorType: isInterface ? "ValdiMarshallableObjectType.Interface" : "ValdiMarshallableObjectType.Class")
+            objectDescriptorType: isInterface ? "ValdiMarshallableObjectType.Interface" : "ValdiMarshallableObjectType.Class",
+            asyncStrictMode: bundleInfo.asyncStrictMode)
         let functionHelpers = try SwiftSourceFileGenerator.writeFunctionHelpers(sourceGenerator: classGenerator)
         let typeParameterList = self.typeParameters?.map { $0.name }.joined(separator: ", ") ?? ""
         let typeParameterString =  self.typeParameters?.isEmpty == false ? "<\(typeParameterList)>" : ""

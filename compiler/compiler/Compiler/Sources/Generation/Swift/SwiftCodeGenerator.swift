@@ -561,15 +561,17 @@ final class SwiftSourceFileGenerator : CodeWriter {
     ///   - properties: The properties of the object
     ///   - typeParameters: The type parameters of the object
     ///   - objectDescriptorType: The type of the object descriptor
+    ///   - asyncStrictMode: Whether the module of the object has async_strict_mode enabled
     public static func writeObjectDescriptorGetter(properties: [SwiftProperty],
                                                    propertyTypes: [ValdiModelPropertyType],
                                                    typeParameters: [ValdiTypeParameter]?,
-                                                   objectDescriptorType: String) throws -> CodeWriter {
+                                                   objectDescriptorType: String,
+                                                   asyncStrictMode: Bool) throws -> CodeWriter {
         let emittedIdentifiers = SwiftEmittedIdentifiers()
         // Write a ValdiMarshallableObjectFieldDescriptor for each property of the object. This contains its name and schema.
         let fieldDescriptors = try properties.enumerated().map { index, property throws in
             let schemaWriter = SwiftSchemaWriter(typeParameters: typeParameters, emittedIdentifiers: emittedIdentifiers)
-            try schemaWriter.appendType(propertyTypes[index], asBoxed: false, isMethod: false)
+            try schemaWriter.appendType(propertyTypes[index], asBoxed: false, isMethod: false, asyncStrictMode: asyncStrictMode)
             return "ValdiMarshallableObjectFieldDescriptor(name: \"\(property.name)\", type: \"\(schemaWriter.str)\"),"
         }.joined(separator: indent(spaces: 12))
 
