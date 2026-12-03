@@ -264,16 +264,15 @@ That's it! When TypeScript imports the `.d.ts` file, on all platforms the `loadM
 
 ### Rust implementation
 
-Set `native_language = "rust"` to generate a safe Rust API instead of the high-level C++ API. The default is `"cpp"`, so existing modules are unchanged.
+Declare the module with `valdi_rust_module` to generate a safe Rust API instead of the high-level C++ API. It is `valdi_module` with `native_language = "rust"`, and takes the same arguments. `valdi_module` defaults to `"cpp"`, so existing modules are unchanged, and workspaces that build no Rust module do not need `rules_rust`.
 
 ```python
 load("@rules_rust//rust:defs.bzl", "rust_library")
-load("//bzl/valdi:valdi_module.bzl", "valdi_module")
+load("//bzl/valdi:valdi_rust.bzl", "valdi_rust_module")
 
-valdi_module(
+valdi_rust_module(
     name = "my_module",
     native_deps = [":my_module_rust_impl"],
-    native_language = "rust",
     # Etc...
 )
 
