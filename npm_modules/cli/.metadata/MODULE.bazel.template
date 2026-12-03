@@ -47,8 +47,14 @@ archive_override(
 )
 
 # -- C++ toolchains (Apple CC before LLVM for ObjC priority) ------------------
+# Lowest apple_support this template works with (Valdi 1.0.0 pins 1.22.1 and its
+# Apple CC wrapper breaks on 2.11's generated BUILD files). Newer Valdi releases
+# require 2.11+ themselves, and Bazel resolves to the highest requested version.
+bazel_dep(name = "apple_support", version = "1.22.1", repo_name = "build_bazel_apple_support")
+apple_cc_configure = use_extension("@build_bazel_apple_support//crosstool:setup.bzl", "apple_cc_configure_extension")
+use_repo(apple_cc_configure, "local_config_apple_cc", "local_config_apple_cc_toolchains")
 valdi_toolchains = use_extension("@valdi//bzl:valdi_toolchains.bzl", "valdi_toolchains")
-use_repo(valdi_toolchains, "local_config_apple_cc_toolchains", "local_config_apple_cc", "llvm_toolchain", "llvm_toolchain_llvm")
+use_repo(valdi_toolchains, "llvm_toolchain", "llvm_toolchain_llvm")
 register_toolchains("@local_config_apple_cc_toolchains//:all")
 register_toolchains("@llvm_toolchain//:all")
 
