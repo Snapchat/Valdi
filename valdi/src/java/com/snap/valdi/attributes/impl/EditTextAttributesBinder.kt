@@ -96,6 +96,12 @@ class EditTextAttributesBinder(private val context: Context,
             this::resetValue
         )
         attributesBindingContext.bindIntAttribute(
+            "valueEditCount",
+            false,
+            this::applyValueEditCount,
+            this::resetValueEditCount
+        )
+        attributesBindingContext.bindIntAttribute(
             "characterLimit",
             true,
             this::applyCharacterLimit,
@@ -351,6 +357,14 @@ class EditTextAttributesBinder(private val context: Context,
         // not do.
         getTextViewHelper(editText).textValue = null
         editText.backingEditTextInput.setText("")
+    }
+
+    private fun applyValueEditCount(editText: ValdiEditText, value: Int, animator: ValdiAnimator?) {
+        getTextViewHelper(editText).valueEditCount = value
+    }
+
+    private fun resetValueEditCount(editText: ValdiEditText, animator: ValdiAnimator?) {
+        getTextViewHelper(editText).valueEditCount = null
     }
 
     private fun applyCharacterLimit(editText: ValdiEditText, value: Int?, animator: ValdiAnimator?) {

@@ -17,6 +17,7 @@ object ValdiTextSelection {
     private val textProperty = InternedString.create("text")
     private val selectionStartProperty = InternedString.create("selectionStart")
     private val selectionEndProperty = InternedString.create("selectionEnd")
+    private val editCountProperty = InternedString.create("editCount")
 
     fun setSelectionClamped(textView: TextView, start: Int, end: Int) {
         val spannable = ensureSpannableText(textView)
@@ -40,15 +41,28 @@ object ValdiTextSelection {
         selectionStart: Int,
         selectionEnd: Int
     ) {
+        callSelectionChangeCallback(callback, text, selectionStart, selectionEnd, null)
+    }
+
+    fun callSelectionChangeCallback(
+        callback: ValdiFunction?,
+        text: CharSequence,
+        selectionStart: Int,
+        selectionEnd: Int,
+        editCount: Int?
+    ) {
         if (callback == null) {
             return
         }
 
         ValdiMarshaller.use {
-            val objectIndex = it.pushMap(3)
+            val objectIndex = it.pushMap(if (editCount != null) 4 else 3)
             it.putMapPropertyString(textProperty, objectIndex, text.toString())
             it.putMapPropertyDouble(selectionStartProperty, objectIndex, selectionStart.toDouble())
             it.putMapPropertyDouble(selectionEndProperty, objectIndex, selectionEnd.toDouble())
+            if (editCount != null) {
+                it.putMapPropertyDouble(editCountProperty, objectIndex, editCount.toDouble())
+            }
             callback.perform(it)
         }
     }

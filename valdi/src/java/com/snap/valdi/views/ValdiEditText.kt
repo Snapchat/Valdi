@@ -71,6 +71,7 @@ open class ValdiEditText(context: Context) : ValdiTextViewBase(context, ValdiEdi
     override fun prepareForRecycling() {
         super.prepareForRecycling()
         backingEditTextInput.setText("")
+        backingEditTextInput.resetUserEditCount()
     }
 
     // Maps to the typescript's EditTextUnfocusReason
@@ -104,6 +105,17 @@ class ValdiEditTextInput(context: Context) : AppCompatEditText(context), ValdiTo
     private var attributedText: AttributedText? = null
     var setTextGeneration = 0
         private set
+
+    /**
+     * Number of text changes made by the user so far. Sent with every event so JS can echo it back
+     * through `valueEditCount`, letting us tell when an incoming value predates the latest keystroke.
+     */
+    var userEditCount = 0
+        private set
+
+    fun resetUserEditCount() {
+        userEditCount = 0
+    }
 
     var valdiInputType: Int = 0
         private set
@@ -299,6 +311,10 @@ class ValdiEditTextInput(context: Context) : AppCompatEditText(context), ValdiTo
         super.onTextChanged(text, start, lengthBefore, lengthAfter)
         val owner = owner ?: return
 
+        if (isSettingTextCount == 0) {
+            userEditCount += 1
+        }
+
         if (pressesReturnOnLineBreak && isSettingTextCount == 0) {
             val end = start + lengthAfter - 1
             if (end >= 0 && text.length > end && text[end] == '\n') {
@@ -348,7 +364,7 @@ class ValdiEditTextInput(context: Context) : AppCompatEditText(context), ValdiTo
         super.onSelectionChanged(selStart, selEnd)
         val owner = owner ?: return
         ValdiTextSelection.notifySelectionChanged(owner, selStart, selEnd)
-        ValdiTextSelection.callSelectionChangeCallback(onSelectionChangeFunction, text ?: "", selStart, selEnd)
+        ValdiTextSelection.callSelectionChangeCallback(onSelectionChangeFunction, text ?: "", selStart, selEnd, userEditCount)
     }
 
     override fun onKeyPreIme(keyCode: Int, keyEvent: KeyEvent): Boolean {
@@ -388,10 +404,11 @@ class ValdiEditTextInput(context: Context) : AppCompatEditText(context), ValdiTo
     }
 
     private fun marshallEvent(marshaller: ValdiMarshaller): Int {
-        val objectIndex = marshaller.pushMap(3)
+        val objectIndex = marshaller.pushMap(4)
         marshaller.putMapPropertyString(textProperty, objectIndex, text.toString())
         marshaller.putMapPropertyDouble(selectionStartProperty, objectIndex, selectionStart.toDouble())
         marshaller.putMapPropertyDouble(selectionEndProperty, objectIndex, selectionEnd.toDouble())
+        marshaller.putMapPropertyDouble(editCountProperty, objectIndex, userEditCount.toDouble())
         return objectIndex
     }
 
@@ -684,5 +701,6 @@ class ValdiEditTextInput(context: Context) : AppCompatEditText(context), ValdiTo
         private val selectionStartProperty = InternedString.create("selectionStart")
         private val selectionEndProperty = InternedString.create("selectionEnd")
         private val reasonProperty = InternedString.create("reason")
+        private val editCountProperty = InternedString.create("editCount")
     }
 }

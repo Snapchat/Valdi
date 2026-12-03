@@ -1120,6 +1120,11 @@ interface EditTextEvent {
   text: string;
   selectionStart: number;
   selectionEnd: number;
+  /**
+   * Number of text changes the user has made in this text input so far.
+   * Pass the latest value back through `valueEditCount`. Android only.
+   */
+  editCount?: number;
 }
 
 interface EditTextBeginEvent extends EditTextEvent {}
@@ -1179,6 +1184,16 @@ export interface CommonEditTextInterface extends LeafView, CommonTextAttributes 
    * @see value
    */
   onChange?: (event: EditTextEvent) => void;
+
+  /**
+   * The `editCount` of the latest edit event that `value` and `selection` account for.
+   *
+   * When set, the text input holds back `value` and `selection` updates that were computed
+   * before the user's latest edit, and applies them once a newer `valueEditCount` arrives.
+   * This keeps a controlled text input that lags behind fast typing from overwriting
+   * characters the user typed in the meantime. Android only.
+   */
+  valueEditCount?: number;
 
   /**
    * Callback that will get called when the user starts editing the textfield

@@ -25,3 +25,4 @@ onViewportChanged         runtime  Dispatched by the TypeScript renderer from vi
 onTextSelectionMenu       android  Documented [iOS-Only]: iOS text selection edit menu.
 onTextSelectionMenuAction android  Documented [iOS-Only]: iOS text selection edit menu.
 cursor                    ios,android  Pointer cursor; only meaningful on the web renderer.
+valueEditCount            ios      Documented [Android-Only]: guards the text box against renders that lag behind typing.

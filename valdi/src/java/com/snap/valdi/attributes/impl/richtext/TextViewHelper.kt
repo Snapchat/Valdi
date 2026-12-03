@@ -59,6 +59,10 @@ class TextViewHelper(private val view: TextView,
         const val GRADIENT_LEFT_RIGHT = 6
         const val GRADIENT_TL_BR = 7
 
+        fun isValueBehindUserEdits(valueEditCount: Int?, userEditCount: Int): Boolean {
+            return valueEditCount != null && valueEditCount < userEditCount
+        }
+
         fun isTextValueEqual(valdiText: Any?, viewText: CharSequence): Boolean {
             return if (valdiText is String) {
                 valdiText == viewText.toString()
@@ -140,6 +144,19 @@ class TextViewHelper(private val view: TextView,
         }
     private var selectionDirty = false
 
+    /**
+     * The `editCount` of the latest edit event the JS value accounts for. When it is behind the
+     * input's own count, the value and selection are held back until JS catches up, so a lagging
+     * render can't overwrite what the user has typed since.
+     */
+    var valueEditCount: Int? = null
+        set(value) {
+            if (field != value) {
+                field = value
+                onDirty()
+            }
+        }
+
     private var fontAttributesDirty = true
     private var fontAutofitDirty = true
 
@@ -218,9 +235,11 @@ class TextViewHelper(private val view: TextView,
     private fun updateTextAttributes() {
         val editText = view as? ValdiEditTextInput
         val setTextGenerationBefore = editText?.setTextGeneration ?: 0
+        val holdValue = isValueBehindUserEdits(editText)
         val text = textValue as? String
         if (isAttributedText || textRequiresAttributedText(text)) {
-            if (fontAttributesDirty || textValueDirty) {
+            // Applying fonts here rebuilds the text from the value, so it waits along with the value.
+            if (!holdValue && (fontAttributesDirty || textValueDirty)) {
                 fontAttributesDirty = false
                 textValueDirty = false
                 applyFontAttributes(fontAttributes ?: defaultAttributes)
@@ -232,13 +251,16 @@ class TextViewHelper(private val view: TextView,
                 applyFontAttributes(fontAttributes ?: defaultAttributes)
             }
 
-            if (textValueDirty) {
+            if (textValueDirty && !holdValue) {
                 textValueDirty = false
                 applyTextSimple(text)
             }
         }
 
         if (editText != null) {
+            if (holdValue) {
+                return
+            }
             val currentSelection = selection
             val textWasSet = editText.setTextGeneration != setTextGenerationBefore
             if (currentSelection != null) {
@@ -255,6 +277,10 @@ class TextViewHelper(private val view: TextView,
                 textHolder.setValdiSelection(first, second)
             }
         }
+    }
+
+    private fun isValueBehindUserEdits(editText: ValdiEditTextInput?): Boolean {
+        return editText != null && isValueBehindUserEdits(valueEditCount, editText.userEditCount)
     }
 
     private fun updateTextAutofit() {
