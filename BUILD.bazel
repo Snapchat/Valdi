@@ -31,7 +31,7 @@ filegroup(
 
 alias(
     name = "valdi_core_rust",
-    actual = "//valdi_core:valdi_core_rust",
+    actual = "//valdi_core/src/valdi_core/rust:valdi_core_rust",
     visibility = ["//visibility:public"],
 )
 

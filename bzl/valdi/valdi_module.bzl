@@ -7,7 +7,6 @@ load("@rules_android//rules:rules.bzl", "android_library")
 load("@rules_hdrs//hmap:hmap.bzl", "headermap")
 load("@rules_hdrs//umbrella_header:umbrella_header.bzl", "umbrella_header")
 load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
-load("@rules_rust//rust:defs.bzl", "rust_library", "rust_static_library")
 load("@snap_macros//:internal/sourcegen/valdi_context_factory.bzl", "valdi_context_factory_headers", "valdi_context_factory_impl")
 load("//bzl:asset_package.bzl", "asset_package")
 load("//bzl:client_objc_library.bzl", "client_objc_library")
@@ -110,6 +109,7 @@ def valdi_module(
         # Keep new optional arguments at the end to preserve existing positional call sites.
         web_no_inline_images = False,
         native_language = "cpp",
+        rust_rules = None,
         **kwargs):
     """ A convenient macro to wrap valdi_compiled rule. Use this macro instead of direct valdi_compiled rule invocation.
 
@@ -157,6 +157,8 @@ def valdi_module(
         visibility: The visibility of the Bazel target
         ios_language: The language of the iOS target: "objc", "swift" or "objc, swift".
         native_language: Language used for native module bindings: "cpp" or "rust".
+        rust_rules: The rules_rust rules used for native_language = "rust". Set by valdi_rust_module, so that
+            workspaces without rules_rust can still load this file.
         native_deps: Rust implementation crates for Rust bindings, or C++ deps for C++ native targets.
         macos_deps: Obj-C/C++ deps for the module's _desktop native target on macOS only (e.g. NSOpenPanel). Ignored on Linux.
         web_workers: Browser worker entry module paths.
@@ -264,7 +266,9 @@ def valdi_module(
 
     ### 5. Set up the native bindings exposed as {name}_cpp
     if native_language == "rust":
-        _setup_rust_target(name, all_valdi_module_deps, native_deps, compiled_module_target, visibility)
+        if not rust_rules:
+            fail("native_language = \"rust\" requires valdi_rust_module from @valdi//bzl/valdi:valdi_rust.bzl")
+        _setup_rust_target(name, all_valdi_module_deps, native_deps, compiled_module_target, visibility, rust_rules)
     else:
         _setup_cpp_target(name, all_valdi_module_deps, compiled_module_target, visibility, single_file_codegen)
 
@@ -1055,7 +1059,7 @@ def _exported_objc_lib(name, ios_module_name, objc_hdrs, objc_srcs, single_file_
         **kwargs
     )
 
-def _setup_rust_target(name, deps, native_deps, compiled_module_target, visibility):
+def _setup_rust_target(name, deps, native_deps, compiled_module_target, visibility, rust_rules):
     rust_srcs_name = name + "_rust_srcs"
     extract_valdi_module_output(
         name = "rust.ffi.hdrs",
@@ -1076,7 +1080,7 @@ def _setup_rust_target(name, deps, native_deps, compiled_module_target, visibili
         strip_include_prefix = "cpp/release/src",
         visibility = ["//visibility:private"],
     )
-    rust_library(
+    rust_rules.library(
         name = name + "_rust",
         srcs = [native.package_relative_label(rust_srcs_name)],
         crate_name = name,
@@ -1106,7 +1110,7 @@ def _setup_rust_target(name, deps, native_deps, compiled_module_target, visibili
         name = name + "_rust_link_src",
         crate_aliases = rust_link_aliases.values(),
     )
-    rust_static_library(
+    rust_rules.static_library(
         name = name + "_rust_link",
         srcs = [":" + name + "_rust_link_src"],
         aliases = rust_link_aliases,
