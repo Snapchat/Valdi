@@ -294,7 +294,7 @@ collapse_web_paths = rule(
         "_compiler_toolbox": attr.label(
             executable = True,
             cfg = "exec",
-            default = Label("@valdi//valdi/compiler/toolbox:valdi_compiler_toolbox"),
+            default = Label("@valdi//bzl/valdi:compiler_toolbox"),
         ),
     },
 )
@@ -338,7 +338,7 @@ collapse_native_paths = rule(
         "_compiler_toolbox": attr.label(
             executable = True,
             cfg = "exec",
-            default = Label("@valdi//valdi/compiler/toolbox:valdi_compiler_toolbox"),
+            default = Label("@valdi//bzl/valdi:compiler_toolbox"),
         ),
     },
 )

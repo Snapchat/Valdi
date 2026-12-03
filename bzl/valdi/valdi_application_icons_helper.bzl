@@ -10,7 +10,7 @@ def is_application_icons(value, platform):
 
 def toolbox_attr():
     return attr.label(
-        default = Label("//valdi/compiler/toolbox:valdi_compiler_toolbox"),
+        default = Label("@valdi//bzl/valdi:compiler_toolbox"),
         executable = True,
         cfg = "exec",
     )

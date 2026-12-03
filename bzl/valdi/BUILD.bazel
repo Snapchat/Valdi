@@ -72,6 +72,14 @@ label_flag(
     visibility = ["//visibility:public"],
 )
 
+# The compiler toolbox run by the web and icon rules. Builds from source by
+# default; consumers can point it at their own binary.
+label_flag(
+    name = "compiler_toolbox",
+    build_setting_default = "//valdi/compiler/toolbox:valdi_compiler_toolbox",
+    visibility = ["//visibility:public"],
+)
+
 # The default runtime dependency uses the platform SQLite on Apple and the
 # pinned amalgamation elsewhere. Consumers that already own SQLite can replace
 # the complete CcInfo dependency without adding config_settings for its label.
@@ -130,8 +138,8 @@ cc_library(
 # library above while retaining the shared runtime integration contract test.
 label_flag(
     name = "clientsql_native_test_library",
-    build_setting_default = "//src/valdi_modules/src/valdi/client_sql:client_sql_native_aggregate_tests",
     testonly = True,
+    build_setting_default = "//src/valdi_modules/src/valdi/client_sql:client_sql_native_aggregate_tests",
     visibility = ["//visibility:public"],
 )
 
@@ -539,11 +547,11 @@ toolchain(
 
 filegroup(
     name = "clientsql_generator_test_data",
+    testonly = True,
     srcs = [
         "BUILD.bazel",
         "valdi_run_compiler.bzl",
         "valdi_toolchain.bzl",
     ],
-    testonly = True,
     visibility = ["//compiler/clientsql:__pkg__"],
 )
