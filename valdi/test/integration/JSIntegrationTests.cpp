@@ -2896,6 +2896,107 @@ TEST_P(JSContextFixture, stackOverflowGuard) {
     }
 }
 
+// Property inline cache regressions. Each script uses fresh call sites so the cache state is
+// exactly what the scenario sets up. QuickJS runs with the get and set caches enabled.
+
+TEST_P(JSContextFixture, propertyCacheSurvivesFreedIntermediatePrototypeChain) {
+    MAIN_THREAD_INIT();
+    auto wrapper = createWrapper();
+
+    auto value = wrapper.evaluateScript(R"JS((function() {
+        "use strict";
+        function read(o) { return o.x; }
+        let P2 = {x: "p2"};
+        const P1 = Object.create(P2);
+        const R = Object.create(P1);
+        read(R);
+        read(R);
+        Object.setPrototypeOf(P1, {});
+        P2 = null;
+        for (let i = 0; i < 1000; i++) ({a: i, b: [i]});
+        return String(read(R));
+    })())JS");
+
+    ASSERT_EQ(STRING_LITERAL("undefined"), value.toStringBox());
+}
+
+TEST_P(JSContextFixture, propertyCacheSeesPropertyAddedToIntermediatePrototype) {
+    MAIN_THREAD_INIT();
+    auto wrapper = createWrapper();
+
+    auto value = wrapper.evaluateScript(R"JS((function() {
+        "use strict";
+        function read(o) { return o.x; }
+        const Q = {x: "p2"};
+        const A = Object.create(Q);
+        const B = Object.create(Q);
+        const R = Object.create(A);
+        read(R);
+        B.x = "b";
+        read(R);
+        A.x = "a";
+        return read(R);
+    })())JS");
+
+    ASSERT_EQ(STRING_LITERAL("a"), value.toStringBox());
+}
+
+TEST_P(JSContextFixture, propertyCacheDoesNotAddToFrozenObject) {
+    MAIN_THREAD_INIT();
+    auto wrapper = createWrapper();
+
+    auto value = wrapper.evaluateScript(R"JS((function() {
+        "use strict";
+        function put(o, v) { o.x = v; }
+        put({}, 1);
+        const f = Object.freeze({});
+        try {
+            put(f, 2);
+        } catch (e) {
+            return (e instanceof TypeError) + ":" + Object.prototype.hasOwnProperty.call(f, "x");
+        }
+        return "no error";
+    })())JS");
+
+    ASSERT_EQ(STRING_LITERAL("true:false"), value.toStringBox());
+}
+
+TEST_P(JSContextFixture, propertyCacheCallsSetterAddedToPrototype) {
+    MAIN_THREAD_INIT();
+    auto wrapper = createWrapper();
+
+    auto value = wrapper.evaluateScript(R"JS((function() {
+        "use strict";
+        let hits = 0;
+        function put(o, v) { o.x = v; }
+        const P = {};
+        const o = Object.create(P);
+        put(Object.create(P), 1);
+        Object.defineProperty(P, "x", {set(v) { hits++; }, configurable: true});
+        put(o, 1);
+        return hits + ":" + Object.prototype.hasOwnProperty.call(o, "x");
+    })())JS");
+
+    ASSERT_EQ(STRING_LITERAL("1:false"), value.toStringBox());
+}
+
+TEST_P(JSContextFixture, propertyCacheCallsProxySetTrap) {
+    MAIN_THREAD_INIT();
+    auto wrapper = createWrapper();
+
+    auto value = wrapper.evaluateScript(R"JS((function() {
+        "use strict";
+        let trapped = 0;
+        function put(o, v) { o.x = v; }
+        put(Object.create(null), 1);
+        const t = {};
+        put(new Proxy(t, {set(t, k, v) { trapped++; t[k] = v; return true; }}), 2);
+        return trapped + ":" + t.x;
+    })())JS");
+
+    ASSERT_EQ(STRING_LITERAL("1:2"), value.toStringBox());
+}
+
 INSTANTIATE_TEST_SUITE_P(JSIntegrationTests,
                          JSContextFixture,
                          ::testing::Values(JavaScriptEngineTestCase::QuickJS,

@@ -25,3 +25,4 @@ MODIFICATIONS:
  - Added JS_PromiseMarkRejectionHandled()
  - Added Unicode SpecialCasing.txt locale-conditional and context-conditional casing to String.prototype.toLocale{Upper,Lower}Case (tr/az/lt, After_I, Before_Dot, After_Soft_Dotted, More_Above). Includes a partial CCC=230 (Above) table for the context predicates.
  - Added JS_ComputeMemoryUsageSummary() and JSMemoryUsage.external_array_buffer_size
+ - Property inline cache: prototype hits and cached add transitions are validated by a runtime-wide prototype epoch (bumped on shape changes of objects flagged gc_is_proto); read-only dispatch tables; get_field IC slots zeroed in bytecode read/write

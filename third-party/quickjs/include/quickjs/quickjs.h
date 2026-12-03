@@ -701,8 +701,8 @@ int JS_IsArray(JSContext* ctx, JSValueConst val);
 
 typedef struct __attribute__((packed)) {
     uint64_t shape_cookie; /* shape cookie of top level */
-    uint64_t proto_cookie; /* shape cookie where property is found */
-    uint64_t proto_ptr;    /* proto ptr if property is in proto */
+    uint64_t proto_cookie; /* 0 for an own property, else the runtime proto epoch at fill time */
+    uint64_t proto_ptr;    /* proto ptr if property is in proto; not retained, see proto_cookie */
     uint32_t prop_offset;  /* offset from top level or proto */
 } JS_PropCache_tsn;
 
@@ -713,6 +713,7 @@ typedef struct {
     struct JSShape *old_shape;
     struct JSShape *new_shape;
     int32_t prop_offset;  /* offset from top level or proto, -1 means set_array_length */
+    uint64_t epoch;       /* runtime proto epoch when an add-property transition was cached */
 } JS_SetPropCache_tsn;
 
 JSValue JS_GetPropertyInternalWithIC(

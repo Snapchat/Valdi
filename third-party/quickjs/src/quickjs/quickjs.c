@@ -305,6 +305,9 @@ struct JSRuntime {
     void* user_opaque;
 
     uint64_t shape_cookie; /* SNAP MODIFIED */
+    /* Bumped whenever an object flagged gc_is_proto changes shape. Prototype IC hits and cached
+       add-property transitions are valid only while it is unchanged. */
+    uint64_t proto_epoch;
     int enable_property_cache;  /* 1 == read cache, 2 = read/write cache */
 };
 
@@ -353,7 +356,8 @@ typedef enum {
 struct JSGCObjectHeader {
     int ref_count; /* must come first, 32-bit */
     JSGCObjectTypeEnum gc_obj_type : 4;
-    uint8_t mark : 4; /* used by the GC */
+    uint8_t mark : 3; /* used by the GC */
+    uint8_t gc_is_proto : 1; /* JS objects only: has been used as a shape prototype */
     uint8_t dummy1;   /* not used by the GC */
     uint16_t dummy2;  /* not used by the GC */
     struct list_head link;
@@ -1594,6 +1598,7 @@ JSRuntime* JS_NewRuntime2(const JSMallocFunctions* mf, void* opaque) {
     rt->current_exception = JS_NULL;
 
     rt->shape_cookie = 1;
+    rt->proto_epoch = 1;
     rt->enable_property_cache = 0;
 
     return rt;
@@ -1843,6 +1848,10 @@ void JS_FreeRuntime(JSRuntime* rt) {
     struct list_head *el, *el1;
     int i;
 
+#ifdef DUMP_PROTO_EPOCH
+    /* a typical script stays in the tens to hundreds; thousands means spurious bumps */
+    printf("QuickJS proto_epoch bumps: %llu\n", (unsigned long long)(rt->proto_epoch - 1));
+#endif
     JS_FreeValueRT(rt, rt->current_exception);
 
     list_for_each_safe(el, el1, &rt->job_list) {
@@ -4093,6 +4102,19 @@ static void js_shape_hash_unlink(JSRuntime* rt, JSShape* sh) {
     rt->shape_hash_count--;
 }
 
+static force_inline void js_mark_proto(JSObject* proto) {
+    proto->header.gc_is_proto = 1;
+}
+
+/* Call after a shape change of 'p' that can affect lookups through it (property added,
+   removed or reconfigured, prototype replaced). Objects reached as prototypes are flagged,
+   so a change anywhere on a cached prototype chain invalidates the prototype ICs. */
+static force_inline void js_proto_shape_changed(JSRuntime* rt, JSObject* p) {
+    if (unlikely(p->header.gc_is_proto)) {
+        rt->proto_epoch++;
+    }
+}
+
 /* create a new empty shape with prototype 'proto' */
 static no_inline JSShape* js_new_shape2(JSContext* ctx, JSObject* proto, int hash_size, int prop_size) {
     JSRuntime* rt = ctx->rt;
@@ -4111,8 +4133,10 @@ static no_inline JSShape* js_new_shape2(JSContext* ctx, JSObject* proto, int has
     sh->header.ref_count = 1;
     sh->cookie = ++(ctx->rt->shape_cookie); /* new shape has new cookie */
     add_gc_object(rt, &sh->header, JS_GC_OBJ_TYPE_SHAPE);
-    if (proto)
+    if (proto) {
         JS_DupValue(ctx, JS_MKPTR(JS_TAG_OBJECT, proto));
+        js_mark_proto(proto);
+    }
     sh->proto = proto;
     memset(prop_hash_end(sh) - hash_size, 0, sizeof(prop_hash_end(sh)[0]) * hash_size);
     sh->prop_hash_mask = hash_size - 1;
@@ -4365,11 +4389,11 @@ static int add_shape_property(JSContext* ctx, JSShape** psh, JSObject* p, JSAtom
     h = atom & hash_mask;
     pr->hash_next = prop_hash_end(sh)[-h - 1];
     prop_hash_end(sh)[-h - 1] = sh->prop_count;
-    /* adding a property can override properties from proto.*/
-    /* new cookie for the entire proto chain downstream */
-    while (p) {
+    /* p is NULL when initializing ctx->array_shape */
+    if (p) {
         p->shape->cookie = ++(ctx->rt->shape_cookie);
-        p = p->shape->proto;
+        /* the new property can shadow one further up the chain of objects that inherit from p */
+        js_proto_shape_changed(rt, p);
     }
     return 0;
 }
@@ -4471,6 +4495,8 @@ static JSValue JS_NewObjectFromShape(JSContext* ctx, JSShape* sh, JSClassID clas
     p = js_malloc(ctx, sizeof(JSObject));
     if (unlikely(!p))
         goto fail;
+    /* add_property() below can run before add_gc_object() initializes the header */
+    p->header.gc_is_proto = 0;
     p->class_id = class_id;
     p->extensible = TRUE;
     p->free_mark = 0;
@@ -5221,6 +5247,7 @@ void __JS_FreeValue(JSContext* ctx, JSValue v) {
 
 static void add_gc_object(JSRuntime* rt, JSGCObjectHeader* h, JSGCObjectTypeEnum type) {
     h->mark = 0;
+    h->gc_is_proto = 0;
     h->gc_obj_type = type;
     list_add_tail(&h->link, &rt->gc_obj_list);
 }
@@ -6512,6 +6539,8 @@ static int JS_SetPrototypeInternal(JSContext* ctx, JSValueConst obj, JSValueCons
     sh = p->shape;
     if (sh->proto)
         JS_FreeValue(ctx, JS_MKPTR(JS_TAG_OBJECT, sh->proto));
+    if (proto)
+        js_mark_proto(proto);
     sh->proto = proto;
     return TRUE;
 }
@@ -6786,11 +6815,12 @@ JSValue JS_GetPropertyInternalWithIC(
                 if (ic) {
                     /* update cache */
                     ic->shape_cookie = p0->shape->cookie;
-                    ic->proto_cookie = p->shape->cookie;
-                    /* proto_ptr is NULL if found in top level */
-                    /* the ptr is not retained because it is retained by the
-                       proto/shape chain. If a new prototype is assigned, the top
-                       level cookie will change, and we won't touch the ptr */
+                    /* proto_ptr is not retained. It is only dereferenced while the receiver
+                       shape is unchanged (so its prototype is too) and proto_epoch is
+                       unchanged. Every object on the chain is flagged gc_is_proto, so
+                       unlinking or modifying any of them bumps the epoch before p can be
+                       freed. */
+                    ic->proto_cookie = (p == p0) ? 0 : ctx->rt->proto_epoch;
                     ic->proto_ptr = (p == p0) ? 0 : (uint64_t)p;
                     ic->prop_offset = pr - p->prop;
                 }
@@ -7604,10 +7634,12 @@ static JSProperty *add_property_with_ic(JSContext *ctx, JSObject *p,
       }
       p->shape = js_dup_shape(new_sh);
       js_free_shape(ctx->rt, sh);
+      js_proto_shape_changed(ctx->rt, p);
 
       js_free_shape_null(ctx->rt, ic->new_shape);
       ic->new_shape = js_dup_shape(new_sh);
       ic->prop_offset = new_sh->prop_count - 1;
+      ic->epoch = ctx->rt->proto_epoch;
 
       return &p->prop[ic->prop_offset];
     } else {
@@ -7630,6 +7662,7 @@ static JSProperty *add_property_with_ic(JSContext *ctx, JSObject *p,
 
   js_free_shape_null(ctx->rt, ic->new_shape);
   ic->new_shape = js_dup_shape(p->shape);
+  ic->epoch = ctx->rt->proto_epoch;
 
   return &p->prop[ic->prop_offset];
 }
@@ -7655,6 +7688,7 @@ static JSProperty* add_property(JSContext* ctx, JSObject* p, JSAtom prop, int pr
             }
             p->shape = js_dup_shape(new_sh);
             js_free_shape(ctx->rt, sh);
+            js_proto_shape_changed(ctx->rt, p);
             return &p->prop[new_sh->prop_count - 1];
         } else if (sh->header.ref_count != 1) {
             /* if the shape is shared, clone it */
@@ -8285,6 +8319,13 @@ static force_inline int JS_SetPropertyWithIC(JSContext* ctx, JSValueConst obj, J
             if (unlikely(ic->prop_offset == -1)) {
                 return set_array_length(ctx, p, val, flags);
             }
+            if (unlikely(ic->new_shape != ic->old_shape) &&
+                unlikely(ic->epoch != ctx->rt->proto_epoch || !p->extensible || p->is_exotic)) {
+                /* the prototype chain may now have a setter or read-only property, the object
+                   may be non-extensible, or it may be exotic (Proxy, typed array) sharing a
+                   plain shape: take the generic path */
+                return JS_SetPropertyInternalUpdateIC(ctx, obj, prop, val, obj, flags, ic);
+            }
             // if alloc is true, we need to realloc prop first
             if (unlikely(ic->new_shape->prop_size != ic->old_shape->prop_size)) {
                 JSProperty *new_prop;
@@ -8299,6 +8340,7 @@ static force_inline int JS_SetPropertyWithIC(JSContext* ctx, JSValueConst obj, J
                 pr->u.value = val;
                 js_free_shape(ctx->rt, p->shape);
                 p->shape = js_dup_shape(ic->new_shape);
+                js_proto_shape_changed(ctx->rt, p);
             } else {
                 // new_shape == old_shape, must be directly set
                 set_value(ctx, &pr->u.value, val);
@@ -8631,11 +8673,8 @@ static int js_shape_prepare_update(JSContext* ctx, JSObject* p, JSShapeProperty*
         }
     }
     /* this is called before shape modifications (set_proto, del, update_flag etc.)*/
-    /* may impact property lookup, new cookie for the entire proto chain downstream */
-    while (p) {
-        p->shape->cookie = ++(ctx->rt->shape_cookie);
-        p = p->shape->proto;
-    }
+    p->shape->cookie = ++(ctx->rt->shape_cookie);
+    js_proto_shape_changed(ctx->rt, p);
     return 0;
 }
 
@@ -15072,8 +15111,8 @@ typedef enum {
                 /* prop is in the top level object */                   \
                 JSProperty *pr = p->prop + ic->prop_offset;             \
                 return JS_DupValue(ctx, pr->u.value);                   \
-            } else if (ic->proto_cookie == proto_ptr->shape->cookie) {  \
-                /* prop is in a proto */                                \
+            } else if (ic->proto_cookie == ctx->rt->proto_epoch) {      \
+                /* prop is in a proto; proto_ptr is valid only now */   \
                 JSProperty *pr = proto_ptr->prop + ic->prop_offset;     \
                 return JS_DupValue(ctx, pr->u.value);                   \
             }                                                           \
@@ -15111,30 +15150,64 @@ static JSValue JS_CallInternal(JSContext* caller_ctx,
 #define DEFAULT default
 #define BREAK break
 #else
-    static const void* dispatch_table[256] = {
-#define DEF(id, size, n_pop, n_push, f) &&case_OP_##id,
+    /* One read-only table per property cache mode (0 = off, 1 = get IC, 2 = get and set IC).
+       The tables are shared by every thread running the interpreter, so they must never be
+       written. The later designated initializers override the default entries. */
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winitializer-overrides"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Woverride-init"
+#endif
+    static const void* const dispatch_table_no_ic[256] = {
 #if SHORT_OPCODES
 #define def(id, size, n_pop, n_push, f)
 #else
 #define def(id, size, n_pop, n_push, f) &&case_default,
 #endif
+#define DEF(id, size, n_pop, n_push, f) &&case_OP_##id,
 #include "quickjs-opcode.h"
         [OP_COUNT... 255] = &&case_default
     };
+    static const void* const dispatch_table_get_ic[256] = {
+#if SHORT_OPCODES
+#define def(id, size, n_pop, n_push, f)
+#else
+#define def(id, size, n_pop, n_push, f) &&case_default,
+#endif
+#define DEF(id, size, n_pop, n_push, f) &&case_OP_##id,
+#include "quickjs-opcode.h"
+        [OP_COUNT... 255] = &&case_default,
+        [OP_get_field] = &&case_OP_get_field_ic,
+        [OP_get_field2] = &&case_OP_get_field2_ic,
+    };
+    static const void* const dispatch_table_get_set_ic[256] = {
+#if SHORT_OPCODES
+#define def(id, size, n_pop, n_push, f)
+#else
+#define def(id, size, n_pop, n_push, f) &&case_default,
+#endif
+#define DEF(id, size, n_pop, n_push, f) &&case_OP_##id,
+#include "quickjs-opcode.h"
+        [OP_COUNT... 255] = &&case_default,
+        [OP_get_field] = &&case_OP_get_field_ic,
+        [OP_get_field2] = &&case_OP_get_field2_ic,
+        [OP_put_field] = &&case_OP_put_field_ic,
+    };
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#elif defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
+    const void* const* const dispatch_table = rt->enable_property_cache > 1   ? dispatch_table_get_set_ic
+                                              : rt->enable_property_cache > 0 ? dispatch_table_get_ic
+                                                                              : dispatch_table_no_ic;
 #define SWITCH(pc) goto* dispatch_table[opcode = *pc++];
 #define CASE(op) case_##op
 #define DEFAULT case_default
 #define BREAK SWITCH(pc)
 #endif
-
-    if (rt->enable_property_cache > 0) {
-        dispatch_table[OP_get_field] = &&case_OP_get_field_ic;
-        dispatch_table[OP_get_field2] = &&case_OP_get_field2_ic;
-    } else {
-        dispatch_table[OP_get_field] = &&case_OP_get_field;
-        dispatch_table[OP_get_field2] = &&case_OP_get_field2;
-    }
-    dispatch_table[OP_put_field] = rt->enable_property_cache > 1 ? &&case_OP_put_field_ic : &&case_OP_put_field;
 
     if (js_poll_interrupts(caller_ctx))
         return JS_EXCEPTION;
@@ -32919,6 +32992,25 @@ static void bc_byte_swap(uint8_t* bc_buf, int bc_len) {
     }
 }
 
+/* The get_field IC slot holds a raw pointer into the heap of the runtime that filled it. Never
+   write it out or trust it on read: zero slots never hit since shape cookies start at 1. */
+static inline void bc_clear_get_field_ic(uint8_t* bc_buf, int pos, int len, int bc_len, int op) {
+    uint8_t* ic;
+    int i;
+    if (op != OP_get_field && op != OP_get_field2 && op != OP_get_field_ic && op != OP_get_field2_ic)
+        return;
+    if (len != 5 + (int)JS_IC_SIZE || pos + len > bc_len)
+        return;
+    ic = bc_buf + pos + 5;
+    for (i = 0; i < (int)JS_IC_SIZE; i++) {
+        /* only write when needed: ROM bytecode is used in place */
+        if (ic[i]) {
+            memset(ic, 0, JS_IC_SIZE);
+            break;
+        }
+    }
+}
+
 static int JS_WriteFunctionBytecode(BCWriterState* s, const uint8_t* bc_buf1, int bc_len) {
     int pos, len, op;
     JSAtom atom;
@@ -32944,6 +33036,7 @@ static int JS_WriteFunctionBytecode(BCWriterState* s, const uint8_t* bc_buf1, in
                 if (bc_atom_to_idx(s, &val, atom))
                     goto fail;
                 put_u32(bc_buf + pos + 1, val);
+                bc_clear_get_field_ic(bc_buf, pos, len, bc_len, op);
                 break;
             default:
                 break;
@@ -33847,6 +33940,7 @@ static int JS_ReadFunctionBytecode(BCReaderState* s, JSFunctionBytecode* b, int 
                     printf("\n");
 #endif
                 }
+                bc_clear_get_field_ic(bc_buf, pos, len, bc_len, op);
                 break;
             default:
                 break;
