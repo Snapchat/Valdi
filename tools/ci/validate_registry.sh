@@ -172,7 +172,7 @@ for module_name in sorted(os.listdir(modules_dir)):
 echo "$BAZEL_VERSION" > "$CONSUMER_DIR/.bazelversion"
 
 # Write MODULE.bazel — a minimal consumer that depends on Valdi.
-# Toolchains are inherited from register_toolchains() in Valdi's MODULE.bazel.
+# Toolchains are inherited from Valdi via the valdi_toolchains extension.
 # Consumer only needs: bazel_dep, sub-module overrides, and version pins.
 cat > "$CONSUMER_DIR/MODULE.bazel" <<MODEOF
 module(name = "registry_test", version = "0.0.0")
