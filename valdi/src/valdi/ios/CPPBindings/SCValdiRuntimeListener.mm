@@ -17,6 +17,8 @@
 #import "valdi_core/SCValdiObjCConversionUtils.h"
 #import "valdi_core/SCValdiRuntimeManagerProtocol.h"
 
+#include "valdi/runtime/Context/ViewManagerContext.hpp"
+
 namespace ValdiIOS
 {
 
@@ -42,6 +44,9 @@ void RuntimeListener::onContextCreated(Valdi::Runtime &runtime, const Valdi::Sha
     SCValdiContext *valdiContext = [[SCValdiContext alloc] initWithContext:context
                                                   enableReferenceTracking:enableReferenceTracking
                                                      enableGesturePrewarm:enableGesturePrewarm];
+    // Default from the runtime tweak. Hosts can still override it, and child contexts copy their parent's value.
+    const auto &viewManagerContext = context->getViewManagerContext();
+    valdiContext.enableAccessibility = viewManagerContext != nullptr && viewManagerContext->getAccessibilityEnabled();
     context->setUserData(ValdiObjectFromNSObject(valdiContext));
     [_runtimeRef makeStrong];
 }

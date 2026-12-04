@@ -416,6 +416,31 @@
     XCTAssertNotNil(context.rootViewNode);
 }
 
+- (id<SCValdiContextProtocol>)_createTestIntegrationContext
+{
+    __block id<SCValdiContextProtocol> context;
+    [self getRuntimeWithBlock:^(id<SCValdiRuntimeProtocol> runtime) {
+        SCCValdiTestViewModel *viewModel = [[SCCValdiTestViewModel alloc] initWithHeaderTitle:@"" scrollable:NO entries:@[]];
+        SCCValdiTestContext *componentContext = [[SCCValdiTestContext alloc] initWithListener:[SCCValdiTestListenerImpl new] onTap:^(double index) {}];
+        context = [runtime createContextWithViewClass:[SCCValdiTestIntegrationTests class] viewModel:viewModel componentContext:componentContext];
+    }];
+    return context;
+}
+
+- (void)testContextAccessibilityIsOffWithoutTheTweak
+{
+    XCTAssertFalse([self _createTestIntegrationContext].enableAccessibility);
+}
+
+- (void)testContextAccessibilityDefaultsFromTheTweak
+{
+    [self.runtimeManager updateConfiguration:^(SCValdiConfiguration *configuration) {
+        configuration.tweakOverrides = @{@"VALDI_ENABLE_ACCESSIBILITY_TRAITS" : @YES};
+    }];
+
+    XCTAssertTrue([self _createTestIntegrationContext].enableAccessibility);
+}
+
 - (void)testCanExploreViewNodeTree
 {
     __block id<SCValdiContextProtocol> context;

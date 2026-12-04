@@ -92,7 +92,7 @@ private:
     Ref<GlobalViewFactories> _globalViewFactories;
     Ref<ViewPreloader> _viewPreloader;
     Ref<MainThreadManager> _mainThreadManager;
-    bool _accessibilityEnabled;
+    bool _accessibilityEnabled = false;
     bool _applyManagedChildFramePadding = true;
     std::atomic<bool> _keepsViewPoolingOnLayoutCallbacks{true};
 };
