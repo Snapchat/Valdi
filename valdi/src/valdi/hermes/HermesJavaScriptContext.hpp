@@ -183,10 +183,12 @@ protected:
 
 private:
     [[maybe_unused]] ILogger& _logger;
+    // Must outlive the runtimes below: destroying a runtime finalizes native functions that may
+    // still hold retained values, and releasing those writes into this list.
+    hermes::ManagedChunkedList<ManagedHermesValue> _managedValues;
     [[maybe_unused]] std::shared_ptr<facebook::hermes::HermesRuntime> _jsiRuntime;
     std::shared_ptr<hermes::vm::Runtime> _sharedRuntime;
     hermes::vm::Runtime* _runtime = nullptr;
-    hermes::ManagedChunkedList<ManagedHermesValue> _managedValues;
     JSValueRef _emptyArrayBuffer;
     JSValueRef _int8ArrayCtor;
     JSValueRef _int16ArrayCtor;
