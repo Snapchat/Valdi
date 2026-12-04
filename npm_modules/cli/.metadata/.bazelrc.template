@@ -8,8 +8,9 @@ common --enable_platform_specific_config
 # and Valdi's own packages glob empty dirs.
 common --noincompatible_disallow_empty_glob
 
-# Disable workers for repo fetching to prevent OOM
-common --experimental_worker_for_repo_fetching=off
+# With "off", a repository rule starts again each time it needs a file that is not ready yet. On Bazel 8 that
+# downloads and extracts boost 8 times in the first build of a new app (about 180 s); "virtual" does it once.
+common --experimental_worker_for_repo_fetching=virtual
 
 # android configuration
 # Expose AndroidResourceInfo provider to Kotlin rules
