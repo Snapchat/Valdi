@@ -116,6 +116,13 @@ HermesJavaScriptContext::~HermesJavaScriptContext() {
     _float64ArrayCtor = JSValueRef();
 
     prepareForTeardown();
+
+    // Destroying the runtime finalizes native functions whose captured JSValueRefs call releaseValue(),
+    // which writes into _managedValues. Members are destroyed in reverse declaration order and
+    // _managedValues is declared after the runtime, so the runtime must go first, explicitly.
+    _jsiRuntime.reset();
+    _sharedRuntime.reset();
+    _runtime = nullptr;
 }
 
 void HermesJavaScriptContext::onInitialize(JSExceptionTracker& exceptionTracker) {
