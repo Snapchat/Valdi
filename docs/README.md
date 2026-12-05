@@ -114,6 +114,7 @@
  - [Roadmap](../ROADMAP.md)
  - [Third party dependencies](./docs/third-party-dependencies.md)
  - [Frequently Asked Questions](./docs/faq.md)
+ - [Build time and app size](./docs/build-and-size.md)
 
 ## Help
  - [Support](./docs/help-support.md)

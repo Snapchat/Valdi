@@ -33,6 +33,12 @@ function killProcessGroup(child: ChildProcess): void {
   }
 }
 
+// Bootstrap no longer resolves Android toolchains, so the first Android SDK/NDK download happens
+// inside `valdi build android`, in a cquery that prints nothing until it finishes. That is minutes
+// on a cold runner, so Android gets a longer idle budget than the other platforms.
+const IDLE_TIMEOUT_MS: Record<string, number> = { android: 600_000 };
+const DEFAULT_IDLE_TIMEOUT_MS = 120_000;
+
 /**
  * Runs `valdi build <platform>` and retries once if the build failed only because a remote
  * cache download timed out. Bazel keeps everything it already fetched, so the retry resumes
@@ -47,7 +53,13 @@ async function buildWithCacheRetry(platform: string, attempts = 2): Promise<void
       stderr += chunk.toString('utf8');
     });
     try {
-      await lookForOutput({ stderr: [/Build completed successfully, \d+ total actions?/], idleTimeoutMs: 120_000 }, task);
+      await lookForOutput(
+        {
+          stderr: [/Build completed successfully, \d+ total actions?/],
+          idleTimeoutMs: IDLE_TIMEOUT_MS[platform] ?? DEFAULT_IDLE_TIMEOUT_MS,
+        },
+        task,
+      );
       return;
     } catch (error_) {
       // run() spawns detached, so an idle-timeout rejection leaves valdi and bazel running

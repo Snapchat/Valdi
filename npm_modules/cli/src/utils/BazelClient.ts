@@ -23,12 +23,18 @@ const WORKSPACE_MARKERS = ['MODULE.bazel', 'MODULE.bazel.bzlmod', 'WORKSPACE', '
 // undefined --config hard-fails ("Config value 'stable_exec' is not defined").
 // projectsync backfills the block into existing projects. See Valdi#137.
 export function bazelrcDefinesStableExec(startDir: string = process.cwd()): boolean {
+  return bazelrcDefinesConfig('stable_exec', startDir);
+}
+
+// True when the workspace's .bazelrc defines `config` (any `<command>:<config>` line).
+export function bazelrcDefinesConfig(config: string, startDir: string = process.cwd()): boolean {
+  const definesConfig = new RegExp(`(^|\\n)[^\\n#]*:${config}\\b`);
   let dir = startDir;
   for (;;) {
     if (WORKSPACE_MARKERS.some(marker => fs.existsSync(path.join(dir, marker)))) {
       const bazelrc = path.join(dir, '.bazelrc');
       try {
-        return fs.existsSync(bazelrc) && /(^|\n)[^\n#]*:stable_exec\b/.test(fs.readFileSync(bazelrc, 'utf8'));
+        return fs.existsSync(bazelrc) && definesConfig.test(fs.readFileSync(bazelrc, 'utf8'));
       } catch {
         return false;
       }

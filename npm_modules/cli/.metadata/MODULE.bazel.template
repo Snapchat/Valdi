@@ -74,16 +74,12 @@ hermetic_android_sdk_extension.configure(
 )
 use_repo(hermetic_android_sdk_extension, "androidsdk")
 
-register_toolchains(
-    "@rules_android//toolchains/android:all",
-    "@rules_android//toolchains/android_sdk:all",
-)
-register_toolchains("@androidsdk//:sdk-toolchain", "@androidsdk//:all")
+# The Android toolchains are registered by `build:android_toolchains` in .bazelrc, so an
+# iOS-only build never fetches the 3 GB Android SDK and NDK.
 
 hermetic_ndk_extension = use_extension("@valdi//bzl:hermetic_ndk.bzl", "hermetic_ndk_extension")
 use_repo(hermetic_ndk_extension, "androidndk")
 
-register_toolchains("@androidndk//:all")
 
 bazel_dep(name = "rules_kotlin", version = "2.3.10")
 single_version_override(module_name = "rules_kotlin", version = "2.3.10")

@@ -21,6 +21,18 @@ common --incompatible_java_common_parameters=false
 # Flags for compilation
 common --define enable_web=true
 
+# Per-platform configs. The `valdi` CLI passes --config=ios or --config=android, so an iOS build
+# does not fetch the Android SDK/NDK or generate Android output, and the reverse. Any build of an
+# Android target needs --config=android_toolchains (--config=android includes it).
+build:android_toolchains --extra_toolchains=@rules_android//toolchains/android:all
+build:android_toolchains --extra_toolchains=@rules_android//toolchains/android_sdk:all
+build:android_toolchains --extra_toolchains=@androidsdk//:sdk-toolchain
+build:android_toolchains --extra_toolchains=@androidsdk//:all
+build:android_toolchains --extra_toolchains=@androidndk//:all
+build:ios --@valdi//bzl/valdi:target_platforms=ios
+build:android --@valdi//bzl/valdi:target_platforms=android
+build:android --config=android_toolchains
+
 build --tool_java_language_version=17
 build --java_language_version=11
 

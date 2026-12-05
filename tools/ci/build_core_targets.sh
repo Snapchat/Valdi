@@ -14,7 +14,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 # Espresso/Hamcrest test bindings (valdi_android_test_support) so external CI builds
 # them and they don't silently bitrot — otherwise only the emulator-gated,
 # path-scoped instrumentation job builds them. No native libs, so no arm64 define.
-bzl build \
+bzl build --config=android_toolchains \
   //valdi:valdi \
   //valdi_core:valdi_core \
   //libs/dummy:dummy \
@@ -24,7 +24,7 @@ bzl build \
 # Android hello world AAR (NDK downloaded hermetically by Bazel)
 # Build just the AAR, not the full android_binary — aar_import filters for
 # host arch (x86_64 on Linux CI) which won't match the arm64-only native libs.
-bzl build //apps/helloworld:hello_world_android_aar --define=client_repo_arm64=true
+bzl build --config=android_toolchains //apps/helloworld:hello_world_android_aar --define=client_repo_arm64=true
 
 if [[ $(uname) != Linux ]] ; then
     # Hello world apps (Apple platforms — macOS only)

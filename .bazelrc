@@ -10,6 +10,21 @@ common --enable_platform_specific_config
 # Flags for compilation
 common --define enable_web=true
 
+# Android SDK/NDK toolchains are not registered in MODULE.bazel, so iOS-only builds never fetch them.
+# Any build of an Android target needs this config (--config=android and android_strict_cxx include it).
+build:android_toolchains --extra_toolchains=@rules_android//toolchains/android:all
+build:android_toolchains --extra_toolchains=@rules_android//toolchains/android_sdk:all
+build:android_toolchains --extra_toolchains=@androidsdk//:sdk-toolchain
+build:android_toolchains --extra_toolchains=@androidsdk//:all
+build:android_toolchains --extra_toolchains=@androidndk//:all
+build:android_strict_cxx --config=android_toolchains
+
+# Per-platform configs: an iOS build should not fetch or generate Android outputs, and vice versa.
+build:ios --//bzl/valdi:target_platforms=ios
+build:android --//bzl/valdi:target_platforms=android
+build:android --define=client_repo_arm64=true
+build:android --config=android_toolchains
+
 ## Disable sandboxing for macs, both laptops and in CI; the performance hit is much too high.
 build:macos --spawn_strategy=local
 build:linux --sandbox_writable_path=/var/tmp

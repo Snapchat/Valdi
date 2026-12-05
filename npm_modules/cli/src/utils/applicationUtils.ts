@@ -5,6 +5,7 @@ import {
   ANDROID_ARMV7_BUILD_FLAGS,
   ANDROID_BAZEL_APPLICATION_TAG,
   ANDROID_BUILD_FLAGS,
+  ANDROID_CONFIG,
   ANDROID_EXPORTED_LIBRARY_TAG,
   ANDROID_X86_64_BUILD_FLAGS,
   ANSI_COLORS,
@@ -16,6 +17,7 @@ import {
   ENABLE_RUNTIME_TRACES_BUILD_FLAGS,
   IOS_BAZEL_APPLICATION_TAG,
   IOS_BUILD_FLAGS,
+  IOS_CONFIG,
   IOS_DEVICE_BUILD_FLAGS,
   IOS_EXPORTED_LIBRARY_TAG,
   LINUX_BAZEL_APPLICATION_TAG,
@@ -32,6 +34,7 @@ import {
 } from '../core/constants';
 import { CliError } from '../core/errors';
 import type { BazelClient } from './BazelClient';
+import { bazelrcDefinesConfig } from './BazelClient';
 import type { CliChoice } from './cliUtils';
 import { getUserChoice } from './cliUtils';
 import { wrapInColor } from './logUtils';
@@ -278,6 +281,9 @@ export function resolveBazelBuildArgs(
   }
 
   if (platform === PLATFORM.IOS) {
+    if (bazelrcDefinesConfig(IOS_CONFIG)) {
+      allArgs.push(`--config=${IOS_CONFIG}`);
+    }
     allArgs.push(IOS_BUILD_FLAGS);
 
     if (forDevice) {
@@ -296,6 +302,9 @@ export function resolveBazelBuildArgs(
   }
 
   if (platform === PLATFORM.ANDROID) {
+    if (bazelrcDefinesConfig(ANDROID_CONFIG)) {
+      allArgs.push(`--config=${ANDROID_CONFIG}`);
+    }
     allArgs.push(...ANDROID_BUILD_FLAGS);
 
     for (const architecture of architectures) {

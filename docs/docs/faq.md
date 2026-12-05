@@ -21,7 +21,7 @@ We created Valdi because we believed there was an opportunity to increase develo
 - Performance comparable to a native UI in most scenarios.
 - Strong consistency between iOS and Android.
 - Scalable by design, startup latency doesn't increase as codebase grows.
-- Low application size impact, both initially and incrementally as codebase grows.
+- Low application size impact, both initially and incrementally as codebase grows. A release `helloworld` iOS app is 8.3 MB; see [Build time and app size](./build-and-size.md).
 - Low bar to entry for mobile developers (easy to learn, easy to onboard, hard to use inefficiently).
 - Can be efficiently adopted to render full page components as well as tiny components inside an existing native UI.
 - Platform native and type safe API generation.

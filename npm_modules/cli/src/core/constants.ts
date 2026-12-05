@@ -143,6 +143,12 @@ export const STABLE_EXEC_BAZELRC_BLOCK = `# Alternating a Valdi test target and 
 build:stable_exec --notrim_test_configuration
 `;
 
+// Per-platform configs from the generated .bazelrc: `ios` keeps Android outputs and toolchains out
+// of an iOS build, `android` the reverse. Like stable_exec they are passed only when the project's
+// .bazelrc defines them, so projects bootstrapped by an older CLI keep building unchanged.
+export const IOS_CONFIG = 'ios';
+export const ANDROID_CONFIG = 'android';
+
 export const ENABLE_RUNTIME_LOGS_BUILD_FLAGS = ['--@valdi//bzl/runtime_flags:enable_logging'];
 export const ENABLE_RUNTIME_TRACES_BUILD_FLAGS = ['--@valdi//bzl/runtime_flags:enable_tracing'];
 export const DEBUG_BUILD_FLAGS = ['--snap_flavor=platform_development'];

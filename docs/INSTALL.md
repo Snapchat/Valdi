@@ -91,7 +91,7 @@ valdi install android
 ```
 
 > [!NOTE]
-> The first build may take several minutes while Bazel downloads and builds dependencies.
+> The first build takes about 8 to 11 minutes and uses 6 to 15 GB of disk while Bazel downloads and builds dependencies. See [Build time and app size](./docs/build-and-size.md).
 
 ### 3. Enable Hot Reloading
 

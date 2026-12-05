@@ -284,7 +284,7 @@ pushd "$OPEN_SOURCE_DIR"
 # ctx.target_platform_has_constraint), so without it the build asks the AAR for whatever
 # ABI the host implies and dies with "missing native libs for requested architecture".
 # The --define picks the ABI the AAR is built for; these two have to agree.
-run_bzl build "$TEST_TARGET" "$REPO_DEFINE" "--android_platforms=$ANDROID_PLATFORM"
+run_bzl build --config=android_toolchains "$TEST_TARGET" "$REPO_DEFINE" "--android_platforms=$ANDROID_PLATFORM"
 
 if [ ! -f "$TEST_APK" ]; then
     echo "[ERROR] Test APK not found at $TEST_APK"
