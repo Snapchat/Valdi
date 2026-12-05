@@ -1,0 +1,29 @@
+schema_version: 1
+
+languages:
+  cpp:
+    namespace: snap::valdi_core
+    include_prefix: valdi_core/
+  c:
+    namespace: snap_valdi_core_
+    include_prefix: valdi_core/
+  java:
+    package: com.snapchat.client.valdi_core
+  jni:
+    namespace: djinni_generated_client::valdi_core
+    include_prefix: valdi_core/
+    include_cpp_prefix: valdi_core/
+  objc:
+    type_prefix: SCNValdiCore
+    include_prefix: valdi_core/
+  objcpp:
+    namespace: djinni_generated_client::valdi_core
+    include_prefix: valdi_core/
+    include_cpp_prefix: valdi_core/
+  wasm:
+    namespace: valdi_core
+    cpp_namespace: djinni_generated_client::valdi_core
+    include_prefix: valdi_core/
+    include_cpp_prefix: valdi_core/
+  ts:
+    module: valdi_core

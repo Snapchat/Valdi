@@ -10,9 +10,13 @@ load("djinni_compat.bzl", "generate_djinni_compat_target")
 
 exports_files(
     [
-        "generated-src/yaml/ModuleFactoriesProvider.yaml",
         "generated-src/yaml/ModuleFactory.yaml",
+        "valdi_core.djinni",
+        "valdi_core.djinni.yaml",
         "src/bindings/bytes.yaml",
+        "src/bindings/interned_string.yaml",
+        "src/bindings/result.yaml",
+        "src/bindings/value.yaml",
     ],
     visibility = ["//visibility:public"],
 )
