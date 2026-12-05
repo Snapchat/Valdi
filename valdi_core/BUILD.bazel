@@ -8,6 +8,15 @@ load("@valdi//bzl:modulemap.bzl", "modulemap")
 load("@valdi//bzl:valdi_library.bzl", "COMMON_COMPILE_FLAGS", "OBJC_FLAGS")
 load("djinni_compat.bzl", "generate_djinni_compat_target")
 
+exports_files(
+    [
+        "generated-src/yaml/ModuleFactoriesProvider.yaml",
+        "generated-src/yaml/ModuleFactory.yaml",
+        "src/bindings/bytes.yaml",
+    ],
+    visibility = ["//visibility:public"],
+)
+
 COMPILER_FLAGS_CC = [
     # '-Os', # Uncomment to enable optimizations
     "-Wno-c11-extensions",
