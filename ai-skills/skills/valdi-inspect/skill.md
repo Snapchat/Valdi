@@ -8,6 +8,7 @@ Use this skill when you need to inspect a **live running Valdi app** — to see 
 - You need to diagnose a layout or rendering issue in a running app
 - You want to verify a component tree change after a hot-reload
 - User asks about memory usage or wants a JS heap dump
+- You need to tap, type into or scroll a control in the running app, or wait for a screen to appear
 
 ## Prerequisites
 
@@ -80,7 +81,7 @@ valdi inspect contexts --client <client_id>
 
 Output: `[{ id: string, rootComponentName: string }, ...]`
 
-The `id` is the **contextId** used by `tree` and `snapshot`. If there is only one context, commands that take a contextId will auto-select it.
+The `id` is the **contextId** used by `tree`, `snapshot` and `input`. If there is only one context, commands that take a contextId will auto-select it. With several contexts they prompt in a terminal. From a script or an agent (no terminal) they exit with an error that lists the contexts, so pass the contextId explicitly.
 
 ---
 
@@ -144,6 +145,60 @@ Custom keys can be set on any element in TSX:
 
 ---
 
+### `valdi inspect input <action> [contextId]`
+
+Query and control a running app through its debugger input handler. **This changes app state.** A tap runs the control's real handler, so it can navigate or save a setting. Only run it against an app you can safely drive.
+
+Actions: `capabilities`, `query`, `tap`, `focus`, `text`, `key`, `scroll`.
+
+Target an element with one of:
+- `--element-id <n>`: the `element.id` from `inspect tree`
+- `--accessibility-id <id>`: the element's `accessibilityId`
+- `--selector`: `#<accessibilityId>`, `[accessibilityId="<id>"]`, or a JSON object such as `{"accessibilityId":"composer","tag":"textfield"}`
+
+```
+valdi inspect input capabilities
+valdi inspect input query --accessibility-id settings-gear
+valdi inspect input tap --accessibility-id settings-gear
+valdi inspect input tap --accessibility-id settings-gear -x 120 -y 340
+valdi inspect input text --selector '#composer' --text "hello"
+valdi inspect input key --selector '#composer' --key Enter
+valdi inspect input scroll --element-id 12 --delta-y 300
+```
+
+Other options: `--focused` / `--no-focused` (focus action), `--selection-start` and `--selection-end` (text and key actions), `--key` (`Enter`, `Return`, `Escape`, `Backspace`, `Delete`, or one printable character), `--delta-x` and `--delta-y` (scroll).
+
+`-x` and `-y` only choose where inside the targeted element to tap, so `tap` still needs `--element-id`, `--accessibility-id` or `--selector`.
+
+Output: JSON `{ port, clientId, contextId, input: { handled, type, ... } }`.
+
+A `key` reply can say `action: "focused"` even when `Enter` also submitted the field, so confirm the effect (tree, screenshot) rather than trusting `action`. Content inside a webview is native, not part of the Valdi tree, so `tree` and `wait --text` can't see it. Use a screenshot, or the value of the app's own URL field.
+
+The app must be built with the debugger input handler, which only runs when debugging is enabled. An older app, or one without debugging, answers `handled: false` with "The target app did not register the Valdi debugger input handler." Rebuild the app from current source in that case.
+
+---
+
+### `valdi inspect wait [contextId]`
+
+Poll a running app until something appears (or, with `--gone`, disappears). Use it after a tap to confirm you arrived, instead of sleeping or taking screenshots. Exits with code 1 if the timeout passes.
+
+```
+valdi inspect wait --root-component SettingsPage
+valdi inspect wait --accessibility-id save-button --timeout-ms 5000
+valdi inspect wait --text "Saved"
+valdi inspect wait --key loading-spinner --gone
+```
+
+Criteria: `--root-component` (a context whose root component has this name), `--tag`, `--key`, `--accessibility-id`, and `--text`. Pass at least one. Node criteria (`--tag`, `--key`, `--accessibility-id`, `--text`) must all match the **same** node. `--text` matches when a node's `value` attribute contains the text, so `"Save"` also matches `"Save changes"`. With only `--root-component`, it just waits for that context to exist. Without a `contextId`, every context is searched.
+
+Other options: `--timeout-ms` (default 10000), `--interval-ms` (default 250), `--gone`, `--pretty`.
+
+**Navigation differs by platform.** With the navigation module on iOS, each pushed or presented page is its own context named after its page class, and the context disappears when the page is dismissed. `--root-component Page2` then confirms arrival, and `wait`'s `match.contextId` tells you which context to pass to `tree` and `input`. On Android the pages render inside the existing context, so confirm arrival with `--text` or `--key` instead.
+
+Output: `{ matched, gone, elapsedMs, polls, criteria, match? }`. `match` holds `contextId`, `rootComponentName` and, for node criteria, `elementId`, `tag` and `key`. On timeout `matched` is `false`.
+
+---
+
 ### `valdi inspect heap`
 
 Dump JS heap statistics for the connected device.
@@ -193,6 +248,13 @@ valdi inspect heap --pretty
 
 Run `valdi inspect tree` before and after the edit, compare the JSON output.
 
+### "Tap a control and confirm I got there"
+
+1. Run `valdi inspect tree --pretty` and find the control. A tappable view shows `"onTap": "<function />"` in its attributes. Note its `accessibilityId` or `element.id`.
+2. Run `valdi inspect input tap --accessibility-id <id>`.
+3. Run `valdi inspect wait --root-component <PageName> --timeout-ms 5000` (or wait for a key, tag or text on the new screen). Check that the exit code is 0.
+4. Use `valdi inspect snapshot` only if you also need to check how it looks.
+
 ---
 
 ## Options reference
@@ -205,6 +267,8 @@ Run `valdi inspect tree` before and after the edit, compare the JSON output.
 | `--max-depth <n>` | tree | Trim tree to N levels deep |
 | `--output <path>` | snapshot | Custom PNG output path |
 | `--gc` | heap | GC before heap dump |
+| `--element-id <n>`, `--accessibility-id <id>`, `--selector <s>` | input | Pick the element to act on |
+| `--timeout-ms <n>`, `--interval-ms <n>`, `--gone` | wait | How long to poll, how often, and whether to wait for disappearance |
 
 ---
 
@@ -215,3 +279,5 @@ Run `valdi inspect tree` before and after the edit, compare the JSON output.
 **"No devices connected"** — Make sure the Valdi app is running. For Android, ensure a device or emulator is connected via `adb`.
 
 **"Timeout waiting for device response"** — The app may be frozen or the JS runtime may be busy. Try again after a moment.
+
+**"The target app did not register the Valdi debugger input handler"** — The app was built before the input handler existed, or without debugging enabled. Rebuild it from current source. `inspect tree`, `snapshot` and `wait` still work on such an app.

@@ -10,6 +10,8 @@ import {
   MAX_DAEMON_TRACE_PAYLOAD_BYTES,
   MOBILE_PORT,
   connectToDaemon,
+  resolveClientId,
+  resolveContextId,
 } from './daemonClient';
 
 const TEST_MAGIC = Buffer.from([0x33, 0xc6, 0x00, 0x01]);
@@ -533,5 +535,44 @@ describe('DaemonConnection', () => {
 
   it('keeps the generic inner payload limit larger than the trace-specific limit', () => {
     expect(MAX_DAEMON_INNER_PAYLOAD_BYTES).toBeGreaterThan(MAX_DAEMON_TRACE_PAYLOAD_BYTES);
+  });
+});
+
+describe('resolving a context or client without a terminal', () => {
+  const twoContexts = {
+    listContexts: () =>
+      Promise.resolve([
+        { id: '2', rootComponentName: 'App' },
+        { id: '3', rootComponentName: 'Page1' },
+      ]),
+  } as unknown as DaemonConnection;
+
+  it('lists the contexts instead of prompting when several exist', async () => {
+    await expectAsync(resolveContextId(twoContexts, '1', undefined, false)).toBeRejectedWithError(
+      /Pass a contextId: App \[2\], Page1 \[3\]/,
+    );
+  });
+
+  it('still returns an explicit context, or the only one, without prompting', async () => {
+    expect(await resolveContextId(twoContexts, '1', '3', false)).toBe('3');
+    const oneContext = {
+      listContexts: () => Promise.resolve([{ id: '9', rootComponentName: 'App' }]),
+    } as unknown as DaemonConnection;
+    expect(await resolveContextId(oneContext, '1', undefined, false)).toBe('9');
+  });
+
+  it('names the --client flag instead of prompting when several devices are connected', async () => {
+    const twoClients = {
+      listConnectedClients: () =>
+        Promise.resolve([
+          { client_id: 'unit-test-a', application_id: 'com.example.a', platform: 'ios' },
+          { client_id: 'unit-test-b', application_id: 'com.example.b', platform: 'android' },
+        ]),
+    } as unknown as DaemonConnection;
+
+    await expectAsync(resolveClientId(twoClients, undefined, false)).toBeRejectedWithError(
+      /Pass --client: com\.example\.a \(ios\) \[unit-test-a\], com\.example\.b \(android\) \[unit-test-b\]/,
+    );
+    expect(await resolveClientId(twoClients, 'unit-test-b', false)).toBe('unit-test-b');
   });
 });

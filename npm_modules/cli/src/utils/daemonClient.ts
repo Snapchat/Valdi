@@ -859,6 +859,7 @@ export async function resolveContextId(
   conn: DaemonConnection,
   clientId: string,
   contextIdOverride?: string,
+  isInteractive: boolean = Boolean(process.stdin.isTTY),
 ): Promise<string> {
   const contexts = await conn.listContexts(clientId);
 
@@ -879,7 +880,14 @@ export async function resolveContextId(
     return contexts[0]!.id;
   }
 
-  // Multiple contexts — prompt
+  // Multiple contexts. Without a terminal a prompt would hang scripts and agents, so fail fast and list the choices.
+  if (!isInteractive) {
+    const choices = contexts.map(c => `${c.rootComponentName} [${c.id}]`).join(', ');
+    throw new CliError(
+      `Multiple contexts found and stdin is not a terminal, so there is nothing to prompt. Pass a contextId: ${choices}`,
+    );
+  }
+
   return getUserChoice(
     contexts.map(c => ({
       name: `${c.rootComponentName}  [${c.id}]`,
@@ -893,7 +901,11 @@ export async function resolveContextId(
  * Resolve which connected client to target.
  * Priority: explicit --client flag → saved config → auto (single device) → prompt.
  */
-export async function resolveClientId(conn: DaemonConnection, clientIdOverride?: string): Promise<string> {
+export async function resolveClientId(
+  conn: DaemonConnection,
+  clientIdOverride?: string,
+  isInteractive: boolean = Boolean(process.stdin.isTTY),
+): Promise<string> {
   const clients = await conn.listConnectedClients();
 
   if (clients.length === 0) {
@@ -921,7 +933,14 @@ export async function resolveClientId(conn: DaemonConnection, clientIdOverride?:
     return clients[0]!.client_id;
   }
 
-  // Multiple devices — prompt
+  // Multiple devices. Same as contexts: no terminal means no prompt, so name the flag that avoids it.
+  if (!isInteractive) {
+    const choices = clients.map(c => `${c.application_id} (${c.platform}) [${c.client_id}]`).join(', ');
+    throw new CliError(
+      `Multiple devices connected and stdin is not a terminal, so there is nothing to prompt. Pass --client: ${choices}`,
+    );
+  }
+
   return getUserChoice(
     clients.map(c => ({
       name: `${c.application_id} (${c.platform})  [${c.client_id}]`,
