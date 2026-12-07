@@ -72,7 +72,7 @@ Valdi::Result<Valdi::Void> BridgedView::rasterInto(const Valdi::Ref<Valdi::IBitm
     // instead; flushUpToNow caps the pump at tasks dispatched before it, so a task that
     // re-enqueues itself cannot keep the pump alive.
     auto mainThreadManager = this->mainThreadManager();
-    if (mainThreadManager != nullptr && !Valdi::MainThreadManager::isPreRasterFenceDisabled()) {
+    if (mainThreadManager != nullptr) {
         if (mainThreadManager->currentThreadIsMainThread()) {
             mainThreadManager->flushUpToNow();
         } else {

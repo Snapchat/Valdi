@@ -124,16 +124,6 @@ bool MainThreadManager::waitUntilQuiescent(std::chrono::milliseconds timeout) {
     });
 }
 
-std::atomic<bool> MainThreadManager::s_preRasterFenceDisabled{false};
-
-bool MainThreadManager::isPreRasterFenceDisabled() {
-    return s_preRasterFenceDisabled.load(std::memory_order_relaxed);
-}
-
-void MainThreadManager::setPreRasterFenceDisabled(bool disabled) {
-    s_preRasterFenceDisabled.store(disabled, std::memory_order_relaxed);
-}
-
 bool MainThreadManager::runNextTaskWithId(size_t flushId, std::unique_lock<std::mutex>& lock) {
     if (_pendingTasks.empty() || _pendingTasks.front().flushId > flushId) {
         return false;

@@ -613,7 +613,6 @@ Result<Void> JavaScriptRuntime::initializeContext() {
 
     if (runtimeTweaks != nullptr) {
         Context::setDestroyedContextFixEnabled(runtimeTweaks->enableRenderRequestContextFix());
-        MainThreadManager::setPreRasterFenceDisabled(runtimeTweaks->disablePreRasterFence());
         ValueFunctionWithJSValue::setDeadlineCircuitBreakerDisabled(runtimeTweaks->disableSyncDeadlineCircuitBreaker());
     }
 

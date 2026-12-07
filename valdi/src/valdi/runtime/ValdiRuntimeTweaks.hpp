@@ -32,8 +32,6 @@ public:
     bool shouldNudgeJSThread() const;
     bool enableScopedContextStackTraceCapture() const;
     bool enableRenderRequestContextFix() const;
-    // Killswitch for the pre-raster quiescence fence in BridgedView::rasterInto.
-    bool disablePreRasterFence() const;
     // Kill switch for the bridge-function resolution teardown degrade. When true (default), a
     // native->JS resolution that races runtime teardown is reported with the distinguishable
     // kResolutionSkippedDuringTeardownErrorCode so a marshalling boundary can degrade to a no-op

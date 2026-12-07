@@ -167,16 +167,6 @@ TEST(MainThreadManagerTest, waitUntilQuiescentReleasesWhenBatchEnds) {
     mainQueue->flush();
 }
 
-TEST(MainThreadManagerTest, preRasterFenceKillswitchDefaultsToFenceEnabled) {
-    ASSERT_FALSE(MainThreadManager::isPreRasterFenceDisabled());
-
-    MainThreadManager::setPreRasterFenceDisabled(true);
-    ASSERT_TRUE(MainThreadManager::isPreRasterFenceDisabled());
-
-    MainThreadManager::setPreRasterFenceDisabled(false);
-    ASSERT_FALSE(MainThreadManager::isPreRasterFenceDisabled());
-}
-
 TEST(MainThreadManagerTest, waitUntilQuiescentCountsExecutingTasks) {
     auto mainQueue = makeShared<MainQueue>();
     auto manager = makeShared<MainThreadManager>(mainQueue->createMainThreadDispatcher());

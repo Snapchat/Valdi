@@ -107,14 +107,6 @@ public:
      */
     bool waitUntilQuiescent(std::chrono::milliseconds timeout);
 
-    /**
-     Process-wide killswitch (VALDI_DISABLE_PRE_RASTER_FENCE) for the fence BridgedView
-     runs before rasterizing. When disabled, rasters snapshot the view without waiting
-     for this manager to settle, reverting to the pre-fence behavior.
-     */
-    static bool isPreRasterFenceDisabled();
-    static void setPreRasterFenceDisabled(bool disabled);
-
 private:
     Ref<IMainThreadDispatcher> _mainThreadDispatcher;
     std::atomic<std::thread::id> _mainThreadId;
@@ -129,8 +121,6 @@ private:
     size_t _tasksSequence = 0;
     size_t _batchFlushId = 0;
     bool _idleFlushScheduled = false;
-
-    static std::atomic<bool> s_preRasterFenceDisabled;
 
     static bool shouldAllowBatchFromCurrentThread();
 
