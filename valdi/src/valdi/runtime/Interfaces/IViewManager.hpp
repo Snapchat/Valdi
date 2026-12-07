@@ -109,6 +109,7 @@ public:
       Should be removed once the A/B test is complete, by v13.21.
      */
     virtual void setDisableAnimationRemoveOnCompleteIos(bool disable) {};
+    virtual void setSkipStaleAnimationsOnRecycledViewsIos(bool skip) {};
 };
 
 } // namespace Valdi

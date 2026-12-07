@@ -772,12 +772,16 @@ void RuntimeManager::applyEffectiveTweakValueProvider() {
 
     auto disableAnimationRemoveOnCompleteIos =
         runtimeTweaks != nullptr ? runtimeTweaks->disableAnimationRemoveOnCompleteIos() : false;
+    auto skipStaleAnimationsOnRecycledViewsIos =
+        runtimeTweaks != nullptr ? runtimeTweaks->skipStaleAnimationsOnRecycledViewsIos() : false;
     auto applyManagedChildFramePadding =
         runtimeTweaks != nullptr ? runtimeTweaks->applyManagedChildFramePadding() : true;
     auto keepsViewPoolingOnLayoutCallbacks = ViewNodeTree::shouldKeepViewPoolingOnLayoutCallbacks(runtimeTweaks.get());
     for (const auto& viewManagerContext : _viewManagerContexts) {
         viewManagerContext->getViewManager().setDisableAnimationRemoveOnCompleteIos(
             disableAnimationRemoveOnCompleteIos);
+        viewManagerContext->getViewManager().setSkipStaleAnimationsOnRecycledViewsIos(
+            skipStaleAnimationsOnRecycledViewsIos);
         viewManagerContext->setApplyManagedChildFramePadding(applyManagedChildFramePadding);
         viewManagerContext->setKeepsViewPoolingOnLayoutCallbacks(keepsViewPoolingOnLayoutCallbacks);
     }

@@ -29,6 +29,10 @@ public:
     bool enableTSN() const;
     bool enableTSNForModule(const StringBox& moduleName) const;
     bool disableAnimationRemoveOnCompleteIos() const;
+    // When true, iOS drops an animation the animator queued for a view that was recycled through the
+    // view pool before the animator flushed, instead of playing it on the view's new owner. Off by
+    // default while it rolls out.
+    bool skipStaleAnimationsOnRecycledViewsIos() const;
     bool shouldNudgeJSThread() const;
     bool enableScopedContextStackTraceCapture() const;
     bool enableRenderRequestContextFix() const;

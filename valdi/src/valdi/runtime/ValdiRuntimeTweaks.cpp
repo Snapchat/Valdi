@@ -106,6 +106,10 @@ bool ValdiRuntimeTweaks::disableAnimationRemoveOnCompleteIos() const {
     return getConfigKey("VALDI_DISABLE_ANIMATION_REMOVE_ON_COMPLETE_IOS");
 }
 
+bool ValdiRuntimeTweaks::skipStaleAnimationsOnRecycledViewsIos() const {
+    return getConfigKey("VALDI_SKIP_STALE_ANIMATIONS_ON_RECYCLED_VIEWS_IOS");
+}
+
 bool ValdiRuntimeTweaks::enableScopedContextStackTraceCapture() const {
     static const StringBox kKey =
         StringCache::getGlobal().makeStringFromLiteral("VALDI_ENABLE_SCOPED_CONTEXT_STACK_TRACE_CAPTURE");

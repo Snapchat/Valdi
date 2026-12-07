@@ -17,7 +17,12 @@
 - (nonnull instancetype)initWithLayer:(nonnull CALayer*)layer
                             animation:(nonnull CAAnimation*)animation
                                   key:(nonnull NSString*)key
-              disableRemoveOnComplete:(BOOL)disableRemoveOnComplete;
+              disableRemoveOnComplete:(BOOL)disableRemoveOnComplete
+                skipIfViewWasRecycled:(BOOL)skipIfViewWasRecycled;
+
+/// YES when the layer's view entered the view pool after this animation was queued, meaning the
+/// animation was meant for the view's previous owner.
+@property (readonly, nonatomic) BOOL viewWasRecycledSinceQueued;
 
 - (void)performAnimationWithCompletion:(nonnull void (^)(BOOL finished))completion;
 

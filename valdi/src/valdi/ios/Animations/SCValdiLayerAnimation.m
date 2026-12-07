@@ -7,6 +7,7 @@
 //
 
 #import "valdi/ios/Animations/SCValdiLayerAnimation.h"
+#import "valdi/ios/Utils/SCValdiPoolTransformDiagnostics.h"
 
 @interface SCValdiLayerAnimation () <CAAnimationDelegate>
 @end
@@ -15,9 +16,15 @@
     void (^_completion)(BOOL);
     CAAnimation* _addedAnimationForKey;
     BOOL _disableRemoveOnComplete;
+    BOOL _skipIfViewWasRecycled;
+    NSUInteger _queuedReuseCount;
 }
 
-- (instancetype)initWithLayer:(CALayer *)layer animation:(CAAnimation *)animation key:(nonnull NSString *)key disableRemoveOnComplete:(BOOL)disableRemoveOnComplete
+- (instancetype)initWithLayer:(CALayer *)layer
+                    animation:(CAAnimation *)animation
+                          key:(nonnull NSString *)key
+      disableRemoveOnComplete:(BOOL)disableRemoveOnComplete
+        skipIfViewWasRecycled:(BOOL)skipIfViewWasRecycled
 {
     self = [super init];
     if (self) {
@@ -25,8 +32,20 @@
         _animation = animation;
         _key = key;
         _disableRemoveOnComplete = disableRemoveOnComplete;
+        _skipIfViewWasRecycled = skipIfViewWasRecycled;
+        _queuedReuseCount = SCValdiPoolDiagnosticsReuseCount([self _view]);
     }
     return self;
+}
+
+- (UIView *)_view
+{
+    return [_layer.delegate isKindOfClass:[UIView class]] ? (UIView *)_layer.delegate : nil;
+}
+
+- (BOOL)viewWasRecycledSinceQueued
+{
+    return SCValdiPoolDiagnosticsReuseCount([self _view]) != _queuedReuseCount;
 }
 
 - (void)performAnimationWithCompletion:(void (^)(BOOL))completion
@@ -52,6 +71,18 @@
     }
 
     _completion = completion;
+
+    // The animator queues animations during a render pass and adds them after the pass ends. If the
+    // view was recycled in between, the new owner already applied its own state and this animation
+    // would play on it.
+    if (self.viewWasRecycledSinceQueued) {
+        SCValdiPoolDiagnosticsLogStaleAnimation([self _view], _animation, _skipIfViewWasRecycled);
+        if (_skipIfViewWasRecycled) {
+            [self animationDidStop:_animation finished:NO];
+            return;
+        }
+    }
+
     if (_layer.superlayer) {
         [_layer addAnimation:_animation forKey:_key];
         if (_disableRemoveOnComplete) {

@@ -174,6 +174,7 @@ Valdi::NativeAnimator ViewManager::createAnimator(snap::valdi_core::AnimationTyp
                                                                    stiffness:stiffness
                                                                    damping:damping];
     [animator setDisableRemoveOnComplete:_disableAnimationRemoveOnComplete];
+    [animator setSkipStaleAnimationsOnRecycledViews:_skipStaleAnimationsOnRecycledViews];
 
     return djinni_generated_client::valdi_core::Animator::toCpp(animator);
 }
@@ -181,6 +182,11 @@ Valdi::NativeAnimator ViewManager::createAnimator(snap::valdi_core::AnimationTyp
 void ViewManager::setDisableAnimationRemoveOnCompleteIos(bool disable)
 {
     _disableAnimationRemoveOnComplete = disable;
+}
+
+void ViewManager::setSkipStaleAnimationsOnRecycledViewsIos(bool skip)
+{
+    _skipStaleAnimationsOnRecycledViews = skip;
 }
 
 float ViewManager::getPointScale() const

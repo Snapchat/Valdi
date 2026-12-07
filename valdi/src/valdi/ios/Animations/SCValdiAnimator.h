@@ -18,4 +18,8 @@
 
 - (void)setDisableRemoveOnComplete:(BOOL)disableRemoveOnComplete;
 
+/// When YES, an animation queued for a view that is recycled through the view pool before the
+/// animator flushes is dropped instead of being added to the view's new owner.
+- (void)setSkipStaleAnimationsOnRecycledViews:(BOOL)skipStaleAnimationsOnRecycledViews;
+
 @end

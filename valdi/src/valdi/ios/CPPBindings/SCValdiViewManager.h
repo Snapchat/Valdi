@@ -76,6 +76,7 @@ public:
         const Valdi::Ref<Valdi::MainThreadManager>& mainThreadManager, bool shouldDefer) override;
 
     void setDisableAnimationRemoveOnCompleteIos(bool disable) override;
+    void setSkipStaleAnimationsOnRecycledViewsIos(bool skip) override;
 
     Valdi::Ref<Valdi::IBitmapFactory> getViewRasterBitmapFactory() const override;
 
@@ -86,6 +87,7 @@ private:
     id<SCValdiFontManagerProtocol> _fontManager;
     float _pointScale;
     bool _disableAnimationRemoveOnComplete;
+    bool _skipStaleAnimationsOnRecycledViews = false;
 
     void insertSubviewAtIndex(UIView* parentView, UIView* view, int index);
 

@@ -39,6 +39,7 @@ static float (*UIAnimationDragCoefficient)(void) = NULL;
     NSMutableArray *_completions;
     NSMutableDictionary<NSValue *, NSMutableArray<SCValdiLayerAnimation *> *> *_pendingAnimationsByLayer;
     BOOL _disableRemoveOnComplete;
+    BOOL _skipStaleAnimationsOnRecycledViews;
 }
 
 #if TARGET_IPHONE_SIMULATOR
@@ -75,6 +76,7 @@ static float (*UIAnimationDragCoefficient)(void) = NULL;
         _completions = [NSMutableArray array];
         _pendingAnimationsByLayer = [NSMutableDictionary dictionary];
         _disableRemoveOnComplete = NO;
+        _skipStaleAnimationsOnRecycledViews = NO;
     }
 
     return self;
@@ -132,7 +134,7 @@ static float (*UIAnimationDragCoefficient)(void) = NULL;
     transition.type = kCATransitionFade;
     [self _populateCAAnimation:transition];
 
-    [self _appendLayerAnimation:[[SCValdiLayerAnimation alloc] initWithLayer:layer animation:transition key:@"transition" disableRemoveOnComplete:_disableRemoveOnComplete]];
+    [self _appendLayerAnimation:[[SCValdiLayerAnimation alloc] initWithLayer:layer animation:transition key:@"transition" disableRemoveOnComplete:_disableRemoveOnComplete skipIfViewWasRecycled:_skipStaleAnimationsOnRecycledViews]];
 }
 
 - (BOOL)_isSpringAnimation
@@ -199,6 +201,10 @@ static float (*UIAnimationDragCoefficient)(void) = NULL;
             [pendingAnimations removeObject:layerAnimation];
             [_pendingLayerAnimations removeObject:layerAnimation];
 
+            // An animation queued for the view's previous owner says nothing about where this one starts.
+            if (_skipStaleAnimationsOnRecycledViews && layerAnimation.viewWasRecycledSinceQueued) {
+                return nil;
+            }
             return animation;
         }
     }
@@ -238,7 +244,7 @@ static float (*UIAnimationDragCoefficient)(void) = NULL;
 
         [self _populateCAAnimation:animation];
 
-        [self _appendLayerAnimation:[[SCValdiLayerAnimation alloc] initWithLayer:layer animation:animation key:keyPath disableRemoveOnComplete:_disableRemoveOnComplete]];
+        [self _appendLayerAnimation:[[SCValdiLayerAnimation alloc] initWithLayer:layer animation:animation key:keyPath disableRemoveOnComplete:_disableRemoveOnComplete skipIfViewWasRecycled:_skipStaleAnimationsOnRecycledViews]];
     }
 
     [self _setValue:value forKeyPath:keyPath inLayer:layer];
@@ -364,6 +370,11 @@ static BOOL SCValdiLayerHasParentInHashTable(CALayer *layer, NSHashTable *table)
 -(void)setDisableRemoveOnComplete:(BOOL)disableRemoveOnComplete
 {
     _disableRemoveOnComplete = disableRemoveOnComplete;
+}
+
+- (void)setSkipStaleAnimationsOnRecycledViews:(BOOL)skipStaleAnimationsOnRecycledViews
+{
+    _skipStaleAnimationsOnRecycledViews = skipStaleAnimationsOnRecycledViews;
 }
 
 

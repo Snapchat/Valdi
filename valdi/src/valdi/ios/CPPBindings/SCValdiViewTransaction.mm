@@ -11,9 +11,11 @@
 #import "valdi/ios/Animations/SCValdiAnimator.h"
 #import "valdi/ios/SCValdiContext.h"
 #import "valdi/ios/Utils/ContextUtils.h"
+#import "valdi/ios/Utils/SCValdiPoolTransformDiagnostics.h"
 #import "valdi/ios/SCValdiViewNode+CPP.h"
 #import "valdi/ios/SCValdiViewNode.h"
 
+#import "valdi_core/SCMacros.h"
 #import "valdi_core/SCValdiLogger.h"
 #import "valdi_core/SCValdiValueUtils.h"
 #import "valdi_core/SCValdiViewAssetHandlingProtocol.h"
@@ -114,6 +116,7 @@ ViewTransaction::~ViewTransaction() = default;
 
         UIView *uiView = toUIView(view);
         uiView.valdiContext = valdiContext;
+        SCValdiPoolDiagnosticsDidMoveToOwner(uiView, valdiContext.componentPath);
 
         if (viewNode != nullptr) {
             SCValdiViewNode *valdiViewNode = [[SCValdiViewNode alloc] initWithViewNode:viewNode];
@@ -252,11 +255,13 @@ ViewTransaction::~ViewTransaction() = default;
             allowRecycling = NO;
         }
 
+        NSString *fromComponentPath = ObjectAs(uiView.valdiContext, SCValdiContext).componentPath;
         uiView.valdiContext = nil;
         uiView.valdiViewNode = nil;
 
         if (allowRecycling) {
             [uiView valdi_prepareForPoolReuse];
+            SCValdiPoolDiagnosticsWillEnqueue(uiView, fromComponentPath);
 
             if (uiView.layer.animationKeys.count) {
                 [uiView.layer removeAllAnimations];

@@ -81,6 +81,18 @@ TEST(RuntimeTweaks, disableViewPoolingOnLayoutCallbacksIsOffByDefault) {
     ASSERT_TRUE(tweaks->disableViewPoolingOnLayoutCallbacks());
 }
 
+TEST(RuntimeTweaks, skipStaleAnimationsOnRecycledViewsIosIsOffByDefault) {
+    auto provider = makeShared<TestTweakValueProvider>();
+    auto tweaks = makeShared<ValdiRuntimeTweaks>(provider.toShared());
+
+    ASSERT_FALSE(tweaks->skipStaleAnimationsOnRecycledViewsIos());
+
+    auto config = makeShared<ValueMap>();
+    (*config)[STRING_LITERAL("VALDI_SKIP_STALE_ANIMATIONS_ON_RECYCLED_VIEWS_IOS")] = Value(true);
+    provider->config = Value(config);
+    ASSERT_TRUE(tweaks->skipStaleAnimationsOnRecycledViewsIos());
+}
+
 TEST(RuntimeTweaks, viewPoolingOnLayoutCallbacksKillswitchReachesViewNodeTree) {
     auto provider = makeShared<TestTweakValueProvider>();
     auto tweaks = makeShared<ValdiRuntimeTweaks>(provider.toShared());
