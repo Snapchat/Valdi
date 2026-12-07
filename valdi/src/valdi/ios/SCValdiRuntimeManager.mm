@@ -398,7 +398,6 @@ static void updateRuntimeManagersArray(void (^callback)(NSMutableArray<NSValue *
         useScreenUserInterfaceStyleForDarkMode:useScreenUserInterfaceStyleForDarkMode];
     [_mainRuntime setIsIntegrationTestEnvironment:configuration.isTestEnvironment];
     _mainRuntime.disableLegacyMeasureBehaviorByDefault = configuration.disableLegacyMeasureBehaviorByDefault;
-    [SCValdiTextLayout setFontLeadingInMeasureEnabled:!configuration.disableFontLeadingInTextMeasure];
     [_mainRuntime setPerformHapticFeedbackFunctionBlock:configuration.performHapticFeedbackBlock];
 
     _viewManagerBridge->setDebugMessageDisplayer(configuration.debugMessageDisplayer);

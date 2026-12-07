@@ -26,12 +26,6 @@
 
 @implementation SCValdiTextMeasureRenderParityTests
 
-- (void)tearDown
-{
-    [SCValdiTextLayout setFontLeadingInMeasureEnabled:YES];
-    [super tearDown];
-}
-
 static SCValdiFontAttributes *ParityFontAttributes(UIFont *font)
 {
     NSMutableDictionary<NSAttributedStringKey, id> *attributes = [NSMutableDictionary new];
@@ -267,29 +261,23 @@ static CGFloat ParityTextKitHeight(NSAttributedString *attributed, CGFloat width
     UITraitCollection *traits = [UITraitCollection traitCollectionWithDisplayScale:3.0];
     const CGSize maxSize = CGSizeMake(300, CGFLOAT_MAX);
 
-    BOOL originalFlag = [SCValdiTextLayout fontLeadingInMeasureEnabled];
-    for (NSNumber *flag in @[ @YES, @NO ]) {
-        [SCValdiTextLayout setFontLeadingInMeasureEnabled:flag.boolValue];
-        for (UIFont *font in @[ [UIFont systemFontOfSize:20], [UIFont fontWithName:@"ArialMT" size:28] ]) {
-            SCValdiFontAttributes *fontAttributes = ParityFontAttributes(font);
-            CGSize empty = [SCValdiTextLayout measureSizeWithMaxSize:maxSize
-                                                      fontAttributes:fontAttributes
-                                                         fontManager:nil
-                                                                text:@""
-                                                     traitCollection:traits];
-            CGSize oneLine = [SCValdiTextLayout measureSizeWithMaxSize:maxSize
-                                                        fontAttributes:fontAttributes
-                                                           fontManager:nil
-                                                                  text:@"x"
-                                                       traitCollection:traits];
+    for (UIFont *font in @[ [UIFont systemFontOfSize:20], [UIFont fontWithName:@"ArialMT" size:28] ]) {
+        SCValdiFontAttributes *fontAttributes = ParityFontAttributes(font);
+        CGSize empty = [SCValdiTextLayout measureSizeWithMaxSize:maxSize
+                                                  fontAttributes:fontAttributes
+                                                     fontManager:nil
+                                                            text:@""
+                                                 traitCollection:traits];
+        CGSize oneLine = [SCValdiTextLayout measureSizeWithMaxSize:maxSize
+                                                    fontAttributes:fontAttributes
+                                                       fontManager:nil
+                                                              text:@"x"
+                                                   traitCollection:traits];
 
-            XCTAssertEqual(empty.width, 0.0, @"%@ leading=%d", font.fontName, flag.boolValue);
-            XCTAssertEqual(empty.height, oneLine.height,
-                           @"%@ leading=%d: empty text must measure one line tall, not collapse",
-                           font.fontName, flag.boolValue);
-        }
+        XCTAssertEqual(empty.width, 0.0, @"%@", font.fontName);
+        XCTAssertEqual(empty.height, oneLine.height, @"%@: empty text must measure one line tall, not collapse",
+                       font.fontName);
     }
-    [SCValdiTextLayout setFontLeadingInMeasureEnabled:originalFlag];
 }
 
 /// nil and empty attributed values measure through the attributed-string branch, whose empty
@@ -354,50 +342,6 @@ static CGFloat ParityTextKitHeight(NSAttributedString *attributed, CGFloat width
     XCTAssertGreaterThan(oneLine.height, 0.0);
     XCTAssertEqual(empty.height, oneLine.height,
                    @"an empty value measured through the Drawing/label path must not collapse");
-}
-
-/// The leading-inclusive measure ships behind a process-wide killswitch
-/// (SCValdiConfiguration.disableFontLeadingInTextMeasure). Killswitched, measurement must
-/// reproduce the legacy leading-less NSStringDrawing result bit-for-bit; enabled (the default)
-/// it must cover the TextKit-rendered height the legacy measure fell short of.
-- (void)testFontLeadingKillswitchRestoresLegacyMeasurement
-{
-    XCTAssertTrue([SCValdiTextLayout fontLeadingInMeasureEnabled], @"the fix must be on by default");
-
-    NSString *text = @"The only way I could do that was if you";
-    const CGSize maxSize = CGSizeMake(386.0, CGFLOAT_MAX);
-    UITraitCollection *traits = [UITraitCollection traitCollectionWithDisplayScale:3.0];
-    UIFont *font = [UIFont fontWithName:@"ArialMT" size:48.375803179339016];
-    XCTAssertGreaterThan(font.leading, 0.0, @"this guard needs a nonzero-leading font");
-    SCValdiFontAttributes *fontAttributes = ParityFontAttributes(font);
-
-    CGSize enabled = [SCValdiTextLayout measureSizeWithMaxSize:maxSize
-                                                 fontAttributes:fontAttributes
-                                                    fontManager:nil
-                                                           text:text
-                                                traitCollection:traits];
-
-    [SCValdiTextLayout setFontLeadingInMeasureEnabled:NO];
-    CGSize killswitched = [SCValdiTextLayout measureSizeWithMaxSize:maxSize
-                                                      fontAttributes:fontAttributes
-                                                         fontManager:nil
-                                                                text:text
-                                                     traitCollection:traits];
-    [SCValdiTextLayout setFontLeadingInMeasureEnabled:YES];
-
-    NSDictionary *resolved = [fontAttributes resolveAttributesWithIsRightToLeft:NO traitCollection:traits];
-    NSStringDrawingContext *context = [[NSStringDrawingContext alloc] init];
-    [context setValue:@(fontAttributes.numberOfLines) forKey:@"maximumNumberOfLines"];
-    CGRect legacyRect = [text boundingRectWithSize:maxSize
-                                           options:NSStringDrawingUsesLineFragmentOrigin |
-                                                   NSStringDrawingTruncatesLastVisibleLine
-                                        attributes:resolved
-                                           context:context];
-
-    XCTAssertEqual(killswitched.width, CGFloatNormalizeCeil(legacyRect.size.width));
-    XCTAssertEqual(killswitched.height, CGFloatNormalizeCeil(legacyRect.size.height));
-    XCTAssertGreaterThan(enabled.height, killswitched.height,
-                         @"a nonzero-leading font must measure taller with the fix enabled");
 }
 
 - (void)testMaxNumberOfLinesLimitsMeasuredHeight

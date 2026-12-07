@@ -5,9 +5,6 @@
 //  Created by Simon Corsin on 12/21/22.
 //
 
-
-#import <stdatomic.h>
-
 #import "valdi/ios/Text/SCValdiTextLayout.h"
 #import "valdi/ios/Text/SCValdiCustomUnderlineStyle.h"
 #import "valdi/ios/Text/NSAttributedString+Valdi.h"
@@ -16,8 +13,6 @@
 #import "valdi_core/SCValdiLogger.h"
 #import "valdi_core/SCMacros.h"
 #import "valdi_core/SCValdiRectUtils.h"
-
-static atomic_bool sFontLeadingInMeasureEnabled = true;
 
 @implementation SCValdiTextLayout {
     NSTextStorage *_textStorage;
@@ -313,10 +308,8 @@ static atomic_bool sFontLeadingInMeasureEnabled = true;
     NSStringDrawingContext *context = [[NSStringDrawingContext alloc] init];
     [context setValue:@(fontAttributes.numberOfLines) forKey:@"maximumNumberOfLines"];
 
-    NSStringDrawingOptions options = NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine;
-    if (atomic_load(&sFontLeadingInMeasureEnabled)) {
-        options |= NSStringDrawingUsesFontLeading;
-    }
+    NSStringDrawingOptions options = NSStringDrawingUsesLineFragmentOrigin |
+                                     NSStringDrawingTruncatesLastVisibleLine | NSStringDrawingUsesFontLeading;
 
     CGRect boundingRect;
     if (textValue) {
@@ -344,16 +337,6 @@ static atomic_bool sFontLeadingInMeasureEnabled = true;
     outSize.width = CGFloatNormalizeCeil(outSize.width);
     outSize.height = CGFloatNormalizeCeil(outSize.height);
     return outSize;
-}
-
-+ (BOOL)fontLeadingInMeasureEnabled
-{
-    return atomic_load(&sFontLeadingInMeasureEnabled);
-}
-
-+ (void)setFontLeadingInMeasureEnabled:(BOOL)enabled
-{
-    atomic_store(&sFontLeadingInMeasureEnabled, enabled);
 }
 
 @end
