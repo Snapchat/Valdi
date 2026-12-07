@@ -13,6 +13,9 @@
 NSTextAlignment SCValdiFontAttributesResolveTextAlignment(NSTextAlignment textAlignment, BOOL isRightToLeft);
 FOUNDATION_EXPORT NSAttributedStringKey const SCValdiLineHeightAttributeName;
 FOUNDATION_EXPORT NSAttributedStringKey const SCValdiLineHeightAbsoluteAttributeName;
+/// Language identifier that selects strict Japanese line breaking (kinsoku), which keeps small kana
+/// and the prolonged sound mark from starting a line.
+FOUNDATION_EXPORT NSString* const SCValdiStrictJapaneseLanguageIdentifier;
 
 @class SCNValdiCoreCompositeAttributePart;
 
@@ -36,6 +39,14 @@ FOUNDATION_EXPORT NSAttributedStringKey const SCValdiLineHeightAbsoluteAttribute
                                                                traitCollection:(UITraitCollection*)traitCollection;
 
 - (NSTextAlignment)resolveTextAlignmentWithIsRightToLeft:(BOOL)isRightToLeft;
+
+/**
+ Whether resolved attributes tag text with SCValdiStrictJapaneseLanguageIdentifier. Defaults to
+ whether the app's UI localization is Japanese. Japanese-only because the language tag also steers
+ glyph selection for Han characters shared with Chinese.
+ */
++ (BOOL)strictJapaneseLineBreakingEnabled;
++ (void)setStrictJapaneseLineBreakingEnabled:(BOOL)enabled;
 
 + (void)applyLineHeightInAttributes:(NSMutableDictionary<NSAttributedStringKey, id>*)attributes font:(UIFont*)font;
 

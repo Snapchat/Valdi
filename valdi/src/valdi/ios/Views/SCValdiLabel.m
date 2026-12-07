@@ -159,7 +159,8 @@ static NSString *const kTextGradientLayoutKey = @"text_gradient";
 
 - (BOOL)_needAttributedString
 {
-    if (_fontAttributes.needAttributedString) {
+    // Plain UILabel text cannot carry the language attribute that selects strict line breaking.
+    if (_fontAttributes.needAttributedString || [SCValdiFontAttributes strictJapaneseLineBreakingEnabled]) {
         return YES;
     }
 

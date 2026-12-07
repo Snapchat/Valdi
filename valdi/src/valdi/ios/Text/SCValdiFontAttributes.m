@@ -9,10 +9,33 @@
 #import "valdi_core/UIColor+Valdi.h"
 #import "valdi_core/SCValdiLogger.h"
 
+#import <stdatomic.h>
+
 NSAttributedStringKey const SCValdiLineHeightAttributeName = @"valdi_lineHeight";
 NSAttributedStringKey const SCValdiLineHeightAbsoluteAttributeName = @"valdi_lineHeightAbsolute";
+NSString *const SCValdiStrictJapaneseLanguageIdentifier = @"ja-u-lb-strict";
 static CGFloat const SCValdiBaselineOffsetEpsilon = 0.001;
 static NSString * const SCValdiLineBreakStrategyNoPushOutValue = @"noPushOut";
+
+typedef NS_ENUM(int, SCValdiStrictJapaneseLineBreakingState) {
+    SCValdiStrictJapaneseLineBreakingStateDefault = 0,
+    SCValdiStrictJapaneseLineBreakingStateEnabled,
+    SCValdiStrictJapaneseLineBreakingStateDisabled,
+};
+
+static atomic_int sStrictJapaneseLineBreakingState = SCValdiStrictJapaneseLineBreakingStateDefault;
+
+static BOOL SCValdiAppLocalizationIsJapanese(void)
+{
+    static BOOL isJapanese;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSString *localization = NSBundle.mainBundle.preferredLocalizations.firstObject;
+        isJapanese = localization.length > 0 &&
+                     [[NSLocale componentsFromLocaleIdentifier:localization][NSLocaleLanguageCode] isEqualToString:@"ja"];
+    });
+    return isJapanese;
+}
 
 NSTextAlignment SCValdiFontAttributesResolveTextAlignment(NSTextAlignment textAlignment, BOOL isRightToLeft)
 {
@@ -87,7 +110,28 @@ NSTextAlignment SCValdiFontAttributesResolveTextAlignment(NSTextAlignment textAl
         attributesResolved[NSFontAttributeName] = font;
     }
     [SCValdiFontAttributes applyLineHeightInAttributes:attributesResolved font:font];
+    if ([SCValdiFontAttributes strictJapaneseLineBreakingEnabled]) {
+        attributesResolved[NSLanguageIdentifierAttributeName] = SCValdiStrictJapaneseLanguageIdentifier;
+    }
     return [attributesResolved copy];
+}
+
++ (BOOL)strictJapaneseLineBreakingEnabled
+{
+    switch ((SCValdiStrictJapaneseLineBreakingState)atomic_load(&sStrictJapaneseLineBreakingState)) {
+        case SCValdiStrictJapaneseLineBreakingStateEnabled:
+            return YES;
+        case SCValdiStrictJapaneseLineBreakingStateDisabled:
+            return NO;
+        case SCValdiStrictJapaneseLineBreakingStateDefault:
+            return SCValdiAppLocalizationIsJapanese();
+    }
+}
+
++ (void)setStrictJapaneseLineBreakingEnabled:(BOOL)enabled
+{
+    atomic_store(&sStrictJapaneseLineBreakingState,
+                 enabled ? SCValdiStrictJapaneseLineBreakingStateEnabled : SCValdiStrictJapaneseLineBreakingStateDisabled);
 }
 
 + (void)applyLineHeightInAttributes:(NSMutableDictionary<NSAttributedStringKey, id> *)attributes

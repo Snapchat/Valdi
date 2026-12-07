@@ -1109,6 +1109,33 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
     return configuration;
 }
 
+// Plain mode can't take the attributed path (typed text would stop syncing to _textValue), so tag the
+// text storage and typing attributes directly to keep rendering in line with measurement.
+- (void)_applyStrictJapaneseLineBreakingToPlainText
+{
+    if (![SCValdiFontAttributes strictJapaneseLineBreakingEnabled]) {
+        return;
+    }
+    NSTextStorage *textStorage = _textView.textStorage;
+    if (textStorage.length > 0) {
+        NSRange effectiveRange;
+        id language = [textStorage attribute:NSLanguageIdentifierAttributeName
+                                     atIndex:0
+                       longestEffectiveRange:&effectiveRange
+                                     inRange:NSMakeRange(0, textStorage.length)];
+        if (![language isEqual:SCValdiStrictJapaneseLanguageIdentifier] || effectiveRange.length != textStorage.length) {
+            [textStorage addAttribute:NSLanguageIdentifierAttributeName
+                                value:SCValdiStrictJapaneseLanguageIdentifier
+                                range:NSMakeRange(0, textStorage.length)];
+        }
+    }
+    if (![_textView.typingAttributes[NSLanguageIdentifierAttributeName] isEqual:SCValdiStrictJapaneseLanguageIdentifier]) {
+        NSMutableDictionary<NSAttributedStringKey, id> *typingAttributes = [_textView.typingAttributes mutableCopy];
+        typingAttributes[NSLanguageIdentifierAttributeName] = SCValdiStrictJapaneseLanguageIdentifier;
+        _textView.typingAttributes = typingAttributes;
+    }
+}
+
 - (BOOL)_updateAttributedTextIfNeeded
 {
     BOOL changed = NO;
@@ -1205,6 +1232,7 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
                 changed = YES;
                 _textView.text = value;
             }
+            [self _applyStrictJapaneseLineBreakingToPlainText];
             _placeholder.hidden = value.length > 0;
         }
 

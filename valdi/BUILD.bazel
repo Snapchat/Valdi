@@ -897,6 +897,25 @@ objc_library(
 )
 
 ios_unit_test(
+    name = "valdi_ios_strict_japanese_line_break_test",
+    minimum_os_version = "15.0",
+    runner = "@build_bazel_rules_apple//apple/testing/default_runner:ios_xctestrun_ordered_runner",
+    deps = [":objc_strict_japanese_line_break_tests_lib"],
+)
+
+objc_library(
+    name = "objc_strict_japanese_line_break_tests_lib",
+    testonly = True,
+    srcs = ["test/ios/SCValdiStrictJapaneseLineBreakTests.m"],
+    copts = ["-I."],
+    includes = ["src"],
+    module_name = "ValdiIosStrictJapaneseLineBreakTests",
+    sdk_frameworks = ["CoreText"],
+    target_compatible_with = ["@platforms//os:ios"],
+    deps = [":valdi_ios"],
+)
+
+ios_unit_test(
     name = "valdi_ios_pinch_scroll_test",
     minimum_os_version = "15.0",
     runner = "@build_bazel_rules_apple//apple/testing/default_runner:ios_xctestrun_ordered_runner",

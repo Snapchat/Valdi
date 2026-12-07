@@ -43,6 +43,13 @@ typedef void (^SCValdiPerformHapticFeedbackBlock)(NSString* type);
 @property (assign, nonatomic) BOOL disableLegacyMeasureBehaviorByDefault;
 
 /**
+ Killswitch for strict Japanese line breaking (kinsoku) in Valdi text, which keeps small kana and
+ the prolonged sound mark from starting a line. Only applies when the app's UI localization is
+ Japanese. Defaults to NO (strict line breaking enabled).
+ */
+@property (assign, nonatomic) BOOL disableStrictJapaneseLineBreaking;
+
+/**
  By default, the Garbage Collector of the JavaScriptCore JS engine detects whether
  JS objects are used by looking at the native stack of each thread, and mark any
  JS pointers within the stack as reachable. If this detection does not work properly,
