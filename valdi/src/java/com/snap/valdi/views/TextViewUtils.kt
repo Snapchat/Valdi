@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import com.snap.valdi.extensions.ViewUtils
 import com.snap.valdi.utils.ValdiTextDirectionHeuristic
 
 object TextViewUtils {
@@ -27,6 +28,10 @@ object TextViewUtils {
                     ViewGroup.LayoutParams.WRAP_CONTENT
             )
         }
+    }
+
+    fun isFirstStrongTextDirectionEnabled(view: View): Boolean {
+        return ViewUtils.findValdiContext(view)?.runtimeOrNull?.manager?.tweaks?.enableFirstStrongTextDirection == true
     }
 
     fun resolveTextDirectionHeuristic(textDirectionHeuristic: TextDirectionHeuristic): TextDirectionHeuristic {

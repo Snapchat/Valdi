@@ -9,6 +9,7 @@ import android.text.InputType
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
+import android.text.TextDirectionHeuristic
 import android.text.TextUtils
 import android.text.method.KeyListener
 import android.view.Gravity
@@ -32,6 +33,7 @@ import com.snap.valdi.exceptions.ValdiException
 import com.snap.valdi.extensions.ViewUtils
 import com.snap.valdi.logger.Logger
 import com.snap.valdi.utils.InternedString
+import com.snap.valdi.utils.ReplacementAwareTextDirectionHeuristic
 import com.snap.valdi.utils.ValdiMarshaller
 import com.snap.valdi.utils.error
 
@@ -83,6 +85,25 @@ open class ValdiEditText(context: Context) : ValdiTextViewBase(context, ValdiEdi
 }
 
 class ValdiEditTextInput(context: Context) : AppCompatEditText(context), ValdiTouchTarget {
+    private var replacementAwareHeuristic: ReplacementAwareTextDirectionHeuristic? = null
+
+    // Tests only. Null reads the runtime tweak. A nullable with no initializer logic because
+    // TextView can call getTextDirectionHeuristic from its constructor.
+    var firstStrongTextDirectionOverride: Boolean? = null
+
+    override fun getTextDirectionHeuristic(): TextDirectionHeuristic {
+        val enabled = firstStrongTextDirectionOverride ?: TextViewUtils.isFirstStrongTextDirectionEnabled(owner ?: this)
+        val base = super.getTextDirectionHeuristic()
+        if (!enabled) {
+            return base
+        }
+        // Only paragraphs made of animated text change. Everything else, plain text included, keeps the
+        // framework heuristic the editor always used.
+        return replacementAwareHeuristic?.takeIf { it.delegate === base }
+            ?: ReplacementAwareTextDirectionHeuristic(base, TextViewUtils.resolveTextDirectionHeuristic(base)) { text }
+                .also { replacementAwareHeuristic = it }
+    }
+
     protected val owner: ValdiTextViewBase?
         get() = parent as? ValdiTextViewBase
 

@@ -78,4 +78,11 @@ data class ValdiTweaks(
           * Defaults to false (legacy behavior) for rollback safety.
          */
          val enableAttributedTextSpanDiffing: Boolean = false,
+         /**
+          * When true, a paragraph made only of animated text ([com.snap.valdi.attributes.impl.richtext.AnimatedTextReplacementSpan])
+          * resolves its direction from its real characters (first strong). Plain text and other replacement
+          * spans, in labels and in the editor, resolve as before. When false (default), an animated paragraph
+          * takes the locale default, so LTR text lays out reversed in an RTL locale.
+         */
+         val enableFirstStrongTextDirection: Boolean = false,
 )

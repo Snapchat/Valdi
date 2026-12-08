@@ -5,6 +5,7 @@ import android.text.TextDirectionHeuristic
 import android.view.MotionEvent
 import android.widget.TextView
 import com.snap.valdi.extensions.ViewUtils
+import com.snap.valdi.utils.ReplacementAwareTextDirectionHeuristic
 import com.snap.valdi.utils.trace
 
 class ValdiTextView(context: Context) :
@@ -38,8 +39,20 @@ class ValdiLabelBackingTextView(context: Context) : TextView(context), ValdiTouc
     private val owner: ValdiTextViewBase?
         get() = parent as? ValdiTextViewBase
 
+    private var replacementAwareHeuristic: ReplacementAwareTextDirectionHeuristic? = null
+
+    // Tests only. Null reads the runtime tweak. A nullable with no initializer logic because
+    // TextView can call getTextDirectionHeuristic from its constructor.
+    var firstStrongTextDirectionOverride: Boolean? = null
+
     override fun getTextDirectionHeuristic(): TextDirectionHeuristic {
-        return TextViewUtils.resolveTextDirectionHeuristic(super.getTextDirectionHeuristic())
+        val base = TextViewUtils.resolveTextDirectionHeuristic(super.getTextDirectionHeuristic())
+        val enabled = firstStrongTextDirectionOverride ?: TextViewUtils.isFirstStrongTextDirectionEnabled(owner ?: this)
+        if (!enabled) {
+            return base
+        }
+        return replacementAwareHeuristic?.takeIf { it.delegate === base }
+            ?: ReplacementAwareTextDirectionHeuristic(base) { text }.also { replacementAwareHeuristic = it }
     }
 
     override fun onSelectionChanged(selStart: Int, selEnd: Int) {
@@ -69,7 +82,7 @@ class ValdiLabelBackingTextView(context: Context) : TextView(context), ValdiTouc
             // sibling capture and fires both its own onTap and whatever sits behind it.
             val ownerView = owner
             val hasGestureRecognizers = ViewUtils.getGestureRecognizers(this, false)?.isEmpty() == false ||
-                    (ownerView != null && ViewUtils.getGestureRecognizers(ownerView, false)?.isEmpty() == false)
+                (ownerView != null && ViewUtils.getGestureRecognizers(ownerView, false)?.isEmpty() == false)
             return !hasGestureRecognizers
         }
 
