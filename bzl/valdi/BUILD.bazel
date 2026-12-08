@@ -279,6 +279,18 @@ bool_flag(
     build_setting_default = False,
 )
 
+bool_flag(
+    name = "shared_standalone_runner",
+    build_setting_default = False,
+)
+
+config_setting(
+    name = "shared_standalone_runner_enabled",
+    flag_values = {
+        ":shared_standalone_runner": "true",
+    },
+)
+
 config_setting(
     name = "valdi_hot_reload_enabled",
     flag_values = {

@@ -103,15 +103,24 @@ cc_library(
 # abstraction
 cc_library(
     name = "valdi_core_cc",
-    srcs = glob([
-        "src/valdi_core/cpp/**/*.c",
-        "src/valdi_core/cpp/**/*.cpp",
-        "src/bindings/include/**/*_valdi.cpp",
-    ]),
-    hdrs = glob([
-        "src/valdi_core/cpp/**/*.h",
-        "src/valdi_core/cpp/**/*.hpp",
-    ]),
+    srcs = glob(
+        [
+            "src/valdi_core/cpp/**/*.c",
+            "src/valdi_core/cpp/**/*.cpp",
+            "src/bindings/include/**/*_valdi.cpp",
+        ],
+        exclude = ["src/valdi_core/cpp/Marshalling/RustValdi.cpp"],
+    ),
+    hdrs = glob(
+        [
+            "src/valdi_core/cpp/**/*.h",
+            "src/valdi_core/cpp/**/*.hpp",
+        ],
+        exclude = [
+            "src/valdi_core/cpp/Marshalling/RustValdi.h",
+            "src/valdi_core/cpp/Marshalling/RustValdi.hpp",
+        ],
+    ),
     copts = COMMON_COMPILE_FLAGS + COMPILER_FLAGS_CC,
     strip_include_prefix = "src",
     visibility = ["//visibility:public"],
@@ -126,6 +135,23 @@ cc_library(
         "@phmap",
         "@zoo",
     ],
+)
+
+cc_library(
+    name = "valdi_core_rust_cc",
+    srcs = ["src/valdi_core/cpp/Marshalling/RustValdi.cpp"],
+    hdrs = [
+        "src/valdi_core/cpp/Marshalling/RustValdi.h",
+        "src/valdi_core/cpp/Marshalling/RustValdi.hpp",
+    ],
+    copts = COMMON_COMPILE_FLAGS + COMPILER_FLAGS_CC,
+    defines = select({
+        "@snap_client_toolchains//:compilation_mode_opt": [],
+        "//conditions:default": ["VALDI_RUST_TRACK_HANDLES=1"],
+    }),
+    strip_include_prefix = "src",
+    visibility = ["//visibility:public"],
+    deps = [":valdi_core_cc"],
 )
 
 # Exposes the generated and hand-written JNI code,

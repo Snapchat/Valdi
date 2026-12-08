@@ -1,10 +1,10 @@
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+load(":suffixed_deps.bzl", "get_suffixed_deps")
 load(":valdi_compiled.bzl", "ValdiModuleInfo")
 
 def _collect_target_runfiles(target):
-    # Collect target and its dependencies module infos
-    module_infos = [target[ValdiModuleInfo]]
-    module_infos += [d[ValdiModuleInfo] for d in target[ValdiModuleInfo].deps.to_list()]
+    module = target[ValdiModuleInfo]
+    module_infos = [module] + [d[ValdiModuleInfo] for d in module.deps.to_list()]
 
     # Extract valdi modules and source maps
     valdi_modules = [m.android_debug_valdimodule for m in module_infos if m.android_debug_valdimodule]
@@ -19,7 +19,7 @@ def _is_test_file(f, path_to_module):
     return "/test/" in path or path.endswith("/test")
 
 def _valdi_test_impl(ctx):
-    standalone_binary = ctx.executable.standalone_binary
+    standalone_binary = ctx.executable.test_binary
 
     path_to_module = ctx.label.package
     test_paths = [f for f in ctx.files.srcs if _is_test_file(f, path_to_module)]
@@ -67,10 +67,12 @@ def _valdi_test_impl(ctx):
     runfiles = ctx.runfiles(
         files = [standalone_binary] + runtime_files,
     )
+    binary_info = ctx.attr.test_binary[DefaultInfo]
+    runfiles = runfiles.merge(binary_info.default_runfiles).merge(binary_info.data_runfiles)
 
     return [DefaultInfo(executable = test_script, files = depset([standalone_binary] + runtime_files), runfiles = runfiles)]
 
-valdi_test = rule(
+_valdi_test = rule(
     implementation = _valdi_test_impl,
     test = True,
     fragments = ["coverage"],
@@ -109,12 +111,46 @@ valdi_test = rule(
             default = Label("@valdi//src/valdi_modules/src/valdi/valdi_standalone"),
             doc = "The Valdi Standalone target to be added to all Valdi targets",
         ),
-        "standalone_binary": attr.label(
+        "test_binary": attr.label(
             executable = True,
             cfg = "exec",
-            default = Label("@valdi_toolchain//:valdi_standalone"),
-            doc = "The Valdi Standalone binary used to run the test. Override it only for a module whose " +
-                  "specs need native code that the shared runner does not link.",
+            mandatory = True,
+            doc = "A standalone executable linked with the module's native dependencies",
         ),
     },
 )
+
+def valdi_test(name, target, srcs, standalone_binary = None, **kwargs):
+    """Runs a module's TypeScript tests with its native dependencies linked in.
+
+    Args:
+        name: The test target name.
+        target: The compiled module under test.
+        srcs: The module sources, including its test files.
+        standalone_binary: A runner to use in place of the default, for a module whose specs need native
+            code that the default runner does not link.
+        **kwargs: Passed through to the valdi_test rule.
+
+    By default the runner is built from the module's own native dependencies. A workspace whose specs
+    require native modules that the modules do not declare can set --@valdi//bzl/valdi:shared_standalone_runner
+    to run every module's tests on @valdi_toolchain//:valdi_standalone instead.
+    """
+    if not standalone_binary:
+        native.cc_binary(
+            name = name + "_standalone",
+            testonly = True,
+            tags = ["manual"],
+            visibility = ["//visibility:private"],
+            deps = get_suffixed_deps([target], "_native") + ["@valdi//valdi:valdi_standalone_main"],
+        )
+        standalone_binary = select({
+            "@valdi//bzl/valdi:shared_standalone_runner_enabled": "@valdi_toolchain//:valdi_standalone",
+            "//conditions:default": ":" + name + "_standalone",
+        })
+    _valdi_test(
+        name = name,
+        target = target,
+        srcs = srcs,
+        test_binary = standalone_binary,
+        **kwargs
+    )

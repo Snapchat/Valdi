@@ -1,0 +1,16 @@
+# Separate package so that valdi_core/BUILD.bazel does not need rules_rust.
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+
+rust_library(
+    name = "valdi_core_rust",
+    srcs = glob(["**/*.rs"]),
+    crate_name = "valdi_core_rust",
+    edition = "2024",
+    visibility = ["//visibility:public"],
+)
+
+rust_test(
+    name = "valdi_core_rust_tests",
+    crate = ":valdi_core_rust",
+    deps = ["//valdi_core:valdi_core_rust_cc"],
+)

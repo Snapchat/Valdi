@@ -22,10 +22,33 @@ RegisteredCppGeneratedClass::RegisteredCppGeneratedClass(ValueSchemaRegistry* re
     }
 }
 
+RegisteredCppGeneratedClass::RegisteredCppGeneratedClass(
+    ValueSchemaRegistry* registry,
+    bool isGenericDeclaration,
+    std::string schemaString,
+    GetTypeReferencesFunction getTypeReferencesFunction)
+    : _registry(registry),
+      _ownedSchemaString(std::move(schemaString)),
+      _schemaString(_ownedSchemaString.c_str()),
+      _getTypeReferencesFunction(std::move(getTypeReferencesFunction)) {
+    if (isGenericDeclaration) {
+        _genericData = std::make_unique<GenericData>();
+    }
+}
+
 RegisteredCppGeneratedClass::RegisteredCppGeneratedClass(ValueSchemaRegistry* registry,
                                                          const char* schemaString,
                                                          bool isEnum)
     : _registry(registry), _schemaString(schemaString), _isEnum(isEnum) {}
+
+RegisteredCppGeneratedClass::RegisteredCppGeneratedClass(
+    ValueSchemaRegistry* registry,
+    std::string schemaString,
+    bool isEnum)
+    : _registry(registry),
+      _ownedSchemaString(std::move(schemaString)),
+      _schemaString(_ownedSchemaString.c_str()),
+      _isEnum(isEnum) {}
 
 RegisteredCppGeneratedClass::~RegisteredCppGeneratedClass() = default;
 
@@ -117,7 +140,7 @@ ValueSchema RegisteredCppGeneratedClass::getResolvedSchema(ExceptionTracker& exc
         bool didChange = false;
 
         std::vector<ValueSchema> typeArguments;
-        if (_genericData) {
+        if (_genericData && _genericData->getTypeArguments) {
             typeArguments = _genericData->getTypeArguments(exceptionTracker);
             if (!exceptionTracker) {
                 return ValueSchema::voidType();
@@ -141,6 +164,11 @@ ValueSchema RegisteredCppGeneratedClass::getResolvedSchema(ExceptionTracker& exc
         // Resolve dependencies. We do it with _schemaResolved set to true
         // so that circular dependencies can be properly managed.
         for (const auto& dependency : dependencies) {
+            if (dependency->_genericData && !dependency->_genericData->getTypeArguments) {
+                // Already registered by ensureSchemaRegistered(). Only the referencing schema
+                // provides concrete arguments for this generic declaration.
+                continue;
+            }
             dependency->getResolvedSchema(exceptionTracker);
             if (!exceptionTracker) {
                 _schemaResolved = false;

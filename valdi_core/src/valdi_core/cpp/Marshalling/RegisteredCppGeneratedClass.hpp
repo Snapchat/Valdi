@@ -5,6 +5,7 @@
 #include "valdi_core/cpp/Utils/Function.hpp"
 #include "valdi_core/cpp/Utils/Shared.hpp"
 #include "valdi_core/cpp/Utils/StringBox.hpp"
+#include <string>
 #include <vector>
 
 namespace Valdi {
@@ -24,7 +25,12 @@ public:
                                 const char* schemaString,
                                 GetTypeReferencesFunction getTypeReferencesFunction,
                                 GetTypeArgumentsFunction getTypeArgumentsFunction);
+    RegisteredCppGeneratedClass(ValueSchemaRegistry* registry,
+                                bool isGenericDeclaration,
+                                std::string schemaString,
+                                GetTypeReferencesFunction getTypeReferencesFunction);
     RegisteredCppGeneratedClass(ValueSchemaRegistry* registry, const char* schemaString, bool isEnum);
+    RegisteredCppGeneratedClass(ValueSchemaRegistry* registry, std::string schemaString, bool isEnum);
     ~RegisteredCppGeneratedClass();
 
     void ensureSchemaRegistered(ExceptionTracker& exceptionTracker);
@@ -36,9 +42,11 @@ public:
 
 private:
     struct GenericData {
+        // Empty for an unspecialized declaration; C++ template instances supply concrete arguments.
         GetTypeArgumentsFunction getTypeArguments;
     };
     ValueSchemaRegistry* _registry;
+    std::string _ownedSchemaString;
     const char* _schemaString;
     std::atomic_bool _schemaRegistered = false;
     std::atomic_bool _schemaResolved = false;

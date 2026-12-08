@@ -83,6 +83,7 @@ final class AsyncStrictModeSchemaTests: XCTestCase {
             iosCodegenEnabled: true,
             androidCodegenEnabled: true,
             cppCodegenEnabled: false,
+            nativeLanguage: .cpp,
             disableCodeCoverage: true,
             singleFileCodegen: false,
             compilationModeConfig: .forJs(),

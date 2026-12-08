@@ -73,6 +73,7 @@ final class BundleInfoRelativeBundleURLTests: XCTestCase {
             iosCodegenEnabled: false,
             androidCodegenEnabled: false,
             cppCodegenEnabled: false,
+            nativeLanguage: .cpp,
             disableCodeCoverage: true,
             singleFileCodegen: false,
             compilationModeConfig: .forJs(),

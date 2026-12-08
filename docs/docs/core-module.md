@@ -156,6 +156,10 @@ List of native Android dependencies (Bazel targets) that this module requires.
 
 List of native code dependencies (C++) that this module requires.
 
+#### `native_language` (Default: `"cpp"`)
+
+Shared native code generation language. Accepted values are `"cpp"` and `"rust"`. Set `"rust"` by declaring the module with `valdi_rust_module` (`//bzl/valdi:valdi_rust.bzl`) rather than passing it to `valdi_module`, which keeps `rules_rust` out of workspaces without Rust modules. Rust mode generates Rust models and a safe `<name>_rust` API crate that marshals directly through `Valdi::Value`; the stable `<name>_cpp` native target exposes only a declaration-only C ABI header and links the shared runtime facade. See [Polyglot Modules](./native-polyglot.md#rust-implementation) for the target graph, supported types, and ownership rules.
+
 #### `web_deps` (Default: `[]`)
 
 List of web-specific dependencies that this module requires.
