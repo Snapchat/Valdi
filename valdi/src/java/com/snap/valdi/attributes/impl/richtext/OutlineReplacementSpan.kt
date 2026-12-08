@@ -11,6 +11,9 @@ class OutlineReplacementSpan(
     private val outlineColor: Int,
     private val outlineWidth: Float
 ): ReplacementSpan() {
+    fun isEquivalentTo(other: OutlineReplacementSpan): Boolean =
+        color == other.color && outlineColor == other.outlineColor && outlineWidth == other.outlineWidth
+
     override fun getSize(
         paint: Paint,
         text: CharSequence?,

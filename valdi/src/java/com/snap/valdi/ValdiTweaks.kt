@@ -72,4 +72,10 @@ data class ValdiTweaks(
           * re-measures and grows while typing. When false (default), typing keeps the legacy behavior.
          */
          val enableEditTextRelayout: Boolean = false,
+         /**
+          * When true, ValdiEditTextInput preserves equivalent spans across text updates instead of
+          * removing and re-adding them, avoiding full DynamicLayout reflows for animated captions.
+          * Defaults to false (legacy behavior) for rollback safety.
+         */
+         val enableAttributedTextSpanDiffing: Boolean = false,
 )

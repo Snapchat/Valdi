@@ -485,20 +485,21 @@ class ValdiEditTextInput(context: Context) : AppCompatEditText(context), ValdiTo
         // any effect.
         if (superText == null || superText.toString() != textClamped.toString() || skipSetTextOptimization) {
             setText(textClamped, BufferType.SPANNABLE)
+        } else if (enableAttributedTextSpanDiffing) {
+            if (SpanReconciler.reconcile(superText, textClamped)) {
+                invalidate()
+            }
         } else {
+            // Legacy behavior: remove and re-add all spans unconditionally
+            val oldSpans = superText.getSpans(0, textClamped.length, Object::class.java)
             val newSpans = textClamped.getSpans(0, textClamped.length, Object::class.java)
 
-            // When calling `setSpan` we first remove existing spans if their types are present.
-            superText.getSpans(0, textClamped.length, Object::class.java).forEach { span ->
-                val isInNewSpans = newSpans.find { newSpan ->
-                    newSpan::class == span::class
-                }
+            oldSpans.forEach { span ->
+                val isInNewSpans = newSpans.find { newSpan -> newSpan::class == span::class }
                 if (isInNewSpans != null) {
                     superText.removeSpan(span)
                 }
             }
-
-            // apply new spans
             newSpans.forEach { span ->
                 superText.setSpan(
                     span,
@@ -694,6 +695,10 @@ class ValdiEditTextInput(context: Context) : AppCompatEditText(context), ValdiTo
         /** Set from [com.snap.valdi.ValdiTweaks.enableEditTextRelayout]. */
         @JvmStatic
         var enableRelayout: Boolean = false
+
+        /** Set from [com.snap.valdi.ValdiTweaks.enableAttributedTextSpanDiffing]. */
+        @JvmStatic
+        var enableAttributedTextSpanDiffing: Boolean = false
 
         private val focusedAttribute = InternedString.create("focused")
         private val valueProperty = InternedString.create("value")

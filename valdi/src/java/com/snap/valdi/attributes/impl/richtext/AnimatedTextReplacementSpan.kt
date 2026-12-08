@@ -19,6 +19,33 @@ class AnimatedTextReplacementSpan(
     private var fillPaint: Paint? = null
     private var patternUnderlineSpan: PatternUnderlineSpan? = null
 
+    /**
+     * True when [other] would render identically to this span. [animation] is shared by identity
+     * (AttributedTextAnimator mutates it in place), so a per-frame commit only needs a redraw.
+     * When a custom font finishes loading asynchronously, cached paints with stale typeface
+     * must be discarded so the loaded font is applied.
+     */
+    fun isEquivalentTo(other: AnimatedTextReplacementSpan): Boolean {
+        if (animation !== other.animation || attributes != other.attributes || density != other.density) {
+            return false
+        }
+        // Different fontManagers mean different font-loading state
+        if (fontManager !== other.fontManager) {
+            return false
+        }
+        // A paint that was created without a typeface is stale once the custom font has loaded. A paint
+        // that does not exist yet is not stale: it resolves the font when first drawn. Treating it as
+        // stale replaces every never-drawn span (spaces, line breaks) on every frame.
+        if (attributes.fontName != null) {
+            val hasStalePaint = fillPaint?.let { it.typeface == null } == true ||
+                outlinePaint?.let { it.typeface == null } == true
+            if (hasStalePaint && other.attributes.resolveTypeface(other.fontManager, other.missingFontsTracker) != null) {
+                return false
+            }
+        }
+        return true
+    }
+
     override fun getSize(
         paint: Paint,
         text: CharSequence?,

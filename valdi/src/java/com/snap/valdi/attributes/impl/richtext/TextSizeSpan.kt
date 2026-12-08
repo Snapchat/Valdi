@@ -4,6 +4,8 @@ import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
 
 class TextSizeSpan(private val fontSize: Float): MetricAffectingSpan() {
+    fun isEquivalentTo(other: TextSizeSpan): Boolean = fontSize == other.fontSize
+
     private fun updateTextPaint(textPaint: TextPaint) {
         textPaint.textSize = fontSize
     }

@@ -106,6 +106,7 @@
         "placeholder": "string (optional)",
         "placeholderColor": "Color (optional)",
         "selectTextOnFocus": "boolean (optional)",
+        "selectable": "boolean (optional)",
         "selection": "[number, number] (optional)",
         "textAlign": "TextFieldTextAlign (optional)",
         "textDirection": "TextFieldTextDirection (optional)",
@@ -117,9 +118,16 @@
         "CommonTextAttributes"
       ],
       "properties": {
+        "customUnderlineStyle": "LabelCustomUnderlineStyle (optional)",
         "letterSpacing": "number (optional)",
         "lineHeight": "number (optional)",
+        "lineHeightAbsolute": "number (optional)",
         "numberOfLines": "number (optional)",
+        "onSelectionChange": "(event: EditTextEvent) => void (optional)",
+        "onTextSelectionMenu": "(event: TextSelectionMenuEvent) => TextSelectionMenuAction[] (optional)",
+        "onTextSelectionMenuAction": "(event: TextSelectionMenuActionEvent) => void (optional)",
+        "selectable": "boolean (optional)",
+        "selection": "[number, number] (optional)",
         "textAlign": "LabelTextAlign (optional)",
         "textDecoration": "LabelTextDecoration (optional)"
       }
@@ -173,6 +181,23 @@
         "text": "string"
       }
     },
+    "GlassView": {
+      "extends": [
+        "ContainerTemplateElement",
+        "LayoutAttributes",
+        "LayoutChildrenAttributes",
+        "ViewAttributes",
+        "_GlassView"
+      ],
+      "properties": {
+        "glassAppearance": "GlassAppearance (optional)",
+        "glassStyle": "GlassStyle (optional)",
+        "glassTintColor": "Color (optional)",
+        "interactive": "boolean (optional)",
+        "ref": "IRenderedElementHolder<this> (optional)",
+        "style": "_Style<GlassView | View | Layout> (optional)"
+      }
+    },
     "IWebViewNativeController": {
       "extends": [],
       "properties": {}
@@ -200,6 +225,7 @@
     "Label": {
       "extends": [
         "CommonLabel",
+        "ContainerTemplateElement",
         "LeafView",
         "_Label"
       ],
@@ -240,6 +266,7 @@
         "aspectRatio": "number (optional)",
         "bottom": "CSSValue (optional)",
         "class": "string (optional)",
+        "colorPaletteName": "string (optional)",
         "display": "'flex' | 'none' (optional)",
         "estimatedHeight": "number (optional)",
         "estimatedWidth": "number (optional)",
@@ -273,6 +300,7 @@
         "position": "'relative' | 'absolute' (optional)",
         "right": "CSSValue (optional)",
         "scrollAnchorPosition": "ScrollAnchorPosition (optional)",
+        "stickyPosition": "StickyPosition (optional)",
         "top": "CSSValue (optional)",
         "width": "CSSValue (optional)",
         "zIndex": "number (optional)"
@@ -283,15 +311,18 @@
       "properties": {
         "alignContent": "LayoutAlignContentProperty (optional)",
         "alignItems": "LayoutAlignItemsProperty (optional)",
+        "columnGap": "CSSValue (optional)",
         "direction": "LayoutDirectionProperty (optional)",
         "extendViewportWithChildren": "boolean (optional)",
         "flexDirection": "LayoutFlexDirectionProperty (optional)",
+        "gap": "CSSValue (optional)",
         "justifyContent": "LayoutJustifyContentProperty (optional)",
         "padding": "string | number (optional)",
         "paddingBottom": "CSSValue (optional)",
         "paddingLeft": "CSSValue (optional)",
         "paddingRight": "CSSValue (optional)",
-        "paddingTop": "CSSValue (optional)"
+        "paddingTop": "CSSValue (optional)",
+        "rowGap": "CSSValue (optional)"
       }
     },
     "LeafView": {
@@ -354,6 +385,9 @@
         "contentOffsetX": "number (optional)",
         "contentOffsetY": "number (optional)",
         "maintainScrollAnchor": "boolean (optional)",
+        "nativeStickyCover": "number (optional)",
+        "nativeStickyEnabled": "boolean (optional)",
+        "nativeStickyOffset": "number (optional)",
         "preserveScrollPosition": "boolean (optional)",
         "staticContentHeight": "number (optional)",
         "staticContentWidth": "number (optional)"
@@ -366,6 +400,7 @@
       ],
       "properties": {
         "fillColor": "Color (optional)",
+        "fillGradient": "string (optional)",
         "path": "GeometricPath (optional)",
         "ref": "IRenderedElementHolder<this> (optional)",
         "strokeCap": "ShapeStrokeCap (optional)",
@@ -402,13 +437,26 @@
       "extends": [],
       "properties": {}
     },
+    "TextAnimationGroup": {
+      "extends": [
+        "CommonView",
+        "ContainerTemplateElement",
+        "_TextAnimationGroup"
+      ],
+      "properties": {
+        "ref": "IRenderedElementHolder<this> (optional)",
+        "style": "_Style<TextAnimationGroup | View | Layout> (optional)"
+      }
+    },
     "TextField": {
       "extends": [
         "CommonEditTextInterface",
         "_TextField"
       ],
       "properties": {
+        "adjustsFontSizeToFitWidth": "boolean (optional)",
         "contentType": "TextFieldContentType (optional)",
+        "minimumScaleFactor": "number (optional)",
         "ref": "IRenderedElementHolder<this> (optional)",
         "returnKeyText": "TextFieldReturnKeyText (optional)",
         "style": "_Style<TextField | View | Layout> (optional)"
@@ -422,9 +470,33 @@
         "focused": "boolean (optional)"
       }
     },
+    "TextSelectionMenuAction": {
+      "extends": [],
+      "properties": {
+        "id": "string",
+        "title": "string"
+      }
+    },
+    "TextSelectionMenuActionEvent": {
+      "extends": [
+        "TextSelectionMenuEvent"
+      ],
+      "properties": {
+        "id": "string"
+      }
+    },
+    "TextSelectionMenuEvent": {
+      "extends": [
+        "EditTextEvent"
+      ],
+      "properties": {
+        "selectedText": "string"
+      }
+    },
     "TextView": {
       "extends": [
         "CommonEditTextInterface",
+        "ContainerTemplateElement",
         "_TextView"
       ],
       "properties": {
@@ -432,10 +504,20 @@
         "backgroundEffectColor": "Color (optional)",
         "backgroundEffectPadding": "number (optional)",
         "contentType": "TextFieldContentType (optional)",
+        "customUnderlineStyle": "LabelCustomUnderlineStyle (optional)",
+        "lineBreakStrategy": "'noPushOut' (optional)",
+        "lineHeight": "number (optional)",
+        "lineHeightAbsolute": "number (optional)",
+        "numberOfLines": "number (optional)",
+        "onTextSelectionMenu": "(event: TextSelectionMenuEvent) => TextSelectionMenuAction[] (optional)",
+        "onTextSelectionMenuAction": "(event: TextSelectionMenuActionEvent) => void (optional)",
         "ref": "IRenderedElementHolder<this> (optional)",
         "returnType": "TextViewReturnType (optional)",
+        "scrollToEndBeforeFocus": "boolean (optional)",
         "style": "_Style<TextView | View | Layout> (optional)",
-        "textGravity": "TextViewTextGravity (optional)"
+        "textDecoration": "LabelTextDecoration (optional)",
+        "textGravity": "TextViewTextGravity (optional)",
+        "textOverflow": "'ellipsis' | 'clip' (optional)"
       }
     },
     "TextViewInteractive": {
@@ -503,6 +585,7 @@
         "onDrag": "GestureHandler<DragEvent> (optional)",
         "onDragDisabled": "boolean (optional)",
         "onDragPredicate": "GesturePredicate<DragEvent> (optional)",
+        "onHoverChange": "(event: HoverEvent) => void (optional)",
         "onLongPress": "GestureHandler<TouchEvent> (optional)",
         "onLongPressDisabled": "boolean (optional)",
         "onLongPressPredicate": "GesturePredicate<TouchEvent> (optional)",
@@ -533,8 +616,10 @@
         "touchAreaExtensionRight": "number (optional)",
         "touchAreaExtensionTop": "number (optional)",
         "touchEnabled": "boolean (optional)",
-        "translationX": "number (optional)",
-        "translationY": "number (optional)"
+        "transform": "string (optional)",
+        "transformOrigin": "string (optional)",
+        "translationX": "number | string (optional)",
+        "translationY": "number | string (optional)"
       }
     },
     "WebViewElement": {
@@ -555,13 +640,16 @@
     "Color": "string",
     "GestureHandler": "(event: Event) => void",
     "GesturePredicate": "(event: Event) => boolean",
+    "GlassAppearance": "'light' | 'dark'",
+    "GlassStyle": "'regular' | 'clear'",
     "ImageObjectFit": "'fill' | 'contain' | 'cover' | 'none'",
     "ImageOnAssetLoadCallback": "(success: boolean, errorMessage?: string) => void",
     "ImageOnImageDecodedCallback": "(width: number, height: number) => void",
+    "LabelCustomUnderlineStyle": "`${number} ${number} ${number} ${number}`",
     "LabelFontStyle": "'normal' | 'italic'",
     "LabelFontWeight": "'light' | 'normal' | 'medium' | 'demi-bold' | 'bold' | 'black'",
     "LabelTextAlign": "'left' | 'right' | 'center' | 'justified'",
-    "LabelTextDecoration": "'none' | 'strikethrough' | 'underline'",
+    "LabelTextDecoration": "'none' | 'strikethrough' | 'underline' | 'dashed-underline' | 'dotted-underline'",
     "LabelValue": "string | AttributedText",
     "LayoutAccessibilityCategory": "| 'auto' | 'view' | 'text' | 'button' | 'image' | 'image-button' | 'input' | 'header' | 'link' | 'checkbox' | 'radio' | 'keyboard-key'",
     "LayoutAccessibilityNavigation": "'auto' | 'passthrough' | 'leaf' | 'cover' | 'group' | 'ignored'",
@@ -580,6 +668,7 @@
     "ScrollAnchorPosition": "'none' | 'top' | 'bottom'",
     "ShapeStrokeCap": "'butt' | 'round' | 'square'",
     "ShapeStrokeJoin": "'bevel' | 'miter' | 'round'",
+    "StickyPosition": "'none' | 'top'",
     "TextFieldAutocapitalization": "'sentences' | 'words' | 'characters' | 'none'",
     "TextFieldAutocorrection": "'default' | 'none'",
     "TextFieldContentType": "| 'default' | 'phoneNumber' | 'email' | 'password' | 'url' | 'number' | 'numberDecimal' | 'numberDecimalSigned' | 'passwordNumber' | 'passwordVisible' | 'noSuggestions'",

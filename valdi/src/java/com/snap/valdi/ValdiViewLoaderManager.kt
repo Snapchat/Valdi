@@ -265,6 +265,7 @@ class ValdiRuntimeManager(context: Context,
         ValdiRootView.enableLayoutInvalidationRetry = tweaks?.enableLayoutInvalidationRetry ?: false
         ValdiRootView.enableLayoutSpecsCaching = tweaks?.enableLayoutSpecsCaching ?: false
         ValdiEditTextInput.enableRelayout = tweaks?.enableEditTextRelayout ?: false
+        ValdiEditTextInput.enableAttributedTextSpanDiffing = tweaks?.enableAttributedTextSpanDiffing ?: false
 
         viewManager = ValdiViewManager(context, logger,
             tweaks?.disableAnimations ?: false, viewRefSupport,

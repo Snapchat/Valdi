@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.text.Spannable
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.StaticLayout
@@ -21,6 +22,7 @@ import com.snap.valdi.callable.ValdiFunction
 import com.snap.valdi.logger.Logger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -336,6 +338,87 @@ internal class AnimationRichTextTest {
         animator.endSync()
 
         assertTrue(animator.hasAnimationRuns())
+    }
+
+    @Test
+    fun externallyDrivenFrameCommitsProduceEquivalentSpans() {
+        val animator = AttributedTextAnimator()
+        fun parseFrame(translationY: Float): Spannable {
+            animator.beginSync()
+            val processedText = try {
+                ValdiProcessedText.parse(
+                    fontManager,
+                    FakeAttributedText(listOf(animatedPart("a", externallyDrivenTransform(translationY)))),
+                    FontAttributes.default,
+                    missingFontsTracker,
+                    NoopLogger,
+                    attributedTextAnimator = animator,
+                )
+            } finally {
+                animator.endSync()
+            }
+            return processedText.spannable
+        }
+
+        val first = parseFrame(1f)
+        val second = parseFrame(2f)
+
+        val firstAnimated = first.getSpans(0, 1, AnimatedTextReplacementSpan::class.java).single()
+        val secondAnimated = second.getSpans(0, 1, AnimatedTextReplacementSpan::class.java).single()
+        assertTrue(firstAnimated !== secondAnimated)
+        assertTrue(firstAnimated.isEquivalentTo(secondAnimated))
+
+        val firstSize = first.getSpans(0, 1, TextSizeSpan::class.java).single()
+        val secondSize = second.getSpans(0, 1, TextSizeSpan::class.java).single()
+        assertTrue(firstSize !== secondSize)
+        assertTrue(firstSize.isEquivalentTo(secondSize))
+    }
+
+    private fun customFontSpan(fontName: String, animation: AttributedTextAnimation): AnimatedTextReplacementSpan {
+        val attributes = FontAttributes.default.copy(fontName = fontName)
+        return AnimatedTextReplacementSpan(animation, attributes, fontManager, missingFontsTracker, 1f)
+    }
+
+    @Test
+    fun neverDrawnCustomFontSpanIsEquivalentOnceFontLoaded() {
+        val animation = AttributedTextAnimation("k", "t", externallyDrivenTransform(0f))
+        fontManager.register(FontDescriptor(name = "NeverDrawnFont"), Typeface.DEFAULT)
+
+        val first = customFontSpan("NeverDrawnFont", animation)
+        val second = customFontSpan("NeverDrawnFont", animation)
+
+        assertTrue(first.isEquivalentTo(second))
+    }
+
+    @Test
+    fun customFontSpanDrawnBeforeFontLoadedIsNotEquivalentAfterLoad() {
+        val animation = AttributedTextAnimation("k", "t", externallyDrivenTransform(0f))
+        val first = customFontSpan("LateLoadedFont", animation)
+        // draw returns before creating any paint when the layout paint is fully transparent, and a bare
+        // Paint() reports alpha 0 under Robolectric, so set the alpha explicitly.
+        first.draw(Canvas(), "a", 0, 1, 0f, 0, 10, 20, Paint().apply { alpha = 255 })
+        val fillPaintField = AnimatedTextReplacementSpan::class.java.getDeclaredField("fillPaint").apply { isAccessible = true }
+        assertNotNull("draw should have created the cached fill paint", fillPaintField.get(first))
+
+        fontManager.register(FontDescriptor(name = "LateLoadedFont"), Typeface.DEFAULT)
+        val second = customFontSpan("LateLoadedFont", animation)
+
+        assertFalse(first.isEquivalentTo(second))
+    }
+
+    @Test
+    fun spanEquivalenceIsOptInAndDoesNotChangeSpanEquality() {
+        assertTrue(TextSizeSpan(12f).isEquivalentTo(TextSizeSpan(12f)))
+        assertFalse(TextSizeSpan(12f).isEquivalentTo(TextSizeSpan(14f)))
+        assertTrue(OutlineReplacementSpan(1, 2, 3f).isEquivalentTo(OutlineReplacementSpan(1, 2, 3f)))
+        assertFalse(OutlineReplacementSpan(1, 2, 3f).isEquivalentTo(OutlineReplacementSpan(1, 2, 4f)))
+
+        // Span equals/hashCode must stay identity-based so nothing outside the gated span-diffing
+        // path observes a behavior change.
+        assertNotEquals(TextSizeSpan(12f), TextSizeSpan(12f))
+        assertNotEquals(OutlineReplacementSpan(1, 2, 3f), OutlineReplacementSpan(1, 2, 3f))
+        assertNotEquals(InvisibleReplacementSpan(), InvisibleReplacementSpan())
+        assertNotEquals(InvisibleForegroundColorSpan(), InvisibleForegroundColorSpan())
     }
 
     private fun parseWithAnimator(text: FakeAttributedText): ValdiProcessedText {

@@ -43,6 +43,12 @@ class ValdiTweaksWiringTest {
         assertTrue(ValdiTweaks(enableScrollPinchWhileDragging = true).enableScrollPinchWhileDragging)
     }
 
+    @Test
+    fun attributedTextSpanDiffingDefaultsOffAndCanBeEnabled() {
+        assertFalse(ValdiTweaks().enableAttributedTextSpanDiffing)
+        assertTrue(ValdiTweaks(enableAttributedTextSpanDiffing = true).enableAttributedTextSpanDiffing)
+    }
+
     /**
      * Tweaks this test knowingly does not require a consumer for. Each entry needs a reason — an
      * unexplained entry is the same silent drop this test exists to catch.

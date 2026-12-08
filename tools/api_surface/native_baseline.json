@@ -464,7 +464,7 @@
     },
     "com.snap.valdi.ValdiTweaks": {
       "bindings": [],
-      "declaration": "data class ValdiTweaks(val javaScriptEngineType: JavaScriptEngineType = JavaScriptEngineType.AUTO, val maxJsStackSize: Int = 0, val maxJsStackSizePercentToNative: Int = 0, val disableBoxShadow: Boolean = false, val disableAnimations: Boolean = false, val disableSlowClipping: Boolean = false, val useNativeHandlersManager: Boolean = false, val forceDarkMode: Boolean = false, val maxImageCacheSizeInBytes: Long = 0, val enableSkia: Boolean = false, val enableLeakTracker: Boolean = false, val debugTouchEvents: Boolean = false, val keepDebuggerServiceOnPause: Boolean = false, val fatalExceptionSleepTimeBeforeRethrowing: Long? = null, val disableLegacyMeasureBehavior: Boolean = false, val renderBackend: RenderBackend = RenderBackend.DEFAULT, val snapDrawingOptions: SnapDrawingOptions = SnapDrawingOptions(), val jsThreadQoS: QoSClass = QoSClass.MAX, val isTestEnvironment: Boolean = false, val anrTimeoutMs: Int = 0, val enableKeychainEncryptorBypass: Boolean = false, val enableHardwareLayerWorkaround: Boolean = false, val maxViewOperationsProcessingTimeMs: Int = 0, val disableHitTestSyncDeadline: Boolean = false, val enableLayoutInvalidationRetry: Boolean = false, val enableLayoutSpecsCaching: Boolean = false, val enableTextAlignmentForRTL: Boolean = true, val updatePointScaleOnResume: Boolean = false, val disableTransformAwareHitTest: Boolean = false, val editTextResetSelectionMatchesIos: Boolean = false, val enableAtomicInitialAutoRenderState: Boolean = false, val disableModuleArchiveCacheForBuild: Boolean = false, val enableScrollPinchWhileDragging: Boolean = false, val enableEditTextRelayout: Boolean = false)",
+      "declaration": "data class ValdiTweaks(val javaScriptEngineType: JavaScriptEngineType = JavaScriptEngineType.AUTO, val maxJsStackSize: Int = 0, val maxJsStackSizePercentToNative: Int = 0, val disableBoxShadow: Boolean = false, val disableAnimations: Boolean = false, val disableSlowClipping: Boolean = false, val useNativeHandlersManager: Boolean = false, val forceDarkMode: Boolean = false, val maxImageCacheSizeInBytes: Long = 0, val enableSkia: Boolean = false, val enableLeakTracker: Boolean = false, val debugTouchEvents: Boolean = false, val keepDebuggerServiceOnPause: Boolean = false, val fatalExceptionSleepTimeBeforeRethrowing: Long? = null, val disableLegacyMeasureBehavior: Boolean = false, val renderBackend: RenderBackend = RenderBackend.DEFAULT, val snapDrawingOptions: SnapDrawingOptions = SnapDrawingOptions(), val jsThreadQoS: QoSClass = QoSClass.MAX, val isTestEnvironment: Boolean = false, val anrTimeoutMs: Int = 0, val enableKeychainEncryptorBypass: Boolean = false, val enableHardwareLayerWorkaround: Boolean = false, val maxViewOperationsProcessingTimeMs: Int = 0, val disableHitTestSyncDeadline: Boolean = false, val enableLayoutInvalidationRetry: Boolean = false, val enableLayoutSpecsCaching: Boolean = false, val enableTextAlignmentForRTL: Boolean = true, val updatePointScaleOnResume: Boolean = false, val disableTransformAwareHitTest: Boolean = false, val editTextResetSelectionMatchesIos: Boolean = false, val enableAtomicInitialAutoRenderState: Boolean = false, val disableModuleArchiveCacheForBuild: Boolean = false, val enableScrollPinchWhileDragging: Boolean = false, val enableEditTextRelayout: Boolean = false, val enableAttributedTextSpanDiffing: Boolean = false)",
       "members": {}
     },
     "com.snap.valdi.ViewFactory": {
@@ -1378,12 +1378,16 @@
     },
     "com.snap.valdi.attributes.impl.ValdiTextViewBaseAttributesBinder": {
       "bindings": [
+        "lineBreakStrategy",
         "onSelectionChange",
         "selectable",
         "selection"
       ],
       "declaration": "class ValdiTextViewBaseAttributesBinder(context: Context, fontManager: FontManager, defaultAttributes: FontAttributes, logger: Logger): AbstractTextViewAttributesBinder<ValdiTextViewBase>(context, fontManager, defaultAttributes, logger)",
       "members": {
+        "applyLineBreakStrategy": [
+          "fun applyLineBreakStrategy(view: ValdiTextViewBase, value: String, animator: ValdiAnimator?)"
+        ],
         "applyOnSelectionChange": [
           "fun applyOnSelectionChange(view: ValdiTextViewBase, action: ValdiFunction)"
         ],
@@ -1392,6 +1396,9 @@
         ],
         "applySelection": [
           "fun applySelection(view: ValdiTextViewBase, selection: Any?, animator: ValdiAnimator?)"
+        ],
+        "resetLineBreakStrategy": [
+          "fun resetLineBreakStrategy(view: ValdiTextViewBase, animator: ValdiAnimator?)"
         ],
         "resetOnSelectionChange": [
           "fun resetOnSelectionChange(view: ValdiTextViewBase)"
@@ -1519,6 +1526,7 @@
         "maskPath",
         "onDoubleTap",
         "onDrag",
+        "onHoverChange",
         "onLongPress",
         "onPinch",
         "onRotate",
@@ -1579,6 +1587,9 @@
         "applyMaskPath": [
           "fun applyMaskPath(view: View, value: Any?, animator: ValdiAnimator?)"
         ],
+        "applyOnHoverChange": [
+          "fun applyOnHoverChange(view: View, action: ValdiFunction)"
+        ],
         "applyOnTouchDelayDuration": [
           "fun applyOnTouchDelayDuration(view: View, value: Float, animator: ValdiAnimator?)"
         ],
@@ -1638,6 +1649,9 @@
         ],
         "resetMaskPath": [
           "fun resetMaskPath(view: View, animator: ValdiAnimator?)"
+        ],
+        "resetOnHoverChange": [
+          "fun resetOnHoverChange(view: View)"
         ],
         "resetOnTouchDelayDuration": [
           "fun resetOnTouchDelayDuration(view: View, animator: ValdiAnimator?)"
@@ -2319,7 +2333,11 @@
     "com.snap.valdi.attributes.impl.richtext.AnimatedTextReplacementSpan": {
       "bindings": [],
       "declaration": "class AnimatedTextReplacementSpan(private val animation: AttributedTextAnimation, private val attributes: FontAttributes, private val fontManager: FontManager, private val missingFontsTracker: MissingFontsTracker, private val density: Float): ReplacementSpan()",
-      "members": {}
+      "members": {
+        "isEquivalentTo": [
+          "fun isEquivalentTo(other: AnimatedTextReplacementSpan): Boolean"
+        ]
+      }
     },
     "com.snap.valdi.attributes.impl.richtext.AttributedText": {
       "bindings": [],
@@ -2682,7 +2700,11 @@
     "com.snap.valdi.attributes.impl.richtext.OutlineReplacementSpan": {
       "bindings": [],
       "declaration": "class OutlineReplacementSpan(private val color: Int, private val outlineColor: Int, private val outlineWidth: Float): ReplacementSpan()",
-      "members": {}
+      "members": {
+        "isEquivalentTo": [
+          "fun isEquivalentTo(other: OutlineReplacementSpan): Boolean"
+        ]
+      }
     },
     "com.snap.valdi.attributes.impl.richtext.OutlineSpan": {
       "bindings": [],
@@ -2766,7 +2788,11 @@
     "com.snap.valdi.attributes.impl.richtext.TextSizeSpan": {
       "bindings": [],
       "declaration": "class TextSizeSpan(private val fontSize: Float): MetricAffectingSpan()",
-      "members": {}
+      "members": {
+        "isEquivalentTo": [
+          "fun isEquivalentTo(other: TextSizeSpan): Boolean"
+        ]
+      }
     },
     "com.snap.valdi.attributes.impl.richtext.TextViewHelper": {
       "bindings": [],
@@ -3202,6 +3228,15 @@
       "declaration": "companion object",
       "members": {}
     },
+    "com.snap.valdi.views.SpanReconciler": {
+      "bindings": [],
+      "declaration": "object SpanReconciler",
+      "members": {
+        "reconcile": [
+          "fun reconcile(live: Spannable, target: Spannable): Boolean"
+        ]
+      }
+    },
     "com.snap.valdi.views.TextViewUtils": {
       "bindings": [],
       "declaration": "object TextViewUtils",
@@ -3510,6 +3545,9 @@
       "bindings": [],
       "declaration": "companion object",
       "members": {
+        "enableAttributedTextSpanDiffing": [
+          "var enableAttributedTextSpanDiffing: Boolean"
+        ],
         "enableRelayout": [
           "var enableRelayout: Boolean"
         ]
@@ -5581,6 +5619,7 @@
         "focused",
         "fontSpecs",
         "keyboardAppearance",
+        "lineBreakStrategy",
         "onChange",
         "onEditBegin",
         "onEditEnd",
@@ -5833,6 +5872,7 @@
         "objectFit",
         "onDoubleTap",
         "onDrag",
+        "onHoverChange",
         "onLongPress",
         "onPinch",
         "onRotate",
@@ -6108,6 +6148,9 @@
         "getArraySize": [
           "func getArraySize(_ index: Int) throws -> Int"
         ],
+        "getBigInt": [
+          "func getBigInt(_ index: Int) throws -> SCValdiBigInt"
+        ],
         "getBool": [
           "func getBool(_ index: Int) throws -> Bool"
         ],
@@ -6153,6 +6196,9 @@
         ],
         "getOptionalArray": [
           "func getOptionalArray<T>(_ index: Int, itemFactory: (Int) throws -> T) throws -> [T]?"
+        ],
+        "getOptionalBigInt": [
+          "func getOptionalBigInt(_ index: Int) throws -> SCValdiBigInt?"
         ],
         "getOptionalBool": [
           "func getOptionalBool(_ index: Int) throws -> Bool?"
@@ -6212,6 +6258,9 @@
         "getTypedObjectProperty": [
           "func getTypedObjectProperty<T>(_ objectIndex: Int, _ propertyIndex: Int, doGet: (_ valueIndex: Int) throws -> T) throws -> T"
         ],
+        "getTypedObjectPropertyBigInt": [
+          "func getTypedObjectPropertyBigInt(_ objectIndex: Int, _ propertyIndex: Int) throws -> SCValdiBigInt"
+        ],
         "getTypedObjectPropertyBool": [
           "func getTypedObjectPropertyBool(_ objectIndex: Int, _ propertyIndex: Int) throws -> Bool"
         ],
@@ -6236,6 +6285,9 @@
         "getTypedObjectPropertyObject": [
           "func getTypedObjectPropertyObject<T: ValdiMarshallableObject>(_ objectIndex: Int, _ propertyIndex: Int) throws -> T",
           "func getTypedObjectPropertyObject<T>(_ objectIndex: Int, _ propertyIndex: Int) throws -> T"
+        ],
+        "getTypedObjectPropertyOptionalBigInt": [
+          "func getTypedObjectPropertyOptionalBigInt(_ objectIndex: Int, _ propertyIndex: Int) throws -> SCValdiBigInt?"
         ],
         "getTypedObjectPropertyOptionalBool": [
           "func getTypedObjectPropertyOptionalBool(_ objectIndex: Int, _ propertyIndex: Int) throws -> Bool?"
@@ -6278,6 +6330,9 @@
         "isArray": [
           "func isArray(_ index: Int) -> Bool"
         ],
+        "isBigInt": [
+          "func isBigInt(_ index: Int) -> Bool"
+        ],
         "isBool": [
           "func isBool(_ index: Int) -> Bool"
         ],
@@ -6318,6 +6373,9 @@
         "pushArray": [
           "func pushArray(capacity: Int) -> Int",
           "func pushArray<T>(_ list: [T], itemMarshaller: (T) throws -> Int) throws -> Int"
+        ],
+        "pushBigInt": [
+          "func pushBigInt(_ value: SCValdiBigInt) -> Int"
         ],
         "pushBool": [
           "func pushBool(_ value: Bool) -> Int"
@@ -6376,6 +6434,9 @@
         ],
         "pushOptionalArray": [
           "func pushOptionalArray<T>(_ list: [T]?, itemMarshaller: (T) throws -> Int) throws -> Int"
+        ],
+        "pushOptionalBigInt": [
+          "func pushOptionalBigInt(_ value: SCValdiBigInt?) -> Int"
         ],
         "pushOptionalBool": [
           "func pushOptionalBool(_ value: Bool?) -> Int"
@@ -6457,6 +6518,9 @@
         "setTypedObjectProperty": [
           "func setTypedObjectProperty(_ objectIndex: Int, _ propertyIndex: Int, doPush: () throws -> Void) throws"
         ],
+        "setTypedObjectPropertyBigInt": [
+          "func setTypedObjectPropertyBigInt(_ objectIndex: Int, _ propertyIndex: Int, _ value: SCValdiBigInt) throws"
+        ],
         "setTypedObjectPropertyBool": [
           "func setTypedObjectPropertyBool(_ objectIndex: Int, _ propertyIndex: Int, _ value: Bool) throws -> Void"
         ],
@@ -6482,6 +6546,9 @@
         "setTypedObjectPropertyObject": [
           "func setTypedObjectPropertyObject(_ objectIndex: Int, _ propertyIndex: Int, _ value: any ValdiMarshallableInterface) throws -> Void",
           "func setTypedObjectPropertyObject(_ objectIndex: Int, _ propertyIndex: Int, _ value: any ValdiMarshallableObject) throws -> Void"
+        ],
+        "setTypedObjectPropertyOptionalBigInt": [
+          "func setTypedObjectPropertyOptionalBigInt(_ objectIndex: Int, _ propertyIndex: Int, _ value: SCValdiBigInt?) throws"
         ],
         "setTypedObjectPropertyOptionalBool": [
           "func setTypedObjectPropertyOptionalBool(_ objectIndex: Int, _ propertyIndex: Int, _ value: Bool?) throws -> Void"
