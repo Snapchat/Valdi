@@ -32,12 +32,6 @@ import org.junit.Test
 class ValdiTweaksWiringTest {
 
     @Test
-    fun atomicInitialAutoRenderStateDefaultsOffAndCanBeEnabled() {
-        assertFalse(ValdiTweaks().enableAtomicInitialAutoRenderState)
-        assertTrue(ValdiTweaks(enableAtomicInitialAutoRenderState = true).enableAtomicInitialAutoRenderState)
-    }
-
-    @Test
     fun scrollPinchWhileDraggingDefaultsOffAndCanBeEnabled() {
         assertFalse(ValdiTweaks().enableScrollPinchWhileDragging)
         assertTrue(ValdiTweaks(enableScrollPinchWhileDragging = true).enableScrollPinchWhileDragging)

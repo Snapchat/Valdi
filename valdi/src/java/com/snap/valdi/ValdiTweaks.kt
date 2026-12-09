@@ -51,7 +51,6 @@ data class ValdiTweaks(
           * When false, legacy behavior resets the caret to index 0.
          */
          val editTextResetSelectionMatchesIos: Boolean = false,
-         val enableAtomicInitialAutoRenderState: Boolean = false,
          /**
           * Deletes this build's module archive cache and keeps it off for the rest of the build. Set after a
           * startup crash-loop recovery: a corrupt cached module the runtime cannot detect would otherwise

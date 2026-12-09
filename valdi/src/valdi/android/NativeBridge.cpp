@@ -186,8 +186,7 @@ jlong ValdiAndroid::NativeBridge::createRuntimeManager( // NOLINT
     jlong maxCacheSizeInBytes,
     jobject javaScriptEngineType,
     jint jsThreadQoS,
-    jint anrTimeoutMs,
-    jboolean enableAtomicInitialAutoRenderState) {
+    jint anrTimeoutMs) {
     auto javaEnv = ValdiAndroid::JavaEnv();
 
     auto* runtimeManagerWrapper = new ValdiAndroid::RuntimeManagerWrapper(javaEnv,
@@ -212,8 +211,7 @@ jlong ValdiAndroid::NativeBridge::createRuntimeManager( // NOLINT
                                                                           javaScriptEngineType,
                                                                           static_cast<uint64_t>(maxCacheSizeInBytes),
                                                                           jsThreadQoS,
-                                                                          anrTimeoutMs,
-                                                                          enableAtomicInitialAutoRenderState);
+                                                                          anrTimeoutMs);
 
     return reinterpret_cast<std::uintptr_t>(runtimeManagerWrapper);
 }

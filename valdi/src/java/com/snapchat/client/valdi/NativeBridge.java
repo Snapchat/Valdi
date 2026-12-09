@@ -27,8 +27,7 @@ public class NativeBridge {
                                                       long maxCacheSizeInBytes,
                                                       Object javaScriptEngineType,
                                                       int javascriptThreadQoS,
-                                                      int anrTimeoutMs,
-                                                      boolean enableAtomicInitialAutoRenderState);
+                                                      int anrTimeoutMs);
 
     public static native void deleteRuntimeManager(long runtimeManagerHandle);
 

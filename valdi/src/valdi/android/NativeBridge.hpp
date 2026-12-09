@@ -96,8 +96,7 @@ public:
                                       jlong maxCacheSizeInBytes,
                                       jobject javaScriptEngineType,
                                       jint jsThreadQoS,
-                                      jint anrTimeoutMs,
-                                      jboolean enableAtomicInitialAutoRenderState);
+                                      jint anrTimeoutMs);
 
     static jlong getViewNodePoint(fbjni::alias_ref<fbjni::JClass> clazz,
                                   jlong runtimeHandle,

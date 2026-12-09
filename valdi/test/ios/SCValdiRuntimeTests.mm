@@ -391,15 +391,6 @@
     [self _assertCanWaitUntilRenderCompleted];
 }
 
-- (void)testCanWaitUntilRenderCompletedWithAtomicInitialAutoRenderState
-{
-    [self.runtimeManager updateConfiguration:^(SCValdiConfiguration *configuration) {
-        configuration.enableAtomicInitialAutoRenderState = YES;
-    }];
-
-    [self _assertCanWaitUntilRenderCompleted];
-}
-
 - (void)_assertCanWaitUntilRenderCompleted
 {
     __block id<SCValdiContextProtocol> context;
@@ -574,11 +565,6 @@
         configuration.enableGesturePrewarm = YES;
     }];
     XCTAssertTrue(self.runtimeManager.gesturePrewarmEnabled);
-}
-
-- (void)testAtomicInitialAutoRenderStateDisabledByDefault
-{
-    XCTAssertFalse([SCValdiConfiguration new].enableAtomicInitialAutoRenderState);
 }
 
 - (void)testCanHandleTap

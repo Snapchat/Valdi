@@ -416,8 +416,6 @@ static void updateRuntimeManagersArray(void (^callback)(NSMutableArray<NSValue *
         _cppInstance->setUserSession(Valdi::StringBox());
     }
 
-    _cppInstance->setAtomicInitialAutoRenderStateEnabled(configuration.enableAtomicInitialAutoRenderState);
-
     __block Valdi::TweakOverrideMap tweakOverrides;
     [configuration.tweakOverrides enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, BOOL *stop) {
         NSString *stringValue = nil;

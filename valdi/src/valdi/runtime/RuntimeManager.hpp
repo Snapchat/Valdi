@@ -160,9 +160,6 @@ public:
      * created, win over these, so a launch can override what the app was built with.
      */
     void setTweakOverrides(TweakOverrideMap overrides);
-
-    void setAtomicInitialAutoRenderStateEnabled(bool enabled);
-
     // `buildVersion` identifies the app build; the module archive cache starts fresh when it changes.
     void setMmapCacheDirectory(const Path& path, const std::string& buildVersion);
 
@@ -255,7 +252,6 @@ private:
     bool _disableRuntimeAutoInit = false;
     bool _keepDebuggerServiceOnPause = false;
     bool _debuggerServiceEnabled = false;
-    bool _atomicInitialAutoRenderStateEnabled = false;
     int _loadOperationsCount = 0;
 
     void removeExpiredRuntimes();

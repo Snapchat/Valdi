@@ -338,7 +338,6 @@ class ValdiRuntimeManager(context: Context,
                     javaScriptEngineType,
                     (tweaks?.jsThreadQoS ?: QoSClass.MAX).value,
                     anrTimeoutMs,
-                    tweaks?.enableAtomicInitialAutoRenderState ?: false,
             )
         }
 
