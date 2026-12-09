@@ -175,6 +175,20 @@ interface DebuggerInputResult {
 
 type AttributeCallback = (event: any) => any;
 
+// The renderer's root element has no node prototype, so reading its `tag` throws. Every element's ancestry reaches
+// that root, so tag reads on ancestors must tolerate it.
+function elementTag(element: IRenderedElement): string | undefined {
+  try {
+    return element.tag;
+  } catch {
+    return undefined;
+  }
+}
+
+function isTextInputTag(tag: string | undefined): boolean {
+  return tag === 'textfield' || tag === 'textview';
+}
+
 function asFiniteNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
@@ -407,7 +421,7 @@ class DebuggerInputTraversal {
       const children = node.children;
       const childCount = children.length;
       this.reserveWork(childCount);
-      if (node.element) {
+      if (node.element && elementTag(node.element) !== undefined) {
         elements.push({ element: node.element });
       }
       for (let index = childCount - 1; index >= 0; index -= 1) {
@@ -510,7 +524,7 @@ class DebuggerInputTraversal {
         : { x: 0, y: 0 },
       blocker: ownBlocker ?? parentFacts?.blocker,
       tapTarget: onTap ? { element, callback: onTap } : parentFacts?.tapTarget,
-      textInput: element.tag === 'textfield' || element.tag === 'textview' ? element : parentFacts?.textInput,
+      textInput: isTextInputTag(elementTag(element)) ? element : parentFacts?.textInput,
       scrollElement: isScrollElement(element) ? element : parentFacts?.scrollElement,
     };
   }
@@ -544,7 +558,7 @@ function matchesSelector(element: IRenderedElement, selector: DebuggerInputSelec
   if (selector.accessibilityId !== undefined && element.getAttribute('accessibilityId') !== selector.accessibilityId) {
     return false;
   }
-  return selector.tag === undefined || element.tag === selector.tag;
+  return selector.tag === undefined || elementTag(element) === selector.tag;
 }
 
 function getElementsForSelector(
@@ -573,7 +587,7 @@ function actionsForElement(element: IRenderedElement): string[] {
   if (getAttributeCallback(element, 'onTap')) {
     actions.push(DebuggerInputType.Tap);
   }
-  if (element.tag === 'textfield' || element.tag === 'textview') {
+  if (isTextInputTag(elementTag(element))) {
     actions.push(DebuggerInputType.Focus, DebuggerInputType.Text, DebuggerInputType.Key);
   }
   if (isScrollElement(element)) {
@@ -588,7 +602,7 @@ function describeElement(element: IRenderedElement, facts: ParentFacts): Debugge
   return {
     elementId: element.id,
     parentElementId: facts.parent?.id,
-    tag: element.tag,
+    tag: elementTag(element) ?? '',
     accessibilityId: asString(element.getAttribute('accessibilityId')),
     accessibilityCategory: asString(element.getAttribute('accessibilityCategory')),
     accessibilityNavigation: asString(element.getAttribute('accessibilityNavigation')),
@@ -630,7 +644,7 @@ function interactionBlockerForElement(element: IRenderedElement): InteractionBlo
 
 function isScrollElement(element: IRenderedElement): boolean {
   return (
-    element.tag === 'scroll' ||
+    elementTag(element) === 'scroll' ||
     element.getAttribute('contentOffsetX') !== undefined ||
     element.getAttribute('contentOffsetY') !== undefined
   );
@@ -859,7 +873,7 @@ function isSinglePrintableGrapheme(key: string): boolean {
 
 function closesWhenReturnKeyPressed(element: IRenderedElement): boolean {
   const configuredValue = element.getAttribute('closesWhenReturnKeyPressed');
-  return typeof configuredValue === 'boolean' ? configuredValue : element.tag === 'textfield';
+  return typeof configuredValue === 'boolean' ? configuredValue : elementTag(element) === 'textfield';
 }
 
 function applyText(
@@ -932,7 +946,7 @@ function applyKey(element: IRenderedElement, request: DebuggerInputRequest): Deb
     const onReturn = getAttributeCallback(element, 'onReturn');
     let finalEvent = currentEvent;
     let insertedNewline = false;
-    if (element.tag === 'textview' && element.getAttribute('ignoreNewlines') !== true) {
+    if (elementTag(element) === 'textview' && element.getAttribute('ignoreNewlines') !== true) {
       const nextText =
         currentText.slice(0, currentEvent.selectionStart) + '\n' + currentText.slice(currentEvent.selectionEnd);
       const caret = currentEvent.selectionStart + 1;

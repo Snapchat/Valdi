@@ -1,8 +1,11 @@
 import { IRenderedElement } from 'valdi_core/src/IRenderedElement';
 import { IRenderedVirtualNode } from 'valdi_core/src/IRenderedVirtualNode';
 import { IRenderer } from 'valdi_core/src/IRenderer';
+import { NodePrototype } from 'valdi_core/src/NodePrototype';
+import { Renderer } from 'valdi_core/src/Renderer';
 import { DebuggerInputMessageHandler, DebuggerInputType } from 'valdi_core/src/debugging/DebuggerInputMessageHandler';
 import 'jasmine/src/jasmine';
+import { RendererTestDelegate } from './RendererTestDelegate';
 
 const DEBUGGER_INPUT_IDENTIFIER = 'ValdiDebuggerInput';
 
@@ -1410,5 +1413,72 @@ describe('DebuggerInputMessageHandler', () => {
     expect(response['handled']).toBeFalse();
     expect(response['message']).toContain('matched 2 elements');
     expect(response['elements'].length).toBe(2);
+  });
+
+  describe('with a real Renderer tree', () => {
+    // The renderer's root element has no node prototype, so reading its `tag` throws. Every element's ancestry
+    // reaches that root, which used to make every matched element fail with a TypeError.
+    function makeRenderedTree(onTap: () => void): { renderer: Renderer; handler: DebuggerInputMessageHandler } {
+      const renderer = new Renderer('', undefined, new RendererTestDelegate());
+      renderer.begin();
+      renderer.beginElement(new NodePrototype('layout', 'layout'));
+      renderer.beginElement(new NodePrototype('view', 'view'));
+      renderer.setAttribute('accessibilityId', 'real-button');
+      renderer.setAttribute('onTap', onTap);
+      renderer.endElement();
+      renderer.endElement();
+      renderer.end();
+      const handler = new DebuggerInputMessageHandler(contextId => (contextId === 'context-1' ? renderer : undefined));
+      return { renderer, handler };
+    }
+
+    it('queries and taps an element whose ancestry reaches the root element', async () => {
+      const onTap = jasmine.createSpy('onTap');
+      const { handler } = makeRenderedTree(onTap);
+
+      const queried = await send(handler, {
+        type: DebuggerInputType.Query,
+        contextId: 'context-1',
+        selector: '#real-button',
+      });
+      expect(queried['handled']).toBeTrue();
+      expect(queried['elements']).toEqual([
+        jasmine.objectContaining({
+          tag: 'view',
+          accessibilityId: 'real-button',
+          actions: jasmine.arrayContaining([DebuggerInputType.Tap]),
+        }),
+      ]);
+
+      const tapped = await send(handler, {
+        type: DebuggerInputType.Tap,
+        contextId: 'context-1',
+        selector: '#real-button',
+      });
+      expect(tapped['handled']).toBeTrue();
+      expect(onTap).toHaveBeenCalledTimes(1);
+    });
+
+    it('matches by tag without failing on the root element', async () => {
+      const { handler } = makeRenderedTree(() => {});
+
+      const response = await send(handler, {
+        type: DebuggerInputType.Query,
+        contextId: 'context-1',
+        selector: { tag: 'view' },
+      });
+
+      expect(response['handled']).toBeTrue();
+      expect(response['elements'].length).toBe(1);
+    });
+
+    it('lists only elements that have a tag when no selector is given', async () => {
+      const { handler } = makeRenderedTree(() => {});
+
+      const response = await send(handler, { type: DebuggerInputType.Query, contextId: 'context-1' });
+
+      expect(response['handled']).toBeTrue();
+      expect(response['elements'].map((element: { tag: string }) => element.tag)).toEqual(['layout', 'view']);
+    });
   });
 });

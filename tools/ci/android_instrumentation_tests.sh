@@ -284,10 +284,13 @@ pushd "$OPEN_SOURCE_DIR"
 # ctx.target_platform_has_constraint), so without it the build asks the AAR for whatever
 # ABI the host implies and dies with "missing native libs for requested architecture".
 # The --define picks the ABI the AAR is built for; these two have to agree.
-# target_platforms=android limits compiler output to Android; without it the helloworld
-# MergeAndroidAssets action fails with "Error during merging". Not --config=android: it also
+# target_platforms=android limits compiler output to Android. Not --config=android: it also
 # sets client_repo_arm64, which would build arm64 libs next to x86_64 on x86_64 runs.
-run_bzl build --config=android_toolchains --//bzl/valdi:target_platforms=android "$TEST_TARGET" "$REPO_DEFINE" "--android_platforms=$ANDROID_PLATFORM"
+# ParseAndroidResources scans the module's assets dir on disk, which also holds tsconfig files
+# that ValdiCompile writes without declaring. A local build caches an assets.bin that lists them;
+# a run that restores the dir from the remote cache has only the declared files, and the
+# MergeAndroidAssets action then fails with "Error during merging". Parse locally instead.
+run_bzl build --config=android_toolchains --//bzl/valdi:target_platforms=android --modify_execution_info=ParseAndroidResources=+no-cache "$TEST_TARGET" "$REPO_DEFINE" "--android_platforms=$ANDROID_PLATFORM"
 
 if [ ! -f "$TEST_APK" ]; then
     echo "[ERROR] Test APK not found at $TEST_APK"
