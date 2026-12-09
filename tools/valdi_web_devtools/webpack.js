@@ -12,6 +12,13 @@ const fs = require('fs');
  *   using `<scope>/<pkg>` requires resolves back to the local npm package.
  *   Leave empty if the exported library isn't scoped.
  * @property {Record<string, any>} [resolve] - additional resolve config to merge
+ * @property {boolean} [lazyRequires] - evaluate the exported library's modules
+ *   on first use, like the native module loader, instead of eagerly. Needed
+ *   when the module graph has import cycles. web_renderer stays eager.
+ * @property {string[]} [navigationPages] - keep only these Valdi modules'
+ *   entries in the generated _navigation_registry. Defaults to all of them.
+ * @property {string} [title] - <title> of the generated index.html, emitted
+ *   when the playground has no playground/index.html of its own.
  */
 
 /**
@@ -50,15 +57,98 @@ function resolveNpmPackage(projectDir, npmPackageName) {
   );
 }
 
+const DEFAULT_INDEX_HTML = (title) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
+    <title>${title.replace(/[<>&]/g, '')}</title>
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif; }
+        #app { width: 100%; height: 100%; }
+    </style>
+</head>
+<body>
+    <div id="app">Loading Valdi...</div>
+    <script>
+        window.addEventListener('error', (e) => {
+            console.error('✗ Uncaught error:', e.message);
+            window.valdiTestStatus = 'error';
+            window.__valdiTestBootstrapStatus = { loaded: false, error: e.message };
+        });
+    </script>
+    <script src="/bundle.js"></script>
+</body>
+</html>
+`;
+
+/** Emits the shared index.html for playgrounds that don't ship their own. */
+class EmitIndexHtmlPlugin {
+  constructor(title) {
+    this.title = title;
+  }
+
+  apply(compiler) {
+    const { RawSource } = compiler.webpack.sources;
+    compiler.hooks.thisCompilation.tap('EmitIndexHtmlPlugin', compilation => {
+      compilation.hooks.processAssets.tap(
+        { name: 'EmitIndexHtmlPlugin', stage: compiler.webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL },
+        () => compilation.emitAsset('index.html', new RawSource(DEFAULT_INDEX_HTML(this.title))),
+      );
+    });
+  }
+}
+
+/**
+ * Valdi modules declare the npm packages their web shims import as
+ * peerDependencies, which every consumer must supply. Webpack reports a missing
+ * one as a bare "Module not found"; this names the module and the fix.
+ */
+class MissingPeerDependencyHintPlugin {
+  constructor(npmPkgPath) {
+    this.nativeDir = path.join(npmPkgPath, 'native') + path.sep;
+  }
+
+  apply(compiler) {
+    compiler.hooks.afterCompile.tap('MissingPeerDependencyHintPlugin', compilation => {
+      for (const error of compilation.errors) {
+        const resource = error.module && error.module.resource;
+        const request = error.dependencies && error.dependencies[0] && error.dependencies[0].request;
+        if (!resource || !request || !resource.startsWith(this.nativeDir)) continue;
+        if (request.startsWith('.') || request.startsWith('/')) continue;
+        const valdiModule = resource.slice(this.nativeDir.length).split(path.sep)[0];
+        const pkg = request.startsWith('@') ? request.split('/').slice(0, 2).join('/') : request.split('/')[0];
+        error.message +=
+          `\n\nhint: the Valdi module '${valdiModule}' needs the npm package '${pkg}' (see its ` +
+          `package.json peerDependencies). Add '${pkg}' to this playground's package.json and ` +
+          `':node_modules/${pkg}' to extra_srcs of valdi_web_playground().`;
+      }
+    });
+  }
+}
+
 /**
  * Creates a webpack config for a valdi_web playground project.
  *
  * @param {WebpackConfigOptions} options
  * @returns {import('webpack').Configuration}
  */
-function createWebpackConfig({ npmPackageName, playgroundDir, entry, npmScope, resolve: extraResolve }) {
+function createWebpackConfig({
+  npmPackageName,
+  playgroundDir,
+  entry,
+  npmScope,
+  resolve: extraResolve,
+  lazyRequires = false,
+  navigationPages,
+  title,
+}) {
   const projectDir = path.resolve(playgroundDir, '..');
-  const npmPkgPath = resolveNpmPackage(projectDir, npmPackageName);
+  // Webpack reports module.resource as a realpath; the HMR server reaches the
+  // package through a symlinked node_modules, so path-prefix matches need it too.
+  const npmPkgPath = fs.realpathSync(resolveNpmPackage(projectDir, npmPackageName));
 
   // Fail fast if the declared name of the resolved package doesn't match the
   // alias key we're about to register. The three fields that must agree are:
@@ -153,7 +243,14 @@ function createWebpackConfig({ npmPackageName, playgroundDir, entry, npmScope, r
   }
 
   /** @type {import('webpack').WebpackPluginInstance[]} */
-  const plugins = [];
+  const plugins = [new MissingPeerDependencyHintPlugin(npmPkgPath)];
+  // The macro sets the env var from the source tree, since the webpack action's
+  // sandbox lacks playground/index.html; the file check covers the
+  // workspace-live HMR server and callers outside the macro.
+  const emitIndexHtml = process.env.VALDI_WEB_PLAYGROUND_EMIT_INDEX_HTML;
+  if (emitIndexHtml === '1' || (emitIndexHtml !== '0' && !fs.existsSync(path.join(playgroundDir, 'index.html')))) {
+    plugins.push(new EmitIndexHtmlPlugin(title || npmPackageName));
+  }
 
   if (process.env.ANALYZE === 'true' || process.env.STATS === 'true') {
     const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
@@ -175,6 +272,9 @@ function createWebpackConfig({ npmPackageName, playgroundDir, entry, npmScope, r
     : npmPackageName;
   const aliases = {
     [scopedPackageAliasKey]: npmPkgPath,
+    // Lets shared playground code (valdi-web-devtools/bootstrap, host kits)
+    // reach native shims without knowing the package name.
+    'valdi-native': path.join(npmPkgPath, 'native'),
     fs: false,
     path: false,
     mkdirp: false,
@@ -202,6 +302,9 @@ function createWebpackConfig({ npmPackageName, playgroundDir, entry, npmScope, r
       // requires use bare paths (e.g. require("coreutils/src/Base64")).
       // Published consumers don't need this — node_modules resolution works.
       modules: [path.join(npmPkgPath, 'src'), 'node_modules'],
+      // The web compiler rewrites `./dir` imports of a directory's index to
+      // `./dir.js`; fall back to `./dir/index.js` for those.
+      extensionAlias: { '.js': ['.js', '/index.js'] },
       ...(extraResolve || {}),
       alias: aliases,
       // Node built-ins + optional minifiers webpack's own dep tree probes.
@@ -219,6 +322,14 @@ function createWebpackConfig({ npmPackageName, playgroundDir, entry, npmScope, r
         'uglify-js/package.json': false,
         url: false,
         worker_threads: false,
+        // Node built-ins some web SDKs reference behind runtime checks.
+        fs: false,
+        http: false,
+        https: false,
+        net: false,
+        stream: false,
+        tls: false,
+        zlib: false,
         ...(extraResolve?.fallback || {}),
       },
     },
@@ -250,6 +361,22 @@ function createWebpackConfig({ npmPackageName, playgroundDir, entry, npmScope, r
           type: 'javascript/auto',
         },
         { test: /\.js$/, type: 'javascript/auto' },
+        ...(navigationPages
+          ? [{
+              test: /[\\/]_navigation_registry\.js$/,
+              use: [{ loader: require.resolve('./navigation-registry-filter-loader.js'), options: { modules: navigationPages } }],
+            }]
+          : []),
+        ...(lazyRequires
+          ? [{
+              test: /\.js$/,
+              include: path.join(npmPkgPath, 'src'),
+              // web_renderer installs the runtime and moduleLoader through
+              // import side effects, which native gets from its host.
+              exclude: path.join(npmPkgPath, 'src', 'web_renderer'),
+              use: [{ loader: require.resolve('./lazy-require-loader.js') }],
+            }]
+          : []),
       ],
     },
     optimization: { usedExports: true },
@@ -292,6 +419,9 @@ function createDevServerConfig(baseConfig, { port = 3030 } = {}) {
  * @property {number} [port] - dev-server port (default 3030).
  * @property {Record<string, any>} [resolve] - extra resolve overrides merged into base.
  * @property {Function[]} [externals] - extra externals functions prepended before defaults.
+ * @property {boolean} [lazyRequires] - see WebpackConfigOptions.
+ * @property {string[]} [navigationPages] - see WebpackConfigOptions.
+ * @property {string} [title] - see WebpackConfigOptions.
  */
 
 /**
@@ -320,6 +450,9 @@ function createHmrConfig(options) {
     npmScope,
     resolve: extraResolve,
     externals: extraExternals,
+    lazyRequires,
+    navigationPages,
+    title,
   } = options;
 
   if (!npmPackageName) throw new Error('createHmrConfig: npmPackageName is required');
@@ -346,6 +479,9 @@ function createHmrConfig(options) {
     entry,
     npmScope,
     resolve: extraResolve,
+    lazyRequires,
+    navigationPages,
+    title,
   });
 
   // Resolve the linked npm package via node_modules (workspace cwd at

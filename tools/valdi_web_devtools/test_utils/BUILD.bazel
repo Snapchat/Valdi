@@ -17,3 +17,12 @@ js_library(
     name = "puppeteer_helpers",
     srcs = ["puppeteer_helpers.js"],
 )
+
+js_library(
+    name = "playground",
+    srcs = ["playground.js"],
+    deps = [
+        ":static_server",
+        ":test_runner",
+    ],
+)

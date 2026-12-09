@@ -24,13 +24,18 @@ js_library(
 js_library(
     name = "pkg",
     srcs = [
+        "bootstrap.js",
         "bytes-loader.js",
         "hmr.js",
         "hmr-loader.js",
         "hmr-server.js",
         "index.js",
+        "lazy-require.js",
+        "lazy-require-loader.js",
+        "navigation-registry-filter-loader.js",
         "package.json",
         "setup.js",
+        "shell.js",
         "webpack.js",
     ],
     visibility = ["//visibility:public"],
@@ -45,14 +50,20 @@ js_library(
 npm_package(
     name = "package",
     srcs = [
+        "bootstrap.js",
         "bytes-loader.js",
         "hmr.js",
         "hmr-loader.js",
         "hmr-server.js",
         "index.js",
+        "lazy-require.js",
+        "lazy-require-loader.js",
+        "navigation-registry-filter-loader.js",
         "package.json",
         "setup.js",
+        "shell.js",
         "webpack.js",
+        "//tools/valdi_web_devtools/test_utils:playground",
         "//tools/valdi_web_devtools/test_utils:puppeteer_helpers",
         "//tools/valdi_web_devtools/test_utils:static_server",
         "//tools/valdi_web_devtools/test_utils:test_runner",
@@ -70,4 +81,16 @@ js_test(
     chdir = package_name(),
     data = ["hmr.js"],
     entry_point = "hmr.test.js",
+)
+
+# Locks in the playground loaders' rewrites (lazy requires, registry filter).
+js_test(
+    name = "loaders_test",
+    chdir = package_name(),
+    data = [
+        "lazy-require.js",
+        "lazy-require-loader.js",
+        "navigation-registry-filter-loader.js",
+    ],
+    entry_point = "loaders.test.js",
 )

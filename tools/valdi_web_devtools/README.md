@@ -32,8 +32,15 @@ valdi_web_playground(
     npm_package = ":my_lib_npm",
     srcs = glob(["playground/**/*.ts", "playground/**/*.tsx"]) + ["tsconfig.json"],
     test_srcs = glob(["tests/**"]),
+    spa_routes = ["/hello"],
 )
 ```
+
+With `spa_routes` set, `:serve` and `:integration_test` run shared entry
+points, so the playground needs no `serve.js`, `tests/run_tests.js`,
+`tests/test_config.json` or `jest.config.js`. `tests/` only holds
+`*.integration.test.js` files. Without a `playground/index.html`, webpack emits
+a default one (see `title` below).
 
 ### `playground/webpack.config.js`
 
@@ -51,8 +58,48 @@ module.exports = createWebpackConfig({
   entry: './playground/main.ts',
   // Optional per-playground extras:
   resolve: { fallback: { fs: false } },
+  title: 'My playground',          // <title> of the generated index.html
+  lazyRequires: true,              // evaluate modules on first use, like native
+  navigationPages: ['my_module'],  // trim _navigation_registry to these modules
 });
 ```
+
+`lazyRequires` matters when the module graph has import cycles: the native
+module loader hands out lazy proxies, so cycles that work on device turn into
+`undefined` exports under webpack's eager CommonJS. `navigationPages` keeps
+webpack from bundling every `@NavigationPage` in the closure.
+
+### `playground/setup.ts` and `playground/main.ts`
+
+```ts
+// setup.ts: runs before any compiled module evaluates.
+const { bootstrapValdiWeb } = require('valdi-web-devtools/bootstrap');
+export const { ValdiWebRenderer } = bootstrapValdiWeb({
+  displayFromWindow: true,     // report the window, not the screen, as the display
+  hostModules: {               // paths the runtime loads by name at runtime
+    'my_module/src/Thing': () => require('my_module/src/Thing'),
+  },
+});
+```
+
+```ts
+// main.ts
+import { startPlayground } from 'valdi-web-devtools';
+import { ValdiWebRenderer } from './setup';
+
+startPlayground({
+  title: 'My playground',
+  shadowRoot: true,
+  routes: {
+    '/hello': { name: 'Hello', render: root => helloPage.render(new ValdiWebRenderer(root)) },
+  },
+  // phoneFrame: { width: 375, height: 812, toolbar: [...] },
+});
+```
+
+`bootstrapValdiWeb` loads the generated registries and installs module
+overrides before the runtime boots. Shared code reaches native shims through
+the `valdi-native/<module>/web/...` alias, without knowing the package name.
 
 Application code that mounts the compiled Valdi module imports the browser
 API from the package root:
@@ -87,6 +134,12 @@ happen for scope/name mismatches (the validation above intercepts it). If it
 does surface for an intra-package path (e.g. `<scope>/<pkg>/src/foo`), the
 package resolved but the file inside doesn't exist — check that the exported
 library actually built the referenced source.
+
+**"Module not found: `<npm package>`" from `native/<module>/web/...`** — a
+Valdi module's web shim imports an npm package the module lists in its
+`package.json` `peerDependencies`. The error carries a hint naming the module
+and package: add the package to the playground's `package.json` and
+`:node_modules/<pkg>` to `extra_srcs`.
 
 **"Cannot find module `<peer>`" from inside a webpack action** — a
 peerDependency of `valdi-web-devtools` isn't reaching the consumer's webpack

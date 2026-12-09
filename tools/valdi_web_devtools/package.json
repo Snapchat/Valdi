@@ -5,11 +5,12 @@
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
-    "./webpack": "./webpack.js",
+    "./bootstrap": "./bootstrap.js",
     "./hmr": "./hmr.js",
     "./hmr-loader": "./hmr-loader.js",
     "./setup": "./setup.js",
-    "./test_utils/*": "./test_utils/*.js"
+    "./test_utils/*": "./test_utils/*.js",
+    "./webpack": "./webpack.js"
   },
   "peerDependencies": {
     "@puppeteer/browsers": "^2.4.1",

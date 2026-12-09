@@ -46,6 +46,18 @@ async function ensureChrome(cacheDir = chromeCacheDir()) {
   return result.executablePath;
 }
 
+// A playground's own jest.config.js wins; otherwise use the shared defaults.
+function jestConfig() {
+  const local = path.join(process.cwd(), 'jest.config.js');
+  if (fs.existsSync(local)) return local;
+  return JSON.stringify({
+    rootDir: process.cwd(),
+    testEnvironment: 'node',
+    testTimeout: 60000,
+    verbose: true,
+  });
+}
+
 function run(config) {
   const runfiles = process.env.RUNFILES_DIR || process.env.RUNFILES;
   if (!runfiles) {
@@ -68,7 +80,7 @@ function run(config) {
       const jestPath = path.resolve(path.dirname(jestPkgJsonPath), jestPkgJson.bin);
       const jest = spawn(process.execPath, [
         jestPath,
-        '--config', path.join(process.cwd(), 'jest.config.js'),
+        '--config', jestConfig(),
         '--testMatch', '**/tests/**/*.integration.test.js',
         '--runInBand',
         '--verbose',

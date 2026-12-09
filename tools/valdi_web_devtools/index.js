@@ -10,5 +10,6 @@
 'use strict';
 
 const { mountRoot, attachHmr } = require('./hmr');
+const { startPlayground } = require('./shell');
 
-module.exports = { mountRoot, attachHmr };
+module.exports = { mountRoot, attachHmr, startPlayground };

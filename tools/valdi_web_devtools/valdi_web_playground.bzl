@@ -20,6 +20,7 @@ Usage in BUILD.bazel:
 
 load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_test")
 load("@aspect_rules_js//npm:defs.bzl", "npm_link_package", _npm_package_rule = "npm_package")
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
 
 def valdi_web_playground(
         webpack_bin,
@@ -32,7 +33,9 @@ def valdi_web_playground(
         extra_test_data = [],
         test_entry = "tests/run_tests.js",
         hmr_config = None,
-        hmr_extra_data = []):
+        hmr_extra_data = [],
+        spa_routes = None,
+        port = 3030):
     """Creates playground bundle, analyze, dev, serve, and integration test targets.
 
     Targets emitted:
@@ -77,6 +80,12 @@ def valdi_web_playground(
         hmr_extra_data: extra data labels for the :dev js_binary (e.g.
             additional node_modules deps a playground's webpack.hmr.config.js
             requires beyond the common set).
+        spa_routes: client-side routes the static server answers with
+            index.html. When set, `serve` and `integration_test` use the shared
+            entry points in valdi-web-devtools/test_utils/playground, and
+            serve_entry, test_entry, tests/test_config.json and jest.config.js
+            are no longer needed (a local jest.config.js still wins).
+        port: port for the shared `serve` entry.
     """
 
     # Derive npm package name from label (e.g. ":valdi_web_adex_ad_preview_npm" -> "valdi_web_adex_ad_preview_npm")
@@ -174,12 +183,19 @@ def valdi_web_playground(
         common_srcs_dict[label] = True
     common_srcs = common_srcs_dict.keys()
 
+    # Tell createWebpackConfig from the source tree, not bazel-bin (which can
+    # hold a stale copy after a playground drops its own), whether to emit
+    # index.html.
+    index_html = native.glob(["playground/index.html"], allow_empty = True)
+    webpack_env = {"VALDI_WEB_PLAYGROUND_EMIT_INDEX_HTML": "0" if index_html else "1"}
+
     # Production bundle
     webpack_bin.webpack(
         name = "playground_bundle",
         srcs = common_srcs,
         args = ["--config", webpack_config],
         chdir = native.package_name(),
+        env = webpack_env,
         out_dirs = ["dist"],
     )
 
@@ -189,7 +205,7 @@ def valdi_web_playground(
         chdir = native.package_name(),
         data = common_srcs,
         args = ["--config", webpack_config],
-        env = {"ANALYZE": "true"},
+        env = dict(webpack_env, ANALYZE = "true"),
     )
 
     # Stats output: bzl build :stats --define enable_web=true
@@ -199,17 +215,39 @@ def valdi_web_playground(
         srcs = common_srcs,
         args = ["--config", webpack_config],
         chdir = native.package_name(),
-        env = {"STATS": "true"},
+        env = dict(webpack_env, STATS = "true"),
         out_dirs = ["dist"],
     )
 
+    # Playgrounds without their own index.html get one emitted into the
+    # bundle by createWebpackConfig.
     native.filegroup(
         name = "playground",
-        srcs = [
-            "playground/index.html",
-            ":playground_bundle",
-        ],
+        srcs = index_html + [":playground_bundle"],
     )
+
+    jest_config = native.glob(["jest.config.js"], allow_empty = True)
+    if spa_routes != None:
+        runfiles_package = "{}/{}".format(native.repo_name() or "_main", native.package_name())
+        config = json.encode({"packagePath": runfiles_package, "routes": spa_routes})
+        write_file(
+            name = "valdi_playground_serve_entry",
+            out = "valdi_playground_serve.js",
+            content = [
+                "require('valdi-web-devtools/test_utils/playground').serve({});".format(
+                    json.encode({"packagePath": runfiles_package, "routes": spa_routes, "port": port}),
+                ),
+            ],
+        )
+        write_file(
+            name = "valdi_playground_test_entry",
+            out = "valdi_playground_test.js",
+            content = ["require('valdi-web-devtools/test_utils/playground').test({});".format(config)],
+        )
+        serve_entry = "valdi_playground_serve.js"
+        test_entry = "valdi_playground_test.js"
+    else:
+        jest_config = ["jest.config.js"]
 
     # HMR dev server: workspace-live webpack-dev-server with Valdi Fast Refresh.
     # Generates the npm_package wrap + node_modules link + js_binary in one
@@ -265,8 +303,7 @@ def valdi_web_playground(
         size = "large",
         timeout = "long",
         chdir = native.package_name(),
-        data = [
-            "jest.config.js",
+        data = jest_config + [
             ":playground",
             ":node_modules/@puppeteer/browsers",
             ":node_modules/jest",
