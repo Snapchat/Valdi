@@ -284,7 +284,10 @@ pushd "$OPEN_SOURCE_DIR"
 # ctx.target_platform_has_constraint), so without it the build asks the AAR for whatever
 # ABI the host implies and dies with "missing native libs for requested architecture".
 # The --define picks the ABI the AAR is built for; these two have to agree.
-run_bzl build --config=android_toolchains "$TEST_TARGET" "$REPO_DEFINE" "--android_platforms=$ANDROID_PLATFORM"
+# target_platforms=android limits compiler output to Android; without it the helloworld
+# MergeAndroidAssets action fails with "Error during merging". Not --config=android: it also
+# sets client_repo_arm64, which would build arm64 libs next to x86_64 on x86_64 runs.
+run_bzl build --config=android_toolchains --//bzl/valdi:target_platforms=android "$TEST_TARGET" "$REPO_DEFINE" "--android_platforms=$ANDROID_PLATFORM"
 
 if [ ! -f "$TEST_APK" ]; then
     echo "[ERROR] Test APK not found at $TEST_APK"
