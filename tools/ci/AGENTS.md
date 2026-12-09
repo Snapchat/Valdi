@@ -27,6 +27,18 @@ script in this directory; the GitHub Actions workflows under `.github/workflows/
 - macOS jobs install Bazel via bazelisk. Some scripts call `bazel` directly and fall back to `bzl`
   when only the wrapper is present.
 
+## Test result artifacts
+
+The test jobs in `bzl-changes.yml` upload Bazel's `test.xml` files on every run that isn't
+cancelled, as `test-xml-<job>-attempt-<N>` artifacts kept for 7 days, so a re-run keeps both
+attempts. With results from green runs too, a test's history shows flakes, not just failures.
+
+`collect_test_xml.sh` copies them out of every `bazel-out/<config>/testlogs`, keeping each file's
+path (it names the test) and any `--flaky_test_attempts` retries. It skips the `bazel-testlogs`
+symlink, which follows only the last command's configuration, so a build step after the tests
+can't hide their results. Both steps are `continue-on-error`, so collecting results never fails a
+job. A new job that runs `bazel test` should add the same two steps.
+
 ## Compiler emit golden test
 
 `compiler_golden_test.sh` is a characterization test: it compiles the

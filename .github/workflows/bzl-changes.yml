@@ -274,6 +274,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # Every run, green or red, keeps its per-test results so test history and flakes can be
+      # tracked across runs, not only when something fails.
+      - name: Collect test.xml results
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: ./tools/ci/collect_test_xml.sh . "$RUNNER_TEMP/test-xml"
+
+      - name: Upload test.xml results
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-xml-macos-tests-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/test-xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   # Note: Linux CLI distribution tests moved to dedicated workflow:
   # .github/workflows/test-cli-linux.yml
   # This avoids duplication and provides better test organization.
@@ -466,6 +483,26 @@ jobs:
           path: ${{ runner.temp }}/regenerated-compiler-goldens
           if-no-files-found: warn
 
+      # Every run, green or red, keeps its per-test results so test history and flakes can be
+      # tracked across runs, not only when something fails.
+      - name: Collect test.xml results
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          # The SDL window host is its own Bazel workspace.
+          WORKSPACE_DIR: ${{ matrix.task == 'linux-window-host' && 'linux_window_host' || '.' }}
+        run: ./tools/ci/collect_test_xml.sh "$WORKSPACE_DIR" "$RUNNER_TEMP/test-xml"
+
+      - name: Upload test.xml results
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-xml-linux-${{ matrix.task }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/test-xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   snapshot-tests:
     name: Snapshot Tests
     runs-on: macos-26
@@ -574,6 +611,23 @@ jobs:
       # Bazel's test network isolation).
       - name: Run valdi_web integration test
         run: ./tools/ci/web_integration_test.sh
+
+      # Every run, green or red, keeps its per-test results so test history and flakes can be
+      # tracked across runs, not only when something fails.
+      - name: Collect test.xml results
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: ./tools/ci/collect_test_xml.sh . "$RUNNER_TEMP/test-xml"
+
+      - name: Upload test.xml results
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-xml-web-integration-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/test-xml
+          if-no-files-found: ignore
+          retention-days: 7
 
   test-coverage-delta:
     name: Test Coverage Delta
