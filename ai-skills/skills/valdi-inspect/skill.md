@@ -172,6 +172,8 @@ Other options: `--focused` / `--no-focused` (focus action), `--selection-start` 
 
 Output: JSON `{ port, clientId, contextId, input: { handled, type, ... } }`.
 
+`query` also reports where a tappable element's handler is defined, for example `handlers: {"onTap": {"location": "navigation_example/NavigationExample.tsx:126:37"}}`. The location is the original TypeScript position of the function the component passed in. A shared `Button` therefore reports the call site that supplied the handler, not the button's own source. This needs a JS engine that can locate functions (Hermes in debug builds), so `location` is absent where it can't. `name` is usually mangled by the minifier, so don't rely on it.
+
 A `key` reply can say `action: "focused"` even when `Enter` also submitted the field, so confirm the effect (tree, screenshot) rather than trusting `action`. Content inside a webview is native, not part of the Valdi tree, so `tree` and `wait --text` can't see it. Use a screenshot, or the value of the app's own URL field.
 
 The app must be built with the debugger input handler, which only runs when debugging is enabled. An older app, or one without debugging, answers `handled: false` with "The target app did not register the Valdi debugger input handler." Rebuild the app from current source in that case.

@@ -4,6 +4,7 @@ import { IRenderer } from 'valdi_core/src/IRenderer';
 import { NodePrototype } from 'valdi_core/src/NodePrototype';
 import { Renderer } from 'valdi_core/src/Renderer';
 import { DebuggerInputMessageHandler, DebuggerInputType } from 'valdi_core/src/debugging/DebuggerInputMessageHandler';
+import { createReusableCallback } from 'valdi_core/src/utils/Callback';
 import 'jasmine/src/jasmine';
 import { RendererTestDelegate } from './RendererTestDelegate';
 
@@ -173,6 +174,40 @@ describe('DebuggerInputMessageHandler', () => {
         actions: jasmine.arrayContaining([DebuggerInputType.Focus, DebuggerInputType.Text, DebuggerInputType.Key]),
       }),
     ]);
+  });
+
+  describe('handler descriptors', () => {
+    // The test engine is Hermes, whose global HermesInternal is read-only, so these run against the real locator.
+    async function queryHandlers(onTap: unknown): Promise<Record<string, any> | undefined> {
+      const element = new TestElement(22, 'view', { accessibilityId: 'target', onTap });
+      const plain = new TestElement(21, 'view', { accessibilityId: 'plain' });
+      const handler = makeHandler(makeNode(undefined, [makeNode(plain, []), makeNode(element, [])]));
+      const response = await send(handler, { type: DebuggerInputType.Query, contextId: 'context-1' });
+      const elements = response['elements'] as Record<string, any>[];
+      expect(elements.find(e => e['elementId'] === 21)?.['handlers']).toBeUndefined();
+      return elements.find(e => e['elementId'] === 22)?.['handlers'];
+    }
+
+    const hasFunctionLocator =
+      typeof (globalThis as { HermesInternal?: { getFunctionLocation?: unknown } }).HermesInternal
+        ?.getFunctionLocation === 'function';
+
+    const itWithLocator = hasFunctionLocator ? it : xit;
+
+    itWithLocator('locates the function a reusable Callback forwards to, not the wrapper', async () => {
+      const wrapped = await queryHandlers(createReusableCallback(() => {}));
+      const direct = await queryHandlers(() => {});
+
+      expect(wrapped?.['onTap'].location).toContain('DebuggerInputMessageHandler.spec');
+      expect(wrapped?.['onTap'].location).not.toContain('utils/Callback');
+      expect(direct?.['onTap'].location).toContain('DebuggerInputMessageHandler.spec');
+    });
+
+    it('does not report a location for native functions', async () => {
+      const handlers = await queryHandlers(Math.max);
+
+      expect(handlers?.['onTap'].location).toBeUndefined();
+    });
   });
 
   it('resolves numeric element IDs through the renderer without traversing the tree', async () => {

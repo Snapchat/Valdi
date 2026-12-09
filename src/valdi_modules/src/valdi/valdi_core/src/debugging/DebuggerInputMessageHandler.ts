@@ -3,6 +3,8 @@ import { TouchEventState } from 'valdi_tsx/src/GestureEvents';
 import type { IRenderedElement } from '../IRenderedElement';
 import type { IRenderedVirtualNode } from '../IRenderedVirtualNode';
 import type { IRenderer } from '../IRenderer';
+import { symbolicateErrorStack } from '../Symbolicator';
+import { CALLBACK_KEY } from '../utils/Callback';
 import type { CustomMessageHandler } from './CustomMessageHandler';
 
 const DEBUGGER_INPUT_IDENTIFIER = 'ValdiDebuggerInput';
@@ -135,6 +137,12 @@ interface InteractionBlocker {
   reason: InteractionBlockReason;
 }
 
+export interface DebuggerHandlerDescriptor {
+  name?: string;
+  /** Original source position (file:line:column) when the engine can locate the function, such as Hermes. */
+  location?: string;
+}
+
 export interface DebuggerElementDescriptor {
   elementId: number;
   parentElementId?: number;
@@ -151,6 +159,8 @@ export interface DebuggerElementDescriptor {
   frame: ElementFrame;
   absoluteFrame: ElementFrame;
   actions: string[];
+  /** Where each handler function is defined. Names are mangled by the module minifier, so `location` is the useful part. */
+  handlers?: Record<string, DebuggerHandlerDescriptor>;
 }
 
 interface DebuggerInputResult {
@@ -582,6 +592,71 @@ function getElementsForSelector(
   };
 }
 
+interface HermesFunctionLocation {
+  isNative?: boolean;
+  fileName?: string;
+  lineNumber?: number;
+  columnNumber?: number;
+}
+
+type FunctionLocator = (fn: unknown) => HermesFunctionLocation | undefined;
+
+function getFunctionLocator(): FunctionLocator | undefined {
+  const locator = (globalThis as { HermesInternal?: { getFunctionLocation?: FunctionLocator } }).HermesInternal
+    ?.getFunctionLocation;
+  return typeof locator === 'function' ? locator : undefined;
+}
+
+// A reusable Callback only forwards to the function a component passed in, so look through it.
+function unwrapCallback(callback: AttributeCallback): AttributeCallback {
+  let current = callback;
+  for (let depth = 0; depth < 4; depth++) {
+    const inner = (current as { [CALLBACK_KEY]?: unknown })[CALLBACK_KEY];
+    if (typeof inner !== 'function') {
+      break;
+    }
+    current = inner as AttributeCallback;
+  }
+  return current;
+}
+
+function locateHandler(callback: AttributeCallback): string | undefined {
+  const locate = getFunctionLocator();
+  if (!locate) {
+    return undefined;
+  }
+  const location = locate(unwrapCallback(callback));
+  if (!location || location.isNative || !location.fileName) {
+    return undefined;
+  }
+  const frame = `at handler (${location.fileName}:${location.lineNumber ?? 0}:${location.columnNumber ?? 0})`;
+  const symbolicated = symbolicateErrorStack(frame).trim();
+  const match = /\((.*)\)\s*$/.exec(symbolicated);
+  return match ? match[1] : symbolicated;
+}
+
+function describeHandler(callback: AttributeCallback): DebuggerHandlerDescriptor {
+  const descriptor: DebuggerHandlerDescriptor = {};
+  try {
+    const name = (unwrapCallback(callback) as { readonly name?: unknown }).name;
+    if (typeof name === 'string' && name) {
+      descriptor.name = name;
+    }
+    const location = locateHandler(callback);
+    if (location) {
+      descriptor.location = location;
+    }
+  } catch {
+    // Proxied functions may reject property reads, and a location lookup must never break a query.
+  }
+  return descriptor;
+}
+
+function handlersForElement(element: IRenderedElement): Record<string, DebuggerHandlerDescriptor> | undefined {
+  const onTap = getAttributeCallback(element, 'onTap');
+  return onTap ? { onTap: describeHandler(onTap) } : undefined;
+}
+
 function actionsForElement(element: IRenderedElement): string[] {
   const actions: string[] = [];
   if (getAttributeCallback(element, 'onTap')) {
@@ -620,6 +695,7 @@ function describeElement(element: IRenderedElement, facts: ParentFacts): Debugge
       height: element.frame?.height ?? 0,
     },
     actions: actionsForElement(element),
+    handlers: handlersForElement(element),
   };
 }
 
