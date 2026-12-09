@@ -90,15 +90,16 @@ export function getModel(): string {
   return 'Desktop';
 }
 
-// Physical display size in CSS pixels * devicePixelRatio (approx)
+// Display size in density-independent pixels (CSS pixels), per the DeviceBridge contract;
+// callers multiply by getDisplayScale() for physical pixels.
 export function getDisplayWidth(): number {
   if (!isBrowser) return 0;
-  return Math.round((window.screen?.width || window.innerWidth || 0) * DPR);
+  return Math.round(window.screen?.width || window.innerWidth || 0);
 }
 
 export function getDisplayHeight(): number {
   if (!isBrowser) return 0;
-  return Math.round((window.screen?.height || window.innerHeight || 0) * DPR);
+  return Math.round(window.screen?.height || window.innerHeight || 0);
 }
 
 export function getDisplayScale(): number {
