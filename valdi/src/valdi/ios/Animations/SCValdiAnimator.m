@@ -197,15 +197,14 @@ static float (*UIAnimationDragCoefficient)(void) = NULL;
     for (SCValdiLayerAnimation *layerAnimation in pendingAnimations) {
         if ([layerAnimation.key isEqualToString:keyPath]) {
             CAAnimation *animation = layerAnimation.animation;
+            // An animation queued for the view's previous owner says nothing about where this one starts.
+            // Read before removing: the fast-enumeration variable isn't retained, so the removals can free it.
+            BOOL isStale = _skipStaleAnimationsOnRecycledViews && layerAnimation.viewWasRecycledSinceQueued;
 
             [pendingAnimations removeObject:layerAnimation];
             [_pendingLayerAnimations removeObject:layerAnimation];
 
-            // An animation queued for the view's previous owner says nothing about where this one starts.
-            if (_skipStaleAnimationsOnRecycledViews && layerAnimation.viewWasRecycledSinceQueued) {
-                return nil;
-            }
-            return animation;
+            return isStale ? nil : animation;
         }
     }
 
