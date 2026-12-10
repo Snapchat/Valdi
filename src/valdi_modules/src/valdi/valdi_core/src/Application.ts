@@ -8,12 +8,19 @@ import {
   getAppVersion as nativeGetAppVersion,
 } from './ApplicationBridge';
 import { getModuleLoader } from './ModuleLoaderGlobal';
+import { withGlobalNativeRefs } from './NativeReferences';
 
 let currentKeyboardHeight = 0;
 if (nativeObserveKeyboardHeight) {
-  const observeKeyboardHeight = nativeObserveKeyboardHeight((height: number) => {
-    currentKeyboardHeight = height;
-  });
+  // Module evaluation is lazy, so without this the callback's native ref is bound to whichever
+  // root component first imported valdi_core. Once that context is destroyed the ref is disposed
+  // while the native observer stays installed, and every later keyboard event throws
+  // CANNOT_UNWRAP_DISPOSED_JS_VALUE (COMPOSER-6355).
+  const observeKeyboardHeight = withGlobalNativeRefs('valdi_core/Application.keyboardHeight', () =>
+    nativeObserveKeyboardHeight((height: number) => {
+      currentKeyboardHeight = height;
+    }),
+  );
   getModuleLoader().onHotReload(module, module.path, () => {
     observeKeyboardHeight.cancel();
   });
