@@ -34,7 +34,9 @@ cancelled, as `test-xml-<job>-attempt-<N>` artifacts kept for 7 days, so a re-ru
 attempts. With results from green runs too, a test's history shows flakes, not just failures.
 
 `collect_test_xml.sh` copies them out of every `bazel-out/<config>/testlogs`, keeping each file's
-path (it names the test) and any `--flaky_test_attempts` retries. It skips the `bazel-testlogs`
+path (it names the test) and any `--flaky_test_attempts` retries. It also copies each test's
+`test.cache_status`, whose `remotely_cached` flag tells a result Bazel took from a remote or disk
+cache from one that ran in this job, even for a `test.xml` without a timestamp. It skips the `bazel-testlogs`
 symlink, which follows only the last command's configuration, so a build step after the tests
 can't hide their results. Both steps are `continue-on-error`, so collecting results never fails a
 job. A new job that runs `bazel test` should add the same two steps.

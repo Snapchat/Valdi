@@ -5,6 +5,10 @@
 # label (valdi/test_runtime/test.xml is //valdi:test_runtime). Copies the final test.xml and, for
 # tests retried with --flaky_test_attempts, test_attempts/attempt_N.xml.
 #
+# Also copies each test's test.cache_status. When Bazel takes a result from a remote or disk cache it
+# sets remotely_cached there, so a reused result can be told from a fresh one even when test.xml has
+# no timestamp of its own.
+#
 # Reads every bazel-out/<config>/testlogs rather than the bazel-testlogs symlink, which follows only
 # the last command's top-level configuration: a later build step in the job can repoint or remove it.
 #
@@ -41,7 +45,7 @@ for testlogs in "${testlogs_dirs[@]}"; do
         if cp "$file" "$OUT_DIR/$rel"; then
             count=$((count + 1))
         fi
-    done < <(find -L "$testlogs" -type f \( -name test.xml -o -path '*/test_attempts/attempt_*.xml' \) -print0)
+    done < <(find -L "$testlogs" -type f \( -name test.xml -o -name test.cache_status -o -path '*/test_attempts/attempt_*.xml' \) -print0)
 done
 
 echo "Collected $count test result files from ${#testlogs_dirs[@]} testlogs dirs under $1 into $OUT_DIR."
