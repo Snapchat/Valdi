@@ -995,6 +995,16 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextField
     return YES;
 }
 
+- (void)textFieldDidChangeSelection:(UITextField *)textField
+{
+    // Typing moves the caret without calling setSelectedTextRange:. Without this report the runtime
+    // keeps the last range, and re-applies it when JS clears its own `selection` value.
+    if (textField.selectedTextRange == nil || textField.markedTextRange != nil) {
+        return;
+    }
+    [self notifySelectionChange];
+}
+
 - (void)textFieldDidBeginEditing:(UITextField *)textField
 {
     id<SCValdiViewNodeProtocol> viewNode = self.valdiViewNode;
