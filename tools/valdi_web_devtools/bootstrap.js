@@ -73,6 +73,8 @@ function bootstrapValdiWeb(options = {}) {
   // The webpack bundle never reads __valdiModuleOverrides (only the Vite runtime does),
   // so register the overrides on the module loader directly. Must happen before
   // ValdiWebRenderer loads, since Device caches DeviceBridge on first import.
+  // The runtime creates globalThis.moduleLoader, so load it first.
+  require('web_renderer/src/ValdiWebRuntime');
   const { getModuleLoader } = require('valdi_core/src/ModuleLoaderGlobal');
   const moduleLoader = getModuleLoader();
   if (deviceBridge) {

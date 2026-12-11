@@ -29,6 +29,7 @@ valdi_web_playground(
     hmr_config = "playground/webpack.hmr.config.js",
     hmr_extra_data = [":node_modules/@types/node"],
     npm_package = ":hello_experiment_npm",
+    spa_routes = [],
     test_srcs = glob(["tests/**"]),
     webpack_bin = webpack_bin,
 )
