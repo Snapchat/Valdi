@@ -12,7 +12,11 @@ final class RustCodeGeneratorTests: XCTestCase {
     func testRustIdentifierSanitizationAndKeywords() {
         XCTAssertEqual("value".rustIdentifier, "value")
         XCTAssertEqual("type".rustIdentifier, "r#type")
-        XCTAssertEqual("Self".rustIdentifier, "r#Self")
+        // rustc rejects r#self, r#super, r#crate and r#Self, so these keywords get a trailing underscore.
+        for keyword in ["self", "super", "crate", "Self"] {
+            XCTAssertEqual(keyword.rustIdentifier, "\(keyword)_")
+            XCTAssertEqual(keyword.rustTypeIdentifier, "\(keyword)_")
+        }
         XCTAssertEqual("1st-value".rustIdentifier, "_1st_value")
         XCTAssertEqual("".rustIdentifier, "_")
         XCTAssertEqual("type".rustTypeIdentifier, "type_")
