@@ -73,6 +73,8 @@ indirect enum RustType {
         switch self {
         case .string:
             return "valdi_core_rust::StringRef<'_>"
+        case .nullable(let inner):
+            return "Option<\(inner.rustNestedBorrowedType)>"
         default:
             return rustBorrowedType
         }
