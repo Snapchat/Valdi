@@ -254,6 +254,8 @@ def _impl(ctx):
 
     compiler_toolbox = ctx.executable._compiler_toolbox
     inputs = [manifest, strings_manifest, dts_manifest, web_workers_manifest, image_policy_manifest] + ctx.files.srcs + dts_files
+    if exclude_jsx:
+        inputs.append(ctx.file.jsx_stub_file)
     args = ctx.actions.args()
     args.add("collapse_web_paths")
     args.add("-o", outdir.path)

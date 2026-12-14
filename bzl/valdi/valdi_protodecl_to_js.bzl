@@ -111,7 +111,7 @@ for p in "$@"; do
     # Tree artifact: walk all files
     while IFS= read -r -d '' f; do
       rewrite_and_copy "$f"
-    done < <(find "$p" -type f -print0)
+    done < <(find -L "$p" -type f -print0)  # -L: linux-sandbox exposes tree artifact files as symlinks
   else
     rewrite_and_copy "$p"
   fi
