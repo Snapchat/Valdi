@@ -2,7 +2,7 @@
 
 - Status: Draft
 - Author(s): @scorsin-oai
-- Discussion: Pending a public pitch.
+- Discussion: [#258](https://github.com/Snapchat/Valdi/discussions/258)
 - Implementation: No implementation pull requests yet.
 
 ## Summary
