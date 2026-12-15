@@ -46,6 +46,8 @@ static CGFloat const kSCValdiKeyboardTranslationPadding = 10.0;
     SCValdiScrollViewInner *_scrollView;
 
     CGSize _rawContentSize;
+    BOOL _hasPendingClampNotification;
+    CGPoint _pendingClampStaleOffset;
 
     CGFloat _fadingEdgeLength;
     CAGradientLayer *_fadingEdgeGradient;
@@ -157,13 +159,35 @@ static CGFloat const kSCValdiKeyboardTranslationPadding = 10.0;
 
 #pragma mark - ContentOffset+ContentSize
 
+// Valdi stores offsets as floats and UIKit as doubles, hence the tolerance.
+static BOOL SCValdiScrollOffsetsMatch(CGPoint a, CGPoint b)
+{
+    return fabs(a.x - b.x) < 0.01 && fabs(a.y - b.y) < 0.01;
+}
+
 - (void)scrollSpecsDidChangeWithContentOffset:(CGPoint)contentOffset contentSize:(CGSize)contentSize animated:(BOOL)animated
 {
+    CGPoint offsetBeforeResize = _scrollView.contentOffset;
     if (!CGSizeEqualToSize(_rawContentSize, contentSize)) {
         [self setContentSize:contentSize];
     }
-    if (!CGPointEqualToPoint(_scrollView.contentOffset, contentOffset)) {
-        [self setContentOffset:contentOffset animated:animated];
+
+    // ViewNode::onScroll ignores the clamp UIKit applied during the resize, so Valdi's offset is stale.
+    // With a finger down the push stays, otherwise the pull would snap to the clamped offset under it.
+    BOOL echoesClampedOffset = !_scrollView.isTracking &&
+                               [self _offsetWasClamped:offsetBeforeResize to:_scrollView.contentOffset] &&
+                               SCValdiScrollOffsetsMatch(contentOffset, offsetBeforeResize);
+    if (echoesClampedOffset) {
+        _pendingClampStaleOffset = offsetBeforeResize;
+        [self _schedulePendingClampNotification];
+    } else if (_hasPendingClampNotification && SCValdiScrollOffsetsMatch(contentOffset, _pendingClampStaleOffset)) {
+        // Valdi has not heard the clamp yet and still echoes the stale offset. Animated is dropped on purpose:
+        // UIKit's clamped offset is the only valid one.
+    } else {
+        _hasPendingClampNotification = NO;
+        if (!CGPointEqualToPoint(_scrollView.contentOffset, contentOffset)) {
+            [self setContentOffset:contentOffset animated:animated];
+        }
     }
 
     if (_scrollView.valdiViewNode != nil) {
@@ -178,6 +202,41 @@ static CGFloat const kSCValdiKeyboardTranslationPadding = 10.0;
 - (void)setContentOffset:(CGPoint)contentOffset animated:(BOOL)animated
 {
     [_scrollView setContentOffset:contentOffset animated:animated];
+}
+
+- (BOOL)_offsetWasClamped:(CGPoint)before to:(CGPoint)after
+{
+    UIEdgeInsets inset = _scrollView.adjustedContentInset;
+    CGSize content = _scrollView.contentSize;
+    CGSize bounds = _scrollView.bounds.size;
+    CGFloat minX = -inset.left;
+    CGFloat minY = -inset.top;
+    CGFloat maxX = MAX(minX, content.width + inset.right - bounds.width);
+    CGFloat maxY = MAX(minY, content.height + inset.bottom - bounds.height);
+    CGPoint expected = CGPointMake(MIN(MAX(before.x, minX), maxX), MIN(MAX(before.y, minY), maxY));
+    return !SCValdiScrollOffsetsMatch(before, after) && SCValdiScrollOffsetsMatch(expected, after);
+}
+
+// Replays the dropped scroll event once so Valdi learns the real offset. Drag and scroll-end events stay
+// dropped: a clamp ends neither.
+- (void)_schedulePendingClampNotification
+{
+    if (_hasPendingClampNotification) {
+        return;
+    }
+    _hasPendingClampNotification = YES;
+    __weak SCValdiScrollView *weakSelf = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        SCValdiScrollView *strongSelf = weakSelf;
+        if (strongSelf == nil || !strongSelf->_hasPendingClampNotification) {
+            return;
+        }
+        strongSelf->_hasPendingClampNotification = NO;
+        UIScrollView *scrollView = strongSelf->_scrollView;
+        if ([scrollView.delegate respondsToSelector:@selector(scrollViewDidScroll:)]) {
+            [scrollView.delegate scrollViewDidScroll:scrollView];
+        }
+    });
 }
 
 - (void)setContentSize:(CGSize)contentSize
@@ -254,6 +313,7 @@ static CGFloat const kSCValdiKeyboardTranslationPadding = 10.0;
 {
     // Make sure we don't send callbacks
     _scrollView.delegate = nil;
+    _hasPendingClampNotification = NO;
 
     [self setContentOffset:CGPointZero animated:NO];
     [self setContentSize:CGSizeZero];
