@@ -1,0 +1,762 @@
+{
+ "schemaVersion": 1,
+ "platform": "web",
+ "generatedAt": "2026-11-16T18:12:20.843Z",
+ "cases": [
+  {
+   "id": "custom-view-host-view-factory",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-size-constraints",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-position-offsets",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-spacing-shorthands",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-flex-direction",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-justify-content",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-align-items-baseline",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-align-self",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-flex-grow-shrink-basis",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-flex-wrap-gaps",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-align-content",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-display-overflow",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-zindex-overlap",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-direction-rtl",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-measure-estimates",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-lifecycle-callbacks",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-accessibility-metadata",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-scroll-anchor-bottom",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "layout-color-palette-subtree-override",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-background-color",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-background-gradient",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-border-styles",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-opacity",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-shadow-radius-clipping",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-transform-scale",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-transform-rotation",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-transform-translation",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-transform-string-origin",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-mask-path-opacity",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-touch-hit-testing",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-scroll-intercept-flags",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-gesture-tap",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-gesture-drag",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-gesture-double-tap",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-gesture-long-press",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-gesture-pinch-rotate-wiring",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-lifecycle-reuse",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-flex-shrink-defaults",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-uniform-color",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-text-gradient",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-text-shadow",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-letter-spacing",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-single-line-alignments",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-multiline-lineheight",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-lineheight-multiple",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-overflow-ellipsis",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-overflow-clip",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-autoshrink",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-decoration-styles",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-attributed-font-color",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-attributed-background-decoration",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-attributed-outline-layout",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-attributed-inline-image",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-attributed-tap-callback",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-attributed-multiline-truncation",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textfield-placeholder-empty-states",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textfield-value-disabled-state",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textfield-secure-content-types",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textfield-autocapitalization-correction",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textfield-keyboard-appearance-return",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textfield-inline-predictions",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textfield-selection-character-limit",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textfield-focused-programmatic",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-multiline-gravity",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-background-effect",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-decoration-selectable",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-attributed-outline-background",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-attributed-decoration-animation",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-edit-callbacks-return",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-selection-menu",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-keyboard-configuration",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-focused-programmatic",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "image-object-fit-fill-contain",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "image-object-fit-cover-none",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "image-tint",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "image-filter-variants",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "image-content-transform",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "image-rtl-flip",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "image-missing-source-callbacks",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "webview-empty-controller",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "video-missing-source-error",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "video-playback-state",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "video-playback-callbacks",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "scroll-vertical-offset",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "scroll-horizontal-paging",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "scroll-indicator-visibility",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "scroll-fading-edges",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "scroll-bounce-deceleration",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "scroll-keyboard-touch-cancel",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "scroll-viewport-extension",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "scroll-drag-callbacks-anchor",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "scroll-nested",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "spinner-color",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "blur-light-and-dark",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "blur-material-variants",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "shape-fill-and-stroke",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "shape-stroke-caps",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "shape-stroke-joins",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "shape-stroke-range",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "shape-fill-gradient",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "animatedimage-object-fit",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "animatedimage-current-time-window",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "animatedimage-callbacks",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "style-application-overrides",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-background-solid-and-gradient-stops",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-border-radius-edge-cases",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-complex-shadow",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-transform-precedence-origin",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-mask-opacity-extremes",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-touch-disabled-predicate-rejection",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-lifecycle-destroy-recreate",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "view-cursor-web-smoke",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-selection-menu-smoke",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-font-spacing-variants",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-multiline-justify-lineheight-precedence",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-overflow-multiline",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-inline-view-alignments",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-inline-citation-pill-metrics",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-inline-view-alignments",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-inline-view-ltr-rtl",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-inline-view-ltr-rtl",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "label-inline-view-stateful-resize",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-inline-view-stateful-resize",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textfield-content-type-return-matrix",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textfield-willchange-delete",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textfield-selectable-disabled-focus",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-return-type-matrix",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "textview-selection-action-smoke",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "image-filter-composition",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "image-data-url-source",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "webview-controller-smoke",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "scroll-offset-static-size-matrix",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "blur-remaining-materials",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "spinner-style-layout",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "shape-empty-and-precedence",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "animatedimage-lottie-resource",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "animatedimage-lottie-font-provider-smoke",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "worker-message-round-trip",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "platform-components-stateless-stateful",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "platform-slots-default-named-swap",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "platform-providers-value-change",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "platform-renderer-hooks",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "platform-renderer-hooks-next-render-state",
+   "status": "failed",
+   "expectedFailure": true
+  },
+  {
+   "id": "platform-animations-curve-and-spring",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "platform-lazy-component",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "platform-lazy-import",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "platform-list-limit-to-viewport",
+   "status": "failed",
+   "expectedFailure": true
+  },
+  {
+   "id": "platform-logging-console",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "platform-strings-localization",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "platform-images-res-asset",
+   "status": "passed",
+   "expectedFailure": false
+  },
+  {
+   "id": "platform-images-url-error",
+   "status": "passed",
+   "expectedFailure": false
+  }
+ ]
+}

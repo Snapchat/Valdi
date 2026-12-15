@@ -1,0 +1,27 @@
+{
+  "title": "Valdi feature support",
+  "intro": "Which Valdi features work on iOS, Android and web, from the cross-platform integration suite and from manual checks. Suite-backed rows are derived from test results; the rest carry evidence and a date.",
+  "manifest": "features.json",
+  "results": {
+    "web": "results/web.json"
+  },
+  "assumed": {
+    "ios": "supported",
+    "android": "supported"
+  },
+  "output": {
+    "page": "../../../docs/docs/feature-support.md"
+  },
+  "rules": {
+    "tickets": "public-url-only",
+    "stale_after_days": 90
+  },
+  "source_links": {
+    "root": "../../..",
+    "files": [
+      "../src/valdi/integration_test_app/src/IntegrationTestCases.tsx",
+      "../src/valdi/integration_test_app/src/PlatformFeatureCases.tsx"
+    ],
+    "url": "https://github.com/Snapchat/Valdi/blob/main/{path}#L{line}"
+  }
+}

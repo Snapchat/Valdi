@@ -57,6 +57,10 @@ export interface IntegrationTestCaseResult {
   snapshotBase64: string;
   observations: string;
   status: 'passed' | 'failed';
+  /** True when the failure is declared by the case through expectedFailureOnPlatforms. */
+  expectedFailure?: boolean;
+  /** True when the case was skipped on this platform through skipSnapshotOnPlatforms. */
+  skipped?: boolean;
   error?: string;
 }
 

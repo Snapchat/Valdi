@@ -143,3 +143,4 @@ Use `--pixel-threshold` for channel tolerance and `--fail-above` when the comman
 - Prefer recording platform limitations in observations over silently skipping behavior.
 - If a snapshot can hang a platform, use the explicit skip/expected-failure mechanisms already present in the cases.
 - Keep output under `/private/tmp` or another disposable directory; result sets and decoded images can be large.
+- Every new case must be mapped to a feature and have its web result recorded. Read `feature_support/README.md` for when, why and how to add a case and refresh the feature support page.

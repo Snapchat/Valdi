@@ -120,6 +120,7 @@ export class IntegrationTestRunner {
           snapshotBase64: '',
           observations: this.observations.join('\n'),
           status: 'failed',
+          skipped: true,
           error: reason,
         });
         this.writeProgress(request.currentIndex, 'skipped', testCase.id, reason);
@@ -146,6 +147,7 @@ export class IntegrationTestRunner {
         snapshotBase64,
         observations: this.observations.join('\n'),
         status: snapshotBase64 && !expectedFailure ? 'passed' : 'failed',
+        expectedFailure,
         error: expectedFailureReason ?? (snapshotBase64 ? undefined : 'takeSnapshot returned no data'),
       });
       this.writeProgress(request.currentIndex, 'captured', testCase.id);

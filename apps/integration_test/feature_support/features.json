@@ -1,0 +1,1067 @@
+{
+  "features": [
+    {
+      "id": "layout-size-constraints-width-height-min-max-aspectratio",
+      "group": "Layout",
+      "name": "Size constraints (width/height, min/max, aspectRatio)",
+      "cases": [
+        "layout-size-constraints"
+      ]
+    },
+    {
+      "id": "layout-absolute-positioning-and-offsets",
+      "group": "Layout",
+      "name": "Absolute positioning and offsets",
+      "cases": [
+        "layout-position-offsets"
+      ]
+    },
+    {
+      "id": "layout-margin-and-padding-shorthands",
+      "group": "Layout",
+      "name": "Margin and padding shorthands",
+      "cases": [
+        "layout-spacing-shorthands"
+      ]
+    },
+    {
+      "id": "layout-flexbox-direction-justify-align-items-self-content-grow-shrink-basis",
+      "group": "Layout",
+      "name": "Flexbox: direction, justify, align items/self/content, grow/shrink/basis",
+      "cases": [
+        "layout-flex-direction",
+        "layout-justify-content",
+        "layout-align-items-baseline",
+        "layout-align-self",
+        "layout-align-content",
+        "layout-flex-grow-shrink-basis"
+      ]
+    },
+    {
+      "id": "layout-flex-wrap-and-gaps",
+      "group": "Layout",
+      "name": "Flex wrap and gaps",
+      "cases": [
+        "layout-flex-wrap-gaps"
+      ]
+    },
+    {
+      "id": "layout-display-and-overflow",
+      "group": "Layout",
+      "name": "Display and overflow",
+      "cases": [
+        "layout-display-overflow"
+      ]
+    },
+    {
+      "id": "layout-zindex",
+      "group": "Layout",
+      "name": "zIndex",
+      "cases": [
+        "layout-zindex-overlap"
+      ]
+    },
+    {
+      "id": "layout-rtl-direction-and-fliponrtl",
+      "group": "Layout",
+      "name": "RTL direction and flipOnRtl",
+      "cases": [
+        "layout-direction-rtl"
+      ]
+    },
+    {
+      "id": "layout-measure-estimates-lazy-layout-onmeasure",
+      "group": "Layout",
+      "name": "Measure estimates, lazy layout, onMeasure",
+      "cases": [
+        "layout-measure-estimates"
+      ]
+    },
+    {
+      "id": "layout-layout-and-viewport-callbacks",
+      "group": "Layout",
+      "name": "Layout and viewport callbacks",
+      "cases": [
+        "layout-lifecycle-callbacks"
+      ]
+    },
+    {
+      "id": "layout-accessibility-metadata",
+      "group": "Layout",
+      "name": "Accessibility metadata",
+      "cases": [
+        "layout-accessibility-metadata"
+      ]
+    },
+    {
+      "id": "layout-scroll-anchor-position",
+      "group": "Layout",
+      "name": "Scroll anchor position",
+      "cases": [
+        "layout-scroll-anchor-bottom"
+      ]
+    },
+    {
+      "id": "layout-color-palette-subtree-override",
+      "group": "Layout",
+      "name": "Color palette subtree override",
+      "cases": [
+        "layout-color-palette-subtree-override"
+      ]
+    },
+    {
+      "id": "view-background-color",
+      "group": "View",
+      "name": "Background color",
+      "cases": [
+        "view-background-color"
+      ]
+    },
+    {
+      "id": "view-background-gradients-and-stops",
+      "group": "View",
+      "name": "Background gradients and stops",
+      "cases": [
+        "view-background-gradient",
+        "view-background-solid-and-gradient-stops"
+      ]
+    },
+    {
+      "id": "view-borders-and-border-radius",
+      "group": "View",
+      "name": "Borders and border radius",
+      "cases": [
+        "view-border-styles",
+        "view-border-radius-edge-cases"
+      ]
+    },
+    {
+      "id": "view-opacity",
+      "group": "View",
+      "name": "Opacity",
+      "cases": [
+        "view-opacity"
+      ]
+    },
+    {
+      "id": "view-shadows-radius-and-clipping",
+      "group": "View",
+      "name": "Shadows, radius and clipping",
+      "cases": [
+        "view-shadow-radius-clipping",
+        "view-complex-shadow"
+      ]
+    },
+    {
+      "id": "view-scale-rotation-translation",
+      "group": "View",
+      "name": "Scale, rotation, translation",
+      "cases": [
+        "view-transform-scale",
+        "view-transform-rotation",
+        "view-transform-translation"
+      ]
+    },
+    {
+      "id": "view-transform-strings-origin-and-precedence",
+      "group": "View",
+      "name": "Transform strings, origin and precedence",
+      "cases": [
+        "view-transform-string-origin",
+        "view-transform-precedence-origin"
+      ]
+    },
+    {
+      "id": "view-mask-path-and-opacity",
+      "group": "View",
+      "name": "Mask path and opacity",
+      "cases": [
+        "view-mask-path-opacity",
+        "view-mask-opacity-extremes"
+      ]
+    },
+    {
+      "id": "view-touch-hit-testing-touch-area-extension-touchenabled-tap-predicates",
+      "group": "View",
+      "name": "Touch hit testing, touch area extension, touchEnabled, tap predicates",
+      "cases": [
+        "view-touch-hit-testing",
+        "view-touch-disabled-predicate-rejection"
+      ]
+    },
+    {
+      "id": "view-scroll-intercept-flags",
+      "group": "View",
+      "name": "Scroll intercept flags",
+      "cases": [
+        "view-scroll-intercept-flags"
+      ]
+    },
+    {
+      "id": "view-gestures-tap-double-tap-long-press-drag",
+      "group": "View",
+      "name": "Gestures: tap, double tap, long press, drag",
+      "cases": [
+        "view-gesture-tap",
+        "view-gesture-double-tap",
+        "view-gesture-long-press",
+        "view-gesture-drag"
+      ]
+    },
+    {
+      "id": "view-gestures-pinch-and-rotate",
+      "group": "View",
+      "name": "Gestures: pinch and rotate",
+      "cases": [
+        "view-gesture-pinch-rotate-wiring"
+      ]
+    },
+    {
+      "id": "view-view-lifecycle-and-reuse",
+      "group": "View",
+      "name": "View lifecycle and reuse",
+      "cases": [
+        "view-lifecycle-reuse",
+        "view-lifecycle-destroy-recreate"
+      ]
+    },
+    {
+      "id": "view-style-objects-and-overrides",
+      "group": "View",
+      "name": "Style objects and overrides",
+      "cases": [
+        "style-application-overrides"
+      ]
+    },
+    {
+      "id": "view-cursor",
+      "group": "View",
+      "name": "Cursor",
+      "cases": [
+        "view-cursor-web-smoke"
+      ],
+      "note": "Native: Web-only",
+      "platforms": {
+        "ios": {
+          "status": "not-applicable",
+          "evidence": "native binder and runtime source review",
+          "as_of": "2026-10-20"
+        },
+        "android": {
+          "status": "not-applicable",
+          "evidence": "native binder and runtime source review",
+          "as_of": "2026-10-20"
+        }
+      }
+    },
+    {
+      "id": "label-color-font-variants-letter-spacing",
+      "group": "Label",
+      "name": "Color, font variants, letter spacing",
+      "cases": [
+        "label-uniform-color",
+        "label-font-spacing-variants",
+        "label-letter-spacing"
+      ]
+    },
+    {
+      "id": "label-alignment-and-flex-shrink-defaults",
+      "group": "Label",
+      "name": "Alignment and flex-shrink defaults",
+      "cases": [
+        "label-single-line-alignments",
+        "label-flex-shrink-defaults"
+      ]
+    },
+    {
+      "id": "label-multiline-and-line-height",
+      "group": "Label",
+      "name": "Multiline and line height",
+      "cases": [
+        "label-multiline-lineheight",
+        "label-lineheight-multiple",
+        "label-multiline-justify-lineheight-precedence"
+      ]
+    },
+    {
+      "id": "label-truncation-ellipsis-clip-multiline-overflow",
+      "group": "Label",
+      "name": "Truncation: ellipsis, clip, multiline overflow",
+      "cases": [
+        "label-overflow-ellipsis",
+        "label-overflow-clip",
+        "label-overflow-multiline"
+      ]
+    },
+    {
+      "id": "label-autoshrink",
+      "group": "Label",
+      "name": "Autoshrink",
+      "cases": [
+        "label-autoshrink"
+      ]
+    },
+    {
+      "id": "label-text-gradient",
+      "group": "Label",
+      "name": "Text gradient",
+      "cases": [
+        "label-text-gradient"
+      ]
+    },
+    {
+      "id": "label-text-shadow",
+      "group": "Label",
+      "name": "Text shadow",
+      "cases": [
+        "label-text-shadow"
+      ]
+    },
+    {
+      "id": "label-decoration-styles",
+      "group": "Label",
+      "name": "Decoration styles",
+      "cases": [
+        "label-decoration-styles"
+      ]
+    },
+    {
+      "id": "label-attributed-text-font-color-decoration-tap",
+      "group": "Label",
+      "name": "Attributed text: font, color, decoration, tap",
+      "cases": [
+        "label-attributed-font-color",
+        "label-attributed-tap-callback"
+      ]
+    },
+    {
+      "id": "label-attributed-text-outline",
+      "group": "Label",
+      "name": "Attributed text: outline",
+      "cases": [
+        "label-attributed-outline-layout"
+      ]
+    },
+    {
+      "id": "label-attributed-text-background-color-padding-radius",
+      "group": "Label",
+      "name": "Attributed text: background color, padding, radius",
+      "cases": [
+        "label-attributed-background-decoration"
+      ]
+    },
+    {
+      "id": "label-attributed-text-inline-images",
+      "group": "Label",
+      "name": "Attributed text: inline images",
+      "cases": [
+        "label-attributed-inline-image"
+      ]
+    },
+    {
+      "id": "label-attributed-text-multiline-truncation",
+      "group": "Label",
+      "name": "Attributed text: multiline truncation",
+      "cases": [
+        "label-attributed-multiline-truncation"
+      ]
+    },
+    {
+      "id": "label-inline-views-in-text-alignment-rtl-stateful-resize-pills",
+      "group": "Label",
+      "name": "Inline views in text: alignment, RTL, stateful resize, pills",
+      "cases": [
+        "label-inline-view-alignments",
+        "label-inline-view-ltr-rtl",
+        "label-inline-view-stateful-resize",
+        "label-inline-citation-pill-metrics"
+      ]
+    },
+    {
+      "id": "label-text-selection-menu",
+      "group": "Label",
+      "name": "Text selection menu",
+      "cases": [
+        "label-selection-menu-smoke"
+      ],
+      "note": "Native: Android has no `onTextSelectionMenu` binding; Web: Needs host support",
+      "platforms": {
+        "android": {
+          "status": "unsupported",
+          "evidence": "native binder and runtime source review",
+          "as_of": "2026-10-20"
+        }
+      }
+    },
+    {
+      "id": "text-field-placeholder-value-enabled-state",
+      "group": "Text field",
+      "name": "Placeholder, value, enabled state",
+      "cases": [
+        "textfield-placeholder-empty-states",
+        "textfield-value-disabled-state"
+      ]
+    },
+    {
+      "id": "text-field-secure-entry-content-types-return-keys",
+      "group": "Text field",
+      "name": "Secure entry, content types, return keys",
+      "cases": [
+        "textfield-secure-content-types",
+        "textfield-content-type-return-matrix",
+        "textfield-keyboard-appearance-return"
+      ]
+    },
+    {
+      "id": "text-field-autocapitalization-autocorrection-inline-predictions",
+      "group": "Text field",
+      "name": "Autocapitalization, autocorrection, inline predictions",
+      "cases": [
+        "textfield-autocapitalization-correction",
+        "textfield-inline-predictions"
+      ]
+    },
+    {
+      "id": "text-field-selection-and-character-limit",
+      "group": "Text field",
+      "name": "Selection and character limit",
+      "cases": [
+        "textfield-selection-character-limit"
+      ]
+    },
+    {
+      "id": "text-field-programmatic-focus",
+      "group": "Text field",
+      "name": "Programmatic focus",
+      "cases": [
+        "textfield-focused-programmatic"
+      ]
+    },
+    {
+      "id": "text-field-willchange-and-willdelete-callbacks",
+      "group": "Text field",
+      "name": "willChange and willDelete callbacks",
+      "cases": [
+        "textfield-willchange-delete"
+      ]
+    },
+    {
+      "id": "text-field-selectable-while-disabled",
+      "group": "Text field",
+      "name": "Selectable while disabled",
+      "cases": [
+        "textfield-selectable-disabled-focus"
+      ]
+    },
+    {
+      "id": "text-view-multiline-and-text-gravity",
+      "group": "Text view",
+      "name": "Multiline and text gravity",
+      "cases": [
+        "textview-multiline-gravity"
+      ]
+    },
+    {
+      "id": "text-view-background-effect",
+      "group": "Text view",
+      "name": "Background effect",
+      "cases": [
+        "textview-background-effect"
+      ]
+    },
+    {
+      "id": "text-view-decoration-and-selectable",
+      "group": "Text view",
+      "name": "Decoration and selectable",
+      "cases": [
+        "textview-decoration-selectable"
+      ]
+    },
+    {
+      "id": "text-view-attributed-outline-and-background",
+      "group": "Text view",
+      "name": "Attributed outline and background",
+      "cases": [
+        "textview-attributed-outline-background"
+      ]
+    },
+    {
+      "id": "text-view-attributed-decoration-animation",
+      "group": "Text view",
+      "name": "Attributed decoration animation",
+      "cases": [
+        "textview-attributed-decoration-animation"
+      ]
+    },
+    {
+      "id": "text-view-edit-callbacks-and-return-types",
+      "group": "Text view",
+      "name": "Edit callbacks and return types",
+      "cases": [
+        "textview-edit-callbacks-return",
+        "textview-return-type-matrix"
+      ]
+    },
+    {
+      "id": "text-view-keyboard-configuration",
+      "group": "Text view",
+      "name": "Keyboard configuration",
+      "cases": [
+        "textview-keyboard-configuration"
+      ]
+    },
+    {
+      "id": "text-view-programmatic-focus",
+      "group": "Text view",
+      "name": "Programmatic focus",
+      "cases": [
+        "textview-focused-programmatic"
+      ]
+    },
+    {
+      "id": "text-view-inline-views",
+      "group": "Text view",
+      "name": "Inline views",
+      "cases": [
+        "textview-inline-view-alignments",
+        "textview-inline-view-ltr-rtl",
+        "textview-inline-view-stateful-resize"
+      ]
+    },
+    {
+      "id": "text-view-text-selection-menu-and-actions",
+      "group": "Text view",
+      "name": "Text selection menu and actions",
+      "cases": [
+        "textview-selection-menu",
+        "textview-selection-action-smoke"
+      ],
+      "note": "Native: Android has no `onTextSelectionMenu` binding; Web: Needs host support",
+      "platforms": {
+        "android": {
+          "status": "unsupported",
+          "evidence": "native binder and runtime source review",
+          "as_of": "2026-10-20"
+        }
+      }
+    },
+    {
+      "id": "image-object-fit",
+      "group": "Image",
+      "name": "Object fit",
+      "cases": [
+        "image-object-fit-fill-contain",
+        "image-object-fit-cover-none"
+      ]
+    },
+    {
+      "id": "image-tint",
+      "group": "Image",
+      "name": "Tint",
+      "cases": [
+        "image-tint"
+      ]
+    },
+    {
+      "id": "image-filters-and-composition",
+      "group": "Image",
+      "name": "Filters and composition",
+      "cases": [
+        "image-filter-variants",
+        "image-filter-composition"
+      ]
+    },
+    {
+      "id": "image-content-transform",
+      "group": "Image",
+      "name": "Content transform",
+      "cases": [
+        "image-content-transform"
+      ]
+    },
+    {
+      "id": "image-rtl-flip",
+      "group": "Image",
+      "name": "RTL flip",
+      "cases": [
+        "image-rtl-flip"
+      ]
+    },
+    {
+      "id": "image-sources-and-load-callbacks-missing-source-data-url",
+      "group": "Image",
+      "name": "Sources and load callbacks (missing source, data URL)",
+      "cases": [
+        "image-missing-source-callbacks",
+        "image-data-url-source"
+      ]
+    },
+    {
+      "id": "scroll-content-offset-static-content-size",
+      "group": "Scroll",
+      "name": "Content offset, static content size",
+      "cases": [
+        "scroll-vertical-offset",
+        "scroll-offset-static-size-matrix"
+      ]
+    },
+    {
+      "id": "scroll-horizontal-paging",
+      "group": "Scroll",
+      "name": "Horizontal paging",
+      "cases": [
+        "scroll-horizontal-paging"
+      ]
+    },
+    {
+      "id": "scroll-scroll-indicators",
+      "group": "Scroll",
+      "name": "Scroll indicators",
+      "cases": [
+        "scroll-indicator-visibility"
+      ]
+    },
+    {
+      "id": "scroll-fading-edges",
+      "group": "Scroll",
+      "name": "Fading edges",
+      "cases": [
+        "scroll-fading-edges"
+      ]
+    },
+    {
+      "id": "scroll-bounce-and-deceleration",
+      "group": "Scroll",
+      "name": "Bounce and deceleration",
+      "cases": [
+        "scroll-bounce-deceleration"
+      ]
+    },
+    {
+      "id": "scroll-keyboard-dismissal-and-touch-cancel",
+      "group": "Scroll",
+      "name": "Keyboard dismissal and touch cancel",
+      "cases": [
+        "scroll-keyboard-touch-cancel"
+      ]
+    },
+    {
+      "id": "scroll-viewport-extension",
+      "group": "Scroll",
+      "name": "Viewport extension",
+      "cases": [
+        "scroll-viewport-extension"
+      ]
+    },
+    {
+      "id": "scroll-drag-callbacks",
+      "group": "Scroll",
+      "name": "Drag callbacks",
+      "cases": [
+        "scroll-drag-callbacks-anchor"
+      ]
+    },
+    {
+      "id": "scroll-nested-scroll-views",
+      "group": "Scroll",
+      "name": "Nested scroll views",
+      "cases": [
+        "scroll-nested"
+      ]
+    },
+    {
+      "id": "shape-fill-and-stroke",
+      "group": "Shape",
+      "name": "Fill and stroke",
+      "cases": [
+        "shape-fill-and-stroke"
+      ]
+    },
+    {
+      "id": "shape-stroke-caps-joins-and-range",
+      "group": "Shape",
+      "name": "Stroke caps, joins and range",
+      "cases": [
+        "shape-stroke-caps",
+        "shape-stroke-joins",
+        "shape-stroke-range"
+      ]
+    },
+    {
+      "id": "shape-fill-gradient",
+      "group": "Shape",
+      "name": "Fill gradient",
+      "cases": [
+        "shape-fill-gradient"
+      ]
+    },
+    {
+      "id": "shape-empty-paths-and-attribute-precedence",
+      "group": "Shape",
+      "name": "Empty paths and attribute precedence",
+      "cases": [
+        "shape-empty-and-precedence"
+      ]
+    },
+    {
+      "id": "other-elements-video-playback-state-and-errors",
+      "group": "Other elements",
+      "name": "Video playback, state and errors",
+      "cases": [
+        "video-missing-source-error",
+        "video-playback-state",
+        "video-playback-callbacks"
+      ]
+    },
+    {
+      "id": "other-elements-spinner-color",
+      "group": "Other elements",
+      "name": "Spinner color",
+      "cases": [
+        "spinner-color"
+      ],
+      "note": "Native: Android renders it, but the suite records a blank snapshot",
+      "platforms": {
+        "android": {
+          "status": "partial",
+          "evidence": "native binder and runtime source review",
+          "as_of": "2026-10-20"
+        }
+      }
+    },
+    {
+      "id": "other-elements-spinner-style-and-layout",
+      "group": "Other elements",
+      "name": "Spinner style and layout",
+      "cases": [
+        "spinner-style-layout"
+      ],
+      "note": "Native: Android renders it, but the suite records a blank snapshot",
+      "platforms": {
+        "android": {
+          "status": "partial",
+          "evidence": "native binder and runtime source review",
+          "as_of": "2026-10-20"
+        }
+      }
+    },
+    {
+      "id": "other-elements-blur-materials-and-light-dark-styles",
+      "group": "Other elements",
+      "name": "Blur materials and light/dark styles",
+      "cases": [
+        "blur-light-and-dark",
+        "blur-material-variants",
+        "blur-remaining-materials"
+      ],
+      "note": "Native: Android `blurStyle` is a no-op; renders a plain view",
+      "platforms": {
+        "android": {
+          "status": "unsupported",
+          "evidence": "native binder and runtime source review",
+          "as_of": "2026-10-20"
+        }
+      }
+    },
+    {
+      "id": "other-elements-animated-images-and-lottie",
+      "group": "Other elements",
+      "name": "Animated images and Lottie",
+      "cases": [
+        "animatedimage-object-fit",
+        "animatedimage-current-time-window",
+        "animatedimage-callbacks",
+        "animatedimage-lottie-resource",
+        "animatedimage-lottie-font-provider-smoke"
+      ],
+      "note": "Native: Android decodes it, but its content is missing from snapshots",
+      "platforms": {
+        "android": {
+          "status": "partial",
+          "evidence": "native binder and runtime source review",
+          "as_of": "2026-10-20"
+        }
+      }
+    },
+    {
+      "id": "other-elements-web-view",
+      "group": "Other elements",
+      "name": "Web view",
+      "cases": [
+        "webview-empty-controller",
+        "webview-controller-smoke"
+      ]
+    },
+    {
+      "id": "other-elements-custom-view-through-a-view-factory",
+      "group": "Other elements",
+      "name": "Custom view through a view factory",
+      "cases": [
+        "custom-view-host-view-factory"
+      ]
+    },
+    {
+      "id": "other-elements-worker-message-round-trip",
+      "group": "Other elements",
+      "name": "Worker message round trip",
+      "cases": [
+        "worker-message-round-trip"
+      ]
+    },
+    {
+      "id": "platform-shared-business-logic",
+      "group": "Platform features",
+      "name": "Shared business logic",
+      "tier": "B",
+      "cases": [],
+      "validation": "Run the module's jest/TS specs; import the same module in a web suite case and compare output with native",
+      "note": "Pure TypeScript"
+    },
+    {
+      "id": "platform-components-stateless-and-stateful",
+      "group": "Platform features",
+      "name": "Components: stateless and stateful",
+      "tier": "A",
+      "cases": [
+        "platform-components-stateless-stateful"
+      ],
+      "note": "Exercised implicitly by every suite case"
+    },
+    {
+      "id": "platform-imperative-animations",
+      "group": "Platform features",
+      "name": "Imperative animations",
+      "tier": "A",
+      "cases": [
+        "platform-animations-curve-and-spring"
+      ],
+      "note": "`animate` / spring physics; the suite covers animated images only. Curve and spring complete and the lowest rendered opacity matches; intermediate frames not sampled"
+    },
+    {
+      "id": "platform-native-modules",
+      "group": "Platform features",
+      "name": "Native modules",
+      "tier": "B",
+      "cases": [],
+      "validation": "Test module through the native-module shim override; sync, async and error paths",
+      "note": "Code that was previously implemented in iOS/Android native"
+    },
+    {
+      "id": "platform-protos",
+      "group": "Platform features",
+      "name": "Protos",
+      "tier": "B",
+      "cases": [],
+      "validation": "Encode and decode a `.protodecl` message; compare bytes with native",
+      "note": "Data storage and transmission format"
+    },
+    {
+      "id": "platform-slots",
+      "group": "Platform features",
+      "name": "Slots",
+      "tier": "A",
+      "cases": [
+        "platform-slots-default-named-swap"
+      ],
+      "note": "Embedding arbitrary components in other components"
+    },
+    {
+      "id": "platform-images-by-url",
+      "group": "Platform features",
+      "name": "Images by URL",
+      "tier": "A",
+      "cases": [
+        "platform-images-url-error"
+      ],
+      "platforms": {
+        "web": {
+          "status": "partial",
+          "evidence": "integration suite run on web",
+          "as_of": "2026-11-13"
+        }
+      },
+      "note": "Loaded from the network; the suite covers missing-source and data-URL sources only. Failure callback verified; the success path needs a fixture server, not built"
+    },
+    {
+      "id": "platform-images-from-res",
+      "group": "Platform features",
+      "name": "Images from `res/`",
+      "tier": "A",
+      "cases": [
+        "platform-images-res-asset"
+      ],
+      "note": "Loaded from the component's `res` folder; web lookup depends on the `<MOD>/res` catalog key. Existing image cases also load `res.image`, so this was partly covered already"
+    },
+    {
+      "id": "platform-strings",
+      "group": "Platform features",
+      "name": "Strings",
+      "tier": "A",
+      "cases": [
+        "platform-strings-localization"
+      ],
+      "note": "Strings stored in the module"
+    },
+    {
+      "id": "platform-localization",
+      "group": "Platform features",
+      "name": "Localization",
+      "tier": "A",
+      "cases": [
+        "platform-strings-localization"
+      ],
+      "platforms": {
+        "web": {
+          "status": "partial",
+          "evidence": "integration suite run on web",
+          "as_of": "2026-11-13"
+        }
+      },
+      "note": "Translations stored in the module, and selecting the right one. Device locale only; the locale cannot be switched at runtime in the suite"
+    },
+    {
+      "id": "platform-device-and-application-modules",
+      "group": "Platform features",
+      "name": "Device and Application modules",
+      "tier": "B",
+      "cases": [],
+      "validation": "Call every method on web; list stubs and unimplemented methods",
+      "note": "Native modules exposing device and app info"
+    },
+    {
+      "id": "platform-renderer-hooks",
+      "group": "Platform features",
+      "name": "Renderer hooks",
+      "tier": "A",
+      "cases": [
+        "platform-renderer-hooks",
+        "platform-renderer-hooks-next-render-state"
+      ],
+      "note": "`renderer.on*` callbacks. On web `onNextRenderComplete` fires before the state update that triggered it renders; `onNextDraw` is not covered"
+    },
+    {
+      "id": "platform-logging",
+      "group": "Platform features",
+      "name": "Logging",
+      "tier": "A",
+      "cases": [
+        "platform-logging-console"
+      ],
+      "platforms": {
+        "web": {
+          "status": "partial",
+          "evidence": "integration suite run on web",
+          "as_of": "2026-11-13"
+        }
+      },
+      "note": "`console.log`. Calls do not throw; output reaching the page console is not asserted"
+    },
+    {
+      "id": "platform-snapdrawing",
+      "group": "Platform features",
+      "name": "SnapDrawing",
+      "tier": "B",
+      "cases": [],
+      "validation": "Render a drawing view; identify the web backend (Skia or canvas) or record ❌",
+      "note": "Content rendered with Skia"
+    },
+    {
+      "id": "platform-font-and-text-measurement-drawing",
+      "group": "Platform features",
+      "name": "Font and text measurement (drawing)",
+      "tier": "B",
+      "cases": [],
+      "validation": "Call `font.measureAttributedText` from a web case; confirm `drawing/src/AttributedTextNative` resolves and the size is non-zero; decide whether palette-resolved attributes are needed",
+      "platforms": {
+        "web": {
+          "status": "unsupported",
+          "evidence": "source review; not measured by a suite run",
+          "as_of": "2026-11-13"
+        }
+      },
+      "note": "`drawing` has no web `AttributedTextNative`, so `measureAttributedText` fails on web"
+    },
+    {
+      "id": "platform-fonts",
+      "group": "Platform features",
+      "name": "Fonts",
+      "tier": "A",
+      "cases": [],
+      "validation": "Suite case: label with a bundled font; glyph metrics differ from the default",
+      "note": "Font blobs stored in the module"
+    },
+    {
+      "id": "platform-hot-reloading",
+      "group": "Platform features",
+      "name": "Hot reloading",
+      "tier": "C",
+      "cases": [],
+      "validation": "`valdi install web` plus `valdi hotreload`; edit a component, check reload and state",
+      "note": "Live reload today, not HMR"
+    },
+    {
+      "id": "platform-breakpoints",
+      "group": "Platform features",
+      "name": "Breakpoints",
+      "tier": "C",
+      "cases": [],
+      "validation": "Set a breakpoint in module `.ts` in browser devtools; check source maps and pause",
+      "note": "Debugging"
+    },
+    {
+      "id": "platform-providers",
+      "group": "Platform features",
+      "name": "Providers",
+      "tier": "A",
+      "cases": [
+        "platform-providers-value-change"
+      ],
+      "note": "Supplying objects to multiple components"
+    },
+    {
+      "id": "platform-sql-clientsql",
+      "group": "Platform features",
+      "name": "SQL (ClientSQL)",
+      "tier": "B",
+      "cases": [],
+      "validation": "Write a `ClientSQLNative` web shim on `@sqlite.org/sqlite-wasm`, then run the ledger demo seed and transfer on web",
+      "platforms": {
+        "web": {
+          "status": "unsupported",
+          "evidence": "source review; not measured by a suite run",
+          "as_of": "2026-11-13",
+          "note": "the web ClientSQLNative module returns \"not implemented\""
+        }
+      },
+      "note": "Structured data through ClientSQL"
+    },
+    {
+      "id": "platform-scrolling-list-optimizations",
+      "group": "Platform features",
+      "name": "Scrolling list optimizations",
+      "tier": "A",
+      "cases": [
+        "platform-list-limit-to-viewport"
+      ],
+      "platforms": {
+        "web": {
+          "status": "unsupported",
+          "evidence": "integration suite run on web",
+          "as_of": "2026-11-13"
+        }
+      },
+      "note": "Mobile-specific list recycling and inflation work; may just work on web. Web creates a view for all 2000 rows; `limitToViewport` is not honored. Recorded as an expected web failure"
+    },
+    {
+      "id": "platform-lazy-components",
+      "group": "Platform features",
+      "name": "Lazy components",
+      "tier": "A",
+      "cases": [
+        "platform-lazy-component",
+        "platform-lazy-import"
+      ],
+      "note": "May come for free on web"
+    }
+  ]
+}
