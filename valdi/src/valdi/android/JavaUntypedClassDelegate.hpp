@@ -18,8 +18,11 @@ class IndirectJavaGlobalRef;
  */
 class JavaUntypedClassDelegate : public Valdi::SimpleRefCountable, public JavaClassDelegate {
 public:
-    JavaUntypedClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier, jclass cls);
+    JavaUntypedClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier, const Valdi::StringBox& className);
     ~JavaUntypedClassDelegate() override;
+
+    // Untyped values are marshalled generically, so there is no JVM member to bind.
+    void ensureBound() final;
 };
 
 } // namespace ValdiAndroid

@@ -431,20 +431,35 @@ cc_library(
     ],
 )
 
+# Platform-independent so it can be unit tested on the host.
+cc_library(
+    name = "valdi_android_lazy_binding",
+    hdrs = ["src/valdi/android/LazyJavaBinding.hpp"],
+    copts = CC_COMPILER_FLAGS,
+    strip_include_prefix = "src",
+    visibility = ["//visibility:public"],
+)
+
 # Exposes the full Android integration of the runtime,
 # backed by the JavaScriptCore or QuickJS JS engine.
 cc_library(
     name = "valdi_android",
-    srcs = glob([
-        "src/valdi/android/**/*.c",
-        "src/valdi/android/**/*.cpp",
-        "src/valdi/android/**/*.h",
-        "src/valdi/android/**/*.hpp",
-    ]),
-    hdrs = glob([
-        "src/valdi/android/**/*.h",
-        "src/valdi/android/**/*.hpp",
-    ]),
+    srcs = glob(
+        [
+            "src/valdi/android/**/*.c",
+            "src/valdi/android/**/*.cpp",
+            "src/valdi/android/**/*.h",
+            "src/valdi/android/**/*.hpp",
+        ],
+        exclude = ["src/valdi/android/LazyJavaBinding.hpp"],
+    ),
+    hdrs = glob(
+        [
+            "src/valdi/android/**/*.h",
+            "src/valdi/android/**/*.hpp",
+        ],
+        exclude = ["src/valdi/android/LazyJavaBinding.hpp"],
+    ),
     copts = CC_COMPILER_FLAGS + ["-DANDROID"],
     defines = SNAP_DRAWING_ENABLED_DEFINES,
     linkopts = [
@@ -457,6 +472,7 @@ cc_library(
     strip_include_prefix = "src",
     visibility = ["//visibility:public"],
     deps = [
+        ":valdi_android_lazy_binding",
         ":valdi_jni",
         ":valdi_runtime_with_vm",
         ":valdi_snap_drawing",
@@ -1150,6 +1166,7 @@ valdi_test(
     srcs = glob(["test/runtime/**/*.cpp"]),
     deps = [
         ":test_utils",
+        ":valdi_android_lazy_binding",
         ":valdi_runtime",
         "//valdi/testdata/resources/modules/test:test_cpp",
     ],

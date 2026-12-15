@@ -7,9 +7,19 @@
 
 #pragma once
 
+#include "valdi/android/AndroidValueMarshallerRegistry.hpp"
 #include "valdi/android/JavaClassDelegate.hpp"
+#include "valdi/android/LazyJavaBinding.hpp"
+#include <memory>
+#include <vector>
 
 namespace ValdiAndroid {
+
+struct JavaObjectClassBinding {
+    JavaClass cls;
+    JavaMethodBase constructor;
+    std::vector<AnyJavaField> fields;
+};
 
 /**
  Concrete implementation of JavaClassDelegate which integrates the PlatformObjectClassDelegate API.
@@ -17,6 +27,14 @@ namespace ValdiAndroid {
  */
 class JavaObjectClassDelegate : public Valdi::PlatformObjectClassDelegate<JavaValue>, public JavaClassDelegate {
 public:
+    /**
+     Creates a delegate whose JVM class is bound on first use. Pass [binding] to create it bound.
+     */
+    JavaObjectClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier,
+                            const Valdi::StringBox& className,
+                            const Valdi::Ref<Valdi::ClassSchema>& schema,
+                            FieldNameMap fieldMap,
+                            std::unique_ptr<JavaObjectClassBinding> binding);
     ~JavaObjectClassDelegate() override;
 
     JavaValue newObject(const JavaValue* propertyValues, Valdi::ExceptionTracker& exceptionTracker) final;
@@ -29,23 +47,18 @@ public:
                                                       const Valdi::Ref<Valdi::ValueTypedObject>& typedObject,
                                                       Valdi::ExceptionTracker& exceptionTracker) final;
 
-    void setField(size_t index, const AnyJavaField& field);
-    const AnyJavaField& getField(size_t index) const;
+    void ensureBound() final;
 
-    static Valdi::Ref<JavaObjectClassDelegate> make(Valdi::ValueSchemaRegistrySchemaIdentifier identifier,
-                                                    jclass cls,
-                                                    const JavaMethodBase& constructor,
-                                                    size_t fieldsCount);
+    static std::unique_ptr<JavaObjectClassBinding> bind(JavaClass cls,
+                                                        const Valdi::ClassSchema& schema,
+                                                        const FieldNameMap& fieldMap);
 
 private:
-    friend Valdi::InlineContainerAllocator<JavaObjectClassDelegate, AnyJavaField>;
-    JavaMethodBase _constructor;
-    size_t _fieldsCount;
+    Valdi::Ref<Valdi::ClassSchema> _classSchema;
+    FieldNameMap _fieldMap;
+    LazyJavaBinding<JavaObjectClassBinding> _binding;
 
-    JavaObjectClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier,
-                            jclass cls,
-                            const JavaMethodBase& constructor,
-                            size_t fieldsCount);
+    const JavaObjectClassBinding& getBinding();
 };
 
 } // namespace ValdiAndroid

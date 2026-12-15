@@ -16,6 +16,7 @@ final class KotlinEnumGenerator {
     private let writer: KotlinCodeGenerator
     private let jvmClass: JVMClass
     private let sourceFileName: GeneratedSourceFilename
+    private var descriptorTableEntry: KotlinDescriptorTableEntry?
 
     init(bundleInfo: CompilationItem.BundleInfo,
          fullTypeName: String,
@@ -36,7 +37,9 @@ final class KotlinEnumGenerator {
 
         let data = try writer.content.indented(indentPattern: "    ").utf8Data()
 
-        return [KotlinCodeGenerator.makeNativeSource(bundleInfo: bundleInfo, jvmClass: jvmClass, file: .data(data))]
+        var nativeSource = KotlinCodeGenerator.makeNativeSource(bundleInfo: bundleInfo, jvmClass: jvmClass, file: .data(data))
+        nativeSource.kotlinDescriptorEntry = KotlinDescriptorEntry(package: jvmClass.package, descriptor: descriptorTableEntry)
+        return [nativeSource]
     }
 
     private func write<T>(className: String,
@@ -55,6 +58,7 @@ final class KotlinEnumGenerator {
             ("type", "\(importedEnumType.name).\(enumType.uppercased())")
         ])
 
+        writer.appendBody(KotlinDescriptorHolderGenerator.holderAnnotation(bundleInfo: bundleInfo))
         writer.appendBody(descriptorAnnotation)
         writer.appendBody("enum class \(className) {\n")
         for (idx, c) in cases.enumerated() {
@@ -77,6 +81,8 @@ final class KotlinEnumGenerator {
         writer.appendBody("get() = \(valdiEnumUtils.name).getEnum\(enumType)Value(this)\n\n")
 
         writer.appendBody("}\n")
+
+        descriptorTableEntry = descriptorAnnotation.descriptorTableEntry(classNameFull: jvmClass.fullClassName, proxyClassNameFull: nil)
     }
 
     private func write(className: String, writer: KotlinCodeGenerator) throws {

@@ -57,6 +57,7 @@ final class KotlinFunctionGenerator {
         let invokeParameters = functionTypeParser.parameterNames.map { $0.name }.joined(separator: ", ")
 
         generator.appendBody("\n")
+        generator.appendBody(KotlinDescriptorHolderGenerator.holderAnnotation(bundleInfo: bundleInfo))
         generator.appendBody(descriptorAnnotation)
         generator.appendBody("class \(containingTypeName): \(bridgeFunctionClass.name) {\n\n")
 
@@ -101,7 +102,11 @@ final class KotlinFunctionGenerator {
         """)
 
         let data = try generator.content.indented(indentPattern: "    ").utf8Data()
-        return [KotlinCodeGenerator.makeNativeSource(bundleInfo: bundleInfo, jvmClass: jvmClass, file: .data(data))]
+        var nativeSource = KotlinCodeGenerator.makeNativeSource(bundleInfo: bundleInfo, jvmClass: jvmClass, file: .data(data))
+        nativeSource.kotlinDescriptorEntry = KotlinDescriptorEntry(
+            package: jvmClass.package,
+            descriptor: descriptorAnnotation.descriptorTableEntry(classNameFull: jvmClass.fullClassName, proxyClassNameFull: nil))
+        return [nativeSource]
     }
 
 }

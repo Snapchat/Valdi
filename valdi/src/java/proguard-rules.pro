@@ -29,6 +29,14 @@
 -keep,allowobfuscation @interface com.snap.valdi.schema.ValdiEnum { *; }
 -keep,allowobfuscation @interface com.snap.valdi.schema.ValdiFunctionClass { *; }
 -keep,allowobfuscation @interface com.snap.valdi.schema.ValdiOptionalMethod { *; }
+-keep,allowobfuscation @interface com.snap.valdi.schema.ValdiDescriptorHolder { *; }
+
+# Compiler-emitted per-bundle descriptor holders are instantiated reflectively. The class names they
+# list are plain string literals (a class literal would load the class), so apps that obfuscate must
+# also apply `-adaptclassstrings **.ValdiDescriptors_*` in their binary config; library configs can't.
+-keep,allowobfuscation class * implements com.snap.valdi.schema.ValdiDescriptorProvider {
+    public <init>();
+}
 
 # Keep any method and field declared with a Valdi annotation
 -keepclassmembers,includedescriptorclasses class * {

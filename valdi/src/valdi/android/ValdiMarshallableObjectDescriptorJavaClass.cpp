@@ -36,6 +36,10 @@ ValdiMarshallableObjectDescriptorJavaClass ValdiMarshallableObjectDescriptorJava
                                                              getDescriptorClosureParams.size(),
                                                              false);
 
+    auto stringType = Valdi::ValueSchema::string();
+    out.getBundleDescriptorsForClassNameMethod =
+        out.cls.getStaticMethod("getBundleDescriptorsForClassName", byteBufferType, &stringType, 1, false);
+
     std::initializer_list<Valdi::ValueSchema> objectImplementsMethodParameters = {
         Valdi::ValueSchema::typeReference(Valdi::ValueSchemaTypeReference::named(STRING_LITERAL("java/lang/Object"))),
         Valdi::ValueSchema::typeReference(

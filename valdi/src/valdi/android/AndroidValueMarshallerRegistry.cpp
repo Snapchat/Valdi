@@ -7,6 +7,7 @@
 
 #include "valdi/android/AndroidValueMarshallerRegistry.hpp"
 #include "valdi/android/JavaClassDelegate.hpp"
+#include "valdi/android/JavaClassResolver.hpp"
 #include "valdi/android/JavaEnumClassDelegate.hpp"
 #include "valdi/android/JavaInterfaceClassDelegate.hpp"
 #include "valdi/android/JavaObjectClassDelegate.hpp"
@@ -19,6 +20,8 @@
 #include "valdi_core/cpp/Utils/TextParser.hpp"
 #include "valdi_core/cpp/Utils/Trace.hpp"
 #include "valdi_core/jni/JavaClass.hpp"
+#include "valdi_core/jni/JavaUtils.hpp"
+#include <optional>
 
 namespace ValdiAndroid {
 
@@ -222,6 +225,73 @@ void AndroidValueMarshallerRegistry::setLazyFunctionReturnMarshallerEnabled(bool
     _valueMarshallerRegistry.setLazyFunctionReturnMarshallerEnabled(enabled);
 }
 
+void AndroidValueMarshallerRegistry::registerDescriptorBlob(const JavaValue& blob) {
+    auto lock = _schemaRegistry->lock();
+    // Only lazy class binding reads blob descriptors, so caching them otherwise would be wasted work.
+    if (!_lazyClassBindingEnabled) {
+        return;
+    }
+    parseDescriptorClosureBuffer(blob);
+}
+
+void AndroidValueMarshallerRegistry::setLazyClassBindingEnabled(bool enabled) {
+    if (enabled) {
+        // Called at startup from a JVM thread, which has the app ClassLoader that lazy binding may later
+        // need on natively attached threads.
+        cacheMarshallableClassLoader();
+    }
+    auto lock = _schemaRegistry->lock();
+    _lazyClassBindingEnabled = enabled;
+}
+
+void AndroidValueMarshallerRegistry::setLazyClassBindingValidationEnabled(bool enabled) {
+    auto lock = _schemaRegistry->lock();
+    _validateLazyClassBindings = enabled;
+}
+
+Valdi::Result<Valdi::Void> AndroidValueMarshallerRegistry::bindClass(const Valdi::StringBox& className) {
+    {
+        // Eager delegates are bound when created, so there is nothing to do. Returning before resolving
+        // keeps preloading identical to the control path when lazy binding is off.
+        auto lock = _schemaRegistry->lock();
+        if (!_lazyClassBindingEnabled) {
+            return Valdi::Void();
+        }
+    }
+    auto classDelegate = getLoadedClassDelegateForClassName(className);
+    if (!classDelegate) {
+        return classDelegate.moveError();
+    }
+    // Bound outside the registry lock, like any first use, since binding can run static initializers.
+    classDelegate.value()->ensureBound();
+    return Valdi::Void();
+}
+
+std::vector<Valdi::StringBox> AndroidValueMarshallerRegistry::getDescriptorClassNames() {
+    auto lock = _schemaRegistry->lock();
+    std::vector<Valdi::StringBox> classNames;
+    classNames.reserve(_descriptorByName.size());
+    for (const auto& it : _descriptorByName) {
+        classNames.emplace_back(it.first);
+    }
+    return classNames;
+}
+
+void AndroidValueMarshallerRegistry::parseDescriptorClosureBuffer(const JavaValue& buffer) {
+    jobject bufferObject = buffer.getObject();
+    if (bufferObject == nullptr) {
+        return;
+    }
+    auto* address = static_cast<const uint8_t*>(
+        JavaEnv::accessEnvRet([&](JNIEnv& env) -> void* { return env.GetDirectBufferAddress(bufferObject); }));
+    auto capacity =
+        JavaEnv::accessEnvRet([&](JNIEnv& env) -> jlong { return env.GetDirectBufferCapacity(bufferObject); });
+    if (address == nullptr || capacity <= 0) {
+        return;
+    }
+    parseDescriptorClosure(address, static_cast<size_t>(capacity));
+}
+
 Valdi::Ref<Valdi::PlatformObjectClassDelegate<JavaValue>> AndroidValueMarshallerRegistry::getObjectClassDelegateForName(
     const Valdi::StringBox& className) {
     auto result = getOrCreateRegisteredMarshallableClass(className);
@@ -327,7 +397,7 @@ FieldNameMap AndroidValueMarshallerRegistry::toFieldMap(const std::string& prope
 
 Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerObjectClassDelegate(
     const Valdi::StringBox& className,
-    const JavaClass& javaClass,
+    const JavaClass* javaClass,
     const std::string_view& schemaSuffix,
     const FieldNameMap& fieldMap,
     const std::vector<std::string>& typeReferenceNames) {
@@ -336,33 +406,16 @@ Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerObject
         return registeredSchema.moveError();
     }
 
-    const auto* schemaClass = registeredSchema.value().schema.getClass();
+    auto schemaClass = registeredSchema.value().schema.getClassRef();
     SC_ASSERT(schemaClass != nullptr);
 
-    std::vector<Valdi::ValueSchema> constructorParameterTypes;
-    constructorParameterTypes.reserve(schemaClass->getPropertiesSize());
-    for (const auto& property : *schemaClass) {
-        constructorParameterTypes.emplace_back(property.schema);
+    std::unique_ptr<JavaObjectClassBinding> binding;
+    if (javaClass != nullptr) {
+        binding = JavaObjectClassDelegate::bind(JavaClass(JavaEnv(), javaClass->getClass()), *schemaClass, fieldMap);
     }
 
-    auto constructor =
-        javaClass.getConstructor(constructorParameterTypes.data(), constructorParameterTypes.size(), true);
-
-    auto registeredClass = JavaObjectClassDelegate::make(
-        registeredSchema.value().identifier, javaClass.getClass(), constructor, schemaClass->getPropertiesSize());
-
-    // Disabled in production to avoid per-member trace overhead (fires once per property of every
-    // marshalled class). Uncomment for local profiling of JNI member binding.
-    // VALDI_TRACE_META("Valdi.bindClassMembers", className);
-    size_t propertyIndex = 0;
-    for (const auto& property : *schemaClass) {
-        auto fieldName = fieldMap.getFieldName(propertyIndex, property.name, FieldNameMap::FieldType::Class);
-        auto field = javaClass.getField(fieldName.getCStr(), property.schema, true);
-
-        registeredClass->setField(propertyIndex, field);
-
-        propertyIndex++;
-    }
+    auto registeredClass = Valdi::makeShared<JavaObjectClassDelegate>(
+        registeredSchema.value().identifier, className, schemaClass, fieldMap, std::move(binding));
 
     _registeredClassByName[className] = registeredClass;
 
@@ -371,85 +424,46 @@ Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerObject
 
 Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerInterfaceClassDelegate(
     const Valdi::StringBox& className,
-    const JavaClass& javaClass,
+    const JavaClass* javaClass,
     const std::string_view& schemaSuffix,
     const FieldNameMap& fieldMap,
-    const JavaClass& proxyJavaClass,
+    const JavaClass* proxyJavaClass,
+    const Valdi::StringBox& proxyClassName,
     const std::vector<std::string>& typeReferenceNames) {
     auto registeredSchema = parseAndRegisterSchema(fmt::format("c+'{}'", className), schemaSuffix, typeReferenceNames);
     if (!registeredSchema) {
         return registeredSchema.moveError();
     }
 
-    const auto* schemaClass = registeredSchema.value().schema.getClass();
+    auto schemaClass = registeredSchema.value().schema.getClassRef();
     SC_ASSERT(schemaClass != nullptr);
 
-    std::vector<Valdi::ValueSchema> constructorParameterTypes;
-    constructorParameterTypes.reserve(schemaClass->getPropertiesSize());
-    for (const auto& property : *schemaClass) {
-        constructorParameterTypes.emplace_back(property.schema);
+    std::unique_ptr<JavaInterfaceClassBinding> binding;
+    std::unique_ptr<JavaInterfaceProxyBinding> proxyBinding;
+    if (javaClass != nullptr) {
+        SC_ASSERT(proxyJavaClass != nullptr, "Interface marshallable requires a proxy class");
+        proxyBinding =
+            JavaInterfaceClassDelegate::bindProxy(JavaClass(JavaEnv(), proxyJavaClass->getClass()), *schemaClass);
+        binding = JavaInterfaceClassDelegate::bind(JavaClass(JavaEnv(), javaClass->getClass()), *schemaClass, fieldMap);
     }
 
-    auto constructor =
-        proxyJavaClass.getConstructor(constructorParameterTypes.data(), constructorParameterTypes.size(), true);
-
-    auto registeredClass = JavaInterfaceClassDelegate::make(registeredSchema.value().identifier,
-                                                            proxyJavaClass.getClass(),
-                                                            javaClass.getClass(),
-                                                            constructor,
-                                                            schemaClass->getPropertiesSize());
-
-    // Disabled in production to avoid per-member trace overhead (fires once per method of every
-    // marshalled interface). Uncomment for local profiling of JNI member binding.
-    // VALDI_TRACE_META("Valdi.bindClassMembers", className);
-    size_t methodIndex = 0;
-    for (const auto& property : *schemaClass) {
-        const auto& propertyType = property.schema;
-
-        if (propertyType.isFunction()) {
-            const auto* functionSchema = property.schema.getFunction();
-
-            auto methodName =
-                fieldMap.getFieldName(methodIndex, property.name, FieldNameMap::FieldType::InterfaceMethod);
-            auto method = javaClass.getMethod(methodName.getCStr(), *functionSchema, true);
-            auto javaMethod = method.toReflectedMethod(javaClass.getClass(), false);
-
-            registeredClass->setMethod(methodIndex, method, javaMethod.get(), propertyType.isOptional(), false);
-        } else {
-            auto methodName =
-                fieldMap.getFieldName(methodIndex, property.name, FieldNameMap::FieldType::InterfaceProperty);
-            auto method = javaClass.getMethod(methodName.getCStr(), propertyType, nullptr, 0, true);
-            registeredClass->setMethod(methodIndex, method, nullptr, propertyType.isOptional(), true);
-        }
-
-        methodIndex++;
-    }
+    auto registeredClass = Valdi::makeShared<JavaInterfaceClassDelegate>(registeredSchema.value().identifier,
+                                                                         className,
+                                                                         proxyClassName,
+                                                                         schemaClass,
+                                                                         fieldMap,
+                                                                         std::move(binding),
+                                                                         std::move(proxyBinding));
 
     _registeredClassByName[className] = registeredClass;
 
     return registeredClass.get();
 }
 
-Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerStringEnumClassDelegate(
-    const Valdi::StringBox& className,
-    const JavaClass& javaClass,
-    const std::string_view& schemaSuffix,
-    const FieldNameMap& fieldMap) {
-    return registerEnumClassDelegate('s', className, javaClass, schemaSuffix, fieldMap);
-}
-
-Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerIntEnumClassDelegate(
-    const Valdi::StringBox& className,
-    const JavaClass& javaClass,
-    const std::string_view& schemaSuffix,
-    const FieldNameMap& fieldMap) {
-    return registerEnumClassDelegate('i', className, javaClass, schemaSuffix, fieldMap);
-}
-
 Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerEnumClassDelegate(
     char enumType,
     const Valdi::StringBox& className,
-    const JavaClass& javaClass,
+    const JavaClass* javaClass,
     const std::string_view& schemaSuffix,
     const FieldNameMap& fieldMap) {
     auto registeredSchema =
@@ -461,21 +475,14 @@ Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerEnumCl
     auto enumSchema = registeredSchema.value().schema.getEnumRef();
     SC_ASSERT(enumSchema != nullptr);
 
-    auto registeredClass =
-        JavaEnumClassDelegate::make(registeredSchema.value().identifier, javaClass.getClass(), enumSchema);
-
-    auto enumTypeReference = Valdi::ValueSchema::typeReference(Valdi::ValueSchemaTypeReference::named(className));
-
-    size_t enumIndex = 0;
-    for (const auto& enumCase : *enumSchema) {
-        auto enumName = fieldMap.getFieldName(enumIndex, enumCase.name, FieldNameMap::FieldType::EnumCaseValue);
-        auto enumField = javaClass.getStaticField(enumName.getCStr(), enumTypeReference, true);
-        auto enumValue = enumField.getFieldValue(reinterpret_cast<jobject>(javaClass.getClass()));
-
-        registeredClass->setEnumCase(enumIndex, enumValue);
-
-        enumIndex++;
+    std::unique_ptr<JavaEnumClassBinding> binding;
+    if (javaClass != nullptr) {
+        binding =
+            JavaEnumClassDelegate::bind(JavaClass(JavaEnv(), javaClass->getClass()), className, *enumSchema, fieldMap);
     }
+
+    auto registeredClass = Valdi::makeShared<JavaEnumClassDelegate>(
+        registeredSchema.value().identifier, className, enumSchema, fieldMap, std::move(binding));
 
     _registeredClassByName[className] = registeredClass;
 
@@ -483,9 +490,9 @@ Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerEnumCl
 }
 
 Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerUntypedClassDelegate(
-    const Valdi::StringBox& className, const JavaClass& javaClass) {
+    const Valdi::StringBox& className) {
     auto identifier = registerUntyped(className);
-    auto registeredClass = Valdi::makeShared<JavaUntypedClassDelegate>(identifier, javaClass.getClass());
+    auto registeredClass = Valdi::makeShared<JavaUntypedClassDelegate>(identifier, className);
 
     _registeredClassByName[className] = registeredClass;
 
@@ -581,27 +588,48 @@ std::vector<std::string> javaStringArrayToVector(const JavaValue& array) {
 
 Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerParsedDescriptor(
     const Valdi::StringBox& className,
-    const JavaClass& javaClass,
+    const JavaClass* javaClass,
     int type,
     const std::string_view& schemaSuffix,
     const FieldNameMap& fieldMap,
     const JavaClass* proxyJavaClass,
+    const Valdi::StringBox& proxyClassName,
     const std::vector<std::string>& typeReferenceNames) {
+    Valdi::Result<JavaClassDelegate*> result;
+    JavaClassDelegateKind kind = JavaClassDelegateKind::Class;
     if (type == kTypeClass) {
-        return registerObjectClassDelegate(className, javaClass, schemaSuffix, fieldMap, typeReferenceNames);
+        result = registerObjectClassDelegate(className, javaClass, schemaSuffix, fieldMap, typeReferenceNames);
+#if VALDI_MARSHALLER_USAGE_STATS
+        // @ValdiFunctionClass types register as classes whose single field is the generated invoker.
+        if (fieldMap.getFieldName(0, Valdi::StringBox(), FieldNameMap::FieldType::Class).hasPrefix("_invoker")) {
+            kind = JavaClassDelegateKind::FunctionClass;
+        }
+#endif
     } else if (type == kTypeInterface) {
-        SC_ASSERT(proxyJavaClass != nullptr, "Interface marshallable requires a proxy class");
-        return registerInterfaceClassDelegate(
-            className, javaClass, schemaSuffix, fieldMap, *proxyJavaClass, typeReferenceNames);
+        result = registerInterfaceClassDelegate(
+            className, javaClass, schemaSuffix, fieldMap, proxyJavaClass, proxyClassName, typeReferenceNames);
+        kind = JavaClassDelegateKind::Interface;
     } else if (type == kTypeStringEnum) {
-        return registerStringEnumClassDelegate(className, javaClass, schemaSuffix, fieldMap);
+        result = registerEnumClassDelegate('s', className, javaClass, schemaSuffix, fieldMap);
+        kind = JavaClassDelegateKind::StringEnum;
     } else if (type == kTypeIntEnum) {
-        return registerIntEnumClassDelegate(className, javaClass, schemaSuffix, fieldMap);
+        result = registerEnumClassDelegate('i', className, javaClass, schemaSuffix, fieldMap);
+        kind = JavaClassDelegateKind::IntEnum;
     } else if (type == kTypeUntyped) {
-        return registerUntypedClassDelegate(className, javaClass);
+        result = registerUntypedClassDelegate(className);
+        kind = JavaClassDelegateKind::Untyped;
     } else {
         return Valdi::Error(STRING_FORMAT("Invalid marshallable object type '{}'", type));
     }
+
+#if VALDI_MARSHALLER_USAGE_STATS
+    if (result) {
+        result.value()->usageStats().onCreated(className, kind);
+    }
+#else
+    (void)kind;
+#endif
+    return result;
 }
 
 void AndroidValueMarshallerRegistry::parseDescriptorClosure(const uint8_t* data, size_t size) {
@@ -713,20 +741,55 @@ const AndroidValueMarshallerRegistry::ParsedDescriptor* AndroidValueMarshallerRe
         auto bufferValue = descriptorJavaClass.getDescriptorClosureMethod.call(
             reinterpret_cast<jobject>(descriptorJavaClass.cls.getClass()), parameters.size(), parameters.begin());
 
-        jobject bufferObject = bufferValue.getObject();
-        if (bufferObject != nullptr) {
-            auto* address = static_cast<const uint8_t*>(
-                JavaEnv::accessEnvRet([&](JNIEnv& env) -> void* { return env.GetDirectBufferAddress(bufferObject); }));
-            auto capacity =
-                JavaEnv::accessEnvRet([&](JNIEnv& env) -> jlong { return env.GetDirectBufferCapacity(bufferObject); });
-            if (address != nullptr && capacity > 0) {
-                parseDescriptorClosure(address, static_cast<size_t>(capacity));
-            }
-        }
+        parseDescriptorClosureBuffer(bufferValue);
     }
 
     auto parsed = _descriptorByName.find(className);
     return parsed != _descriptorByName.end() ? &parsed->second : nullptr;
+}
+
+const AndroidValueMarshallerRegistry::ParsedDescriptor* AndroidValueMarshallerRegistry::getOrFetchBundleDescriptor(
+    const Valdi::StringBox& className) {
+    auto cached = _descriptorByName.find(className);
+    if (cached != _descriptorByName.end()) {
+        return &cached->second;
+    }
+    if (_classNamesWithoutBundleDescriptors.find(className) != _classNamesWithoutBundleDescriptors.end()) {
+        return nullptr;
+    }
+
+    const auto& descriptorJavaClass = ValdiMarshallableObjectDescriptorJavaClass::get();
+    auto jClassName = toJavaObject(JavaEnv(), className);
+    std::initializer_list<JavaValue> parameters = {JavaValue::unsafeMakeObject(jClassName.getUnsafeObject())};
+    auto bufferValue = descriptorJavaClass.getBundleDescriptorsForClassNameMethod.call(
+        reinterpret_cast<jobject>(descriptorJavaClass.cls.getClass()), parameters.size(), parameters.begin());
+    parseDescriptorClosureBuffer(bufferValue);
+
+    auto parsed = _descriptorByName.find(className);
+    if (parsed == _descriptorByName.end()) {
+        _classNamesWithoutBundleDescriptors[className] = true;
+        return nullptr;
+    }
+    return &parsed->second;
+}
+
+Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::registerFromParsedDescriptor(
+    const Valdi::StringBox& className, const JavaClass* javaClass, const ParsedDescriptor& descriptor) {
+    auto fieldMap = toFieldMap(descriptor.propertyReplacements);
+    auto proxyClassName = descriptor.type == kTypeInterface ? Valdi::StringBox::fromString(descriptor.proxyClassName) :
+                                                              Valdi::StringBox();
+    std::optional<JavaClass> proxyJavaClass;
+    if (javaClass != nullptr && descriptor.type == kTypeInterface) {
+        proxyJavaClass = JavaClass::resolveOrAbort(JavaEnv(), proxyClassName.replacing('.', '/').getCStr());
+    }
+    return registerParsedDescriptor(className,
+                                    javaClass,
+                                    descriptor.type,
+                                    descriptor.schema,
+                                    fieldMap,
+                                    proxyJavaClass ? &proxyJavaClass.value() : nullptr,
+                                    proxyClassName,
+                                    descriptor.typeReferenceNames);
 }
 
 Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::getOrCreateRegisteredMarshallableClass(
@@ -741,6 +804,22 @@ Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::getOrCreateReg
     // volume) remains as the live guard. Uncomment for local profiling.
     // VALDI_TRACE_META("Valdi.createMarshallableClass", className);
 
+    // Lazy class binding (tweak-gated, default off): read the descriptor from the bundle's compiler-emitted
+    // holder and create the delegate unbound, without any JNI class lookup. The JVM class is bound on the
+    // delegate's first use, so classes in the resolved closure that are never converted are never loaded.
+    if (_lazyClassBindingEnabled) {
+        if (const ParsedDescriptor* cached = getOrFetchBundleDescriptor(className)) {
+            // Copy out: a later fetch could rehash _descriptorByName and invalidate the pointer.
+            ParsedDescriptor descriptor = *cached;
+            VALDI_LOG_DESCRIPTOR_SOURCE("blob", className);
+            auto result = registerFromParsedDescriptor(className, nullptr, descriptor);
+            if (result && _validateLazyClassBindings) {
+                result.value()->ensureBound();
+            }
+            return result;
+        }
+    }
+
     auto jvmClassName = className.replacing('.', '/');
     auto javaClass = JavaClass::resolveOrAbort(JavaEnv(), jvmClassName.getCStr());
 
@@ -752,29 +831,13 @@ Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::getOrCreateReg
         if (const ParsedDescriptor* cached = getOrFetchDescriptorClosure(className)) {
             // Copy out: a subsequent closure fetch could rehash _descriptorByName and invalidate the ptr.
             ParsedDescriptor descriptor = *cached;
-            auto fieldMap = toFieldMap(descriptor.propertyReplacements);
-            if (descriptor.type == kTypeInterface) {
-                auto proxyJvmName = Valdi::StringBox::fromString(descriptor.proxyClassName).replacing('.', '/');
-                auto proxyJavaClass = JavaClass::resolveOrAbort(JavaEnv(), proxyJvmName.getCStr());
-                return registerParsedDescriptor(className,
-                                                javaClass,
-                                                descriptor.type,
-                                                descriptor.schema,
-                                                fieldMap,
-                                                &proxyJavaClass,
-                                                descriptor.typeReferenceNames);
-            }
-            return registerParsedDescriptor(className,
-                                            javaClass,
-                                            descriptor.type,
-                                            descriptor.schema,
-                                            fieldMap,
-                                            nullptr,
-                                            descriptor.typeReferenceNames);
+            VALDI_LOG_DESCRIPTOR_SOURCE("closure", className);
+            return registerFromParsedDescriptor(className, &javaClass, descriptor);
         }
     }
 
     // Fallback: legacy per-class JNI fetch (getDescriptorForClass + per-field/array read-backs).
+    VALDI_LOG_DESCRIPTOR_SOURCE("annotation", className);
     const auto& objectDescriptorJavaClass = ValdiMarshallableObjectDescriptorJavaClass::get();
     std::initializer_list<JavaValue> parameters = {JavaValue::unsafeMakeObject(javaClass.getClass())};
 
@@ -804,10 +867,17 @@ Valdi::Result<JavaClassDelegate*> AndroidValueMarshallerRegistry::getOrCreateReg
 
     if (type == kTypeInterface) {
         auto proxyJavaClass = JavaClass(JavaEnv(), reinterpret_cast<jclass>(proxyClass.getObject()));
-        return registerParsedDescriptor(
-            className, javaClass, type, schemaSuffix, fieldMap, &proxyJavaClass, typeReferenceNames);
+        return registerParsedDescriptor(className,
+                                        &javaClass,
+                                        type,
+                                        schemaSuffix,
+                                        fieldMap,
+                                        &proxyJavaClass,
+                                        Valdi::StringBox(),
+                                        typeReferenceNames);
     }
-    return registerParsedDescriptor(className, javaClass, type, schemaSuffix, fieldMap, nullptr, typeReferenceNames);
+    return registerParsedDescriptor(
+        className, &javaClass, type, schemaSuffix, fieldMap, nullptr, Valdi::StringBox(), typeReferenceNames);
 }
 
 } // namespace ValdiAndroid

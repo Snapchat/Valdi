@@ -220,6 +220,27 @@ private constructor(val type: Int,
             out.write(bytes)
         }
 
+        /** One descriptor entry in the closure/blob wire format. Single-sourced so the reflection path
+         *  ([getDescriptorClosure]) and the precomputed path ([packDescriptors]) stay byte-identical. */
+        private fun writeDescriptorEntry(out: ByteArrayOutputStream,
+                                         className: String,
+                                         type: Int,
+                                         schema: String,
+                                         propertyReplacements: String,
+                                         proxyClassName: String,
+                                         typeReferenceNames: List<String>) {
+            writeLengthPrefixed(out, className)
+            out.write(type and 0xFF)
+            writeLengthPrefixed(out, schema)
+            writeLengthPrefixed(out, propertyReplacements)
+            writeLengthPrefixed(out, proxyClassName)
+            out.write(typeReferenceNames.size and 0xFF)
+            out.write((typeReferenceNames.size ushr 8) and 0xFF)
+            for (refName in typeReferenceNames) {
+                writeLengthPrefixed(out, refName)
+            }
+        }
+
         /**
          * JVM class names already visited by a prior [getDescriptorClosure] call (every class packed
          * into a buffer, plus non-marshallable references that were skipped). Accumulated across calls
@@ -284,18 +305,15 @@ private constructor(val type: Int,
                 }
 
                 val descriptor = getDescriptorForClass(cls)
-                writeLengthPrefixed(body, cls.name)
-                body.write(descriptor.type and 0xFF)
-                writeLengthPrefixed(body, descriptor.schema)
-                writeLengthPrefixed(body, descriptor.propertyReplacements ?: "")
-                writeLengthPrefixed(body, descriptor.proxyClass?.name ?: "")
-
-                val refNames = descriptor.typeReferences ?: emptyArray()
-                body.write(refNames.size and 0xFF)
-                body.write((refNames.size ushr 8) and 0xFF)
-                for (refName in refNames) {
-                    writeLengthPrefixed(body, refName)
-                }
+                writeDescriptorEntry(
+                    body,
+                    cls.name,
+                    descriptor.type,
+                    descriptor.schema,
+                    descriptor.propertyReplacements ?: "",
+                    descriptor.proxyClass?.name ?: "",
+                    (descriptor.typeReferences ?: emptyArray()).asList(),
+                )
                 count++
 
                 val classRefs = classReferences(cls)
@@ -320,6 +338,80 @@ private constructor(val type: Int,
             buffer.put(bodyBytes)
             buffer.flip()
             return buffer
+        }
+
+        /**
+         * Pack compiler-emitted [descriptors] into the same [ByteBuffer] wire format [getDescriptorClosure]
+         * produces, but with zero annotation reflection: the data is precomputed at build time. Returned to
+         * the C++ registry by [getBundleDescriptorsForClassName], or pushed explicitly through
+         * [ValdiValueMarshallerRegistry.registerDescriptorBlob].
+         */
+        @Keep
+        @JvmStatic
+        fun packDescriptors(descriptors: List<ValdiDescriptorData>): ByteBuffer {
+            val body = ByteArrayOutputStream(8192)
+            for (d in descriptors) {
+                writeDescriptorEntry(
+                    body,
+                    d.className,
+                    d.type,
+                    d.schema,
+                    d.propertyReplacements,
+                    d.proxyClassName,
+                    d.typeReferenceNames,
+                )
+            }
+            val bodyBytes = body.toByteArray()
+            val buffer = ByteBuffer.allocateDirect(1 + 4 + bodyBytes.size).order(ByteOrder.LITTLE_ENDIAN)
+            buffer.put(DESCRIPTOR_CLOSURE_FORMAT_VERSION.toByte())
+            buffer.putInt(descriptors.size)
+            buffer.put(bodyBytes)
+            buffer.flip()
+            return buffer
+        }
+
+        /** Descriptor holder classes already packed by [getBundleDescriptorsForClassName]. */
+        private val registeredDescriptorProviders = HashSet<Class<*>>()
+
+        /**
+         * Packs the descriptors of the bundle that generated [className], using the compiler-emitted
+         * [ValdiDescriptorProvider] its [ValdiDescriptorHolder] annotation points at. Returns null when the
+         * class has no holder (e.g. hand-written marshallable classes) or its bundle was already packed,
+         * in which case the registry falls back to reading the class's annotation.
+         *
+         * Loads [className] without initializing it and reads only the holder annotation, so none of the
+         * classes the bundle describes, including [className]'s type references, get loaded. Called by
+         * the C++ registry under its schema-registry lock, which also serializes [resolvedClassNames].
+         */
+        @Keep
+        @JvmStatic
+        fun getBundleDescriptorsForClassName(className: String): ByteBuffer? {
+            val cls = try {
+                Class.forName(className, false, ValdiMarshallableObjectDescriptor::class.java.classLoader)
+            } catch (exc: ClassNotFoundException) {
+                return null
+            } catch (exc: LinkageError) {
+                // Leaves the class to the annotation path, which reports the failure as it does today.
+                return null
+            }
+            val holder = cls.getAnnotation(ValdiDescriptorHolder::class.java) ?: return null
+            val providerClass = holder.value.java
+            synchronized(registeredDescriptorProviders) {
+                if (!registeredDescriptorProviders.add(providerClass)) {
+                    return null
+                }
+            }
+            val descriptors = ArrayList<ValdiDescriptorData>()
+            try {
+                (providerClass.getDeclaredConstructor().newInstance() as ValdiDescriptorProvider).collect(descriptors)
+            } catch (exc: ReflectiveOperationException) {
+                // Leaves the bundle on the annotation path rather than failing marshalling.
+                return null
+            }
+            for (descriptor in descriptors) {
+                resolvedClassNames.add(descriptor.className)
+            }
+            return packDescriptors(descriptors)
         }
 
         @JvmStatic

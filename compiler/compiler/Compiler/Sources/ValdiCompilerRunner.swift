@@ -473,6 +473,7 @@ class ValdiCompilerRunner {
                 builder.append(postprocessor: GenerateModelsProcessor(logger: logger,
                                                                       compilerConfig: configs.compilerConfig,
                                                                       generateNativeSources: true))
+                builder.append(postprocessor: GenerateKotlinDescriptorHoldersProcessor())
                 builder.append(postprocessor: DumpCompilationMetadataProcessor(projectConfig: configs.projectConfig,
                                                                                compilerConfig: configs.compilerConfig,
                                                                                projectClassMappingManager: projectClassMappingManager,

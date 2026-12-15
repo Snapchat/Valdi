@@ -7,11 +7,19 @@
 
 #pragma once
 
+#include "valdi/android/AndroidValueMarshallerRegistry.hpp"
 #include "valdi/android/JavaClassDelegate.hpp"
+#include "valdi/android/LazyJavaBinding.hpp"
+#include "valdi_core/jni/IndirectJavaGlobalRef.hpp"
+#include <memory>
+#include <vector>
 
 namespace ValdiAndroid {
 
-class IndirectJavaGlobalRef;
+struct JavaEnumClassBinding {
+    JavaClass cls;
+    std::vector<IndirectJavaGlobalRef> cases;
+};
 
 /**
  Concrete implementation of JavaClassDelegate which integrates the PlatformEnumClassDelegate API.
@@ -19,27 +27,36 @@ class IndirectJavaGlobalRef;
  */
 class JavaEnumClassDelegate : public Valdi::PlatformEnumClassDelegate<JavaValue>, public JavaClassDelegate {
 public:
+    /**
+     Creates a delegate whose enum class is bound, and initialized, on first use. Pass [binding] to
+     create it bound.
+     */
+    JavaEnumClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier,
+                          const Valdi::StringBox& className,
+                          const Valdi::Ref<Valdi::EnumSchema>& enumSchema,
+                          FieldNameMap fieldMap,
+                          std::unique_ptr<JavaEnumClassBinding> binding);
     ~JavaEnumClassDelegate() override;
+
     JavaValue newEnum(size_t enumCaseIndex, bool asBoxed, Valdi::ExceptionTracker& exceptionTracker) final;
 
     Valdi::Value enumCaseToValue(const JavaValue& enumeration,
                                  bool isBoxed,
                                  Valdi::ExceptionTracker& exceptionTracker) final;
 
-    void setEnumCase(size_t index, const JavaValue& javaValue);
-    JavaValue getEnumCase(size_t index) const;
+    void ensureBound() final;
 
-    static Valdi::Ref<JavaEnumClassDelegate> make(Valdi::ValueSchemaRegistrySchemaIdentifier identifier,
-                                                  jclass cls,
-                                                  const Valdi::Ref<Valdi::EnumSchema>& enumSchema);
+    static std::unique_ptr<JavaEnumClassBinding> bind(JavaClass cls,
+                                                      const Valdi::StringBox& className,
+                                                      const Valdi::EnumSchema& enumSchema,
+                                                      const FieldNameMap& fieldMap);
 
 private:
     Valdi::Ref<Valdi::EnumSchema> _enumSchema;
-    friend Valdi::InlineContainerAllocator<JavaEnumClassDelegate, IndirectJavaGlobalRef>;
+    FieldNameMap _fieldMap;
+    LazyJavaBinding<JavaEnumClassBinding> _binding;
 
-    JavaEnumClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier,
-                          jclass cls,
-                          const Valdi::Ref<Valdi::EnumSchema>& enumSchema);
+    const JavaEnumClassBinding& getBinding();
 };
 
 } // namespace ValdiAndroid

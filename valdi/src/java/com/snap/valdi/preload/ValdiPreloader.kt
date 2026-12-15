@@ -4,6 +4,7 @@ import com.snap.valdi.ValdiRuntimeManager
 import com.snap.valdi.IValdiRuntime
 import com.snap.valdi.exceptions.ValdiException
 import com.snap.valdi.schema.ValdiClass
+import com.snap.valdi.schema.ValdiEnum
 import com.snap.valdi.schema.ValdiFunctionClass
 import com.snap.valdi.schema.ValdiInterface
 import com.snap.valdi.schema.ValdiValueMarshallerRegistry
@@ -79,6 +80,8 @@ class ValdiPreloader(
                     val visited = mutableSetOf<String>()
                     val queue = ArrayDeque<Class<*>>()
                     rootClasses.forEach { queue.add(it) }
+                    // Checked once so that with lazy binding off (the A/B control) the walk is the same as before.
+                    val lazyClassBinding = ValdiValueMarshallerRegistry.shared.isLazyClassBindingEnabled
 
                     ValdiMarshaller.use { marshaller ->
                         while (queue.isNotEmpty()) {
@@ -86,26 +89,55 @@ class ValdiPreloader(
                             if (cls.name in visited) continue
                             visited.add(cls.name)
 
-                            if (!ValdiMarshallable::class.java.isAssignableFrom(cls)) continue
+                            if (!ValdiMarshallable::class.java.isAssignableFrom(cls)) {
+                                // Enums and function classes aren't ValdiMarshallable, but with lazy class
+                                // binding they still have a JVM class to bind ahead of first use.
+                                if (lazyClassBinding) {
+                                    if (cls.isEnum && cls.isAnnotationPresent(ValdiEnum::class.java)) {
+                                        bindClassOnly(cls)
+                                    } else if (cls.isAnnotationPresent(ValdiFunctionClass::class.java)) {
+                                        bindClassOnly(cls)
+                                        enqueueTypeReferences(cls, visited, queue)
+                                    }
+                                }
+                                continue
+                            }
 
                             try {
                                 ValdiValueMarshallerRegistry.shared
                                     .setActiveSchemaOfClassToMarshaller(cls, marshaller)
+                                if (lazyClassBinding) {
+                                    // Resolving the schema leaves the JVM class unbound; bind it here so the
+                                    // first conversion at use time doesn't pay for it.
+                                    ValdiValueMarshallerRegistry.shared.bindClass(cls)
+                                }
                             } catch (e: Exception) {
                                 // Registration failed; continue traversal to discover
                                 // transitive type references regardless.
                                 logger?.warn("preloadMarshallerTransitive: failed to register ${cls.name}: ${e.message}")
                             }
 
-                            getAnnotationTypeReferences(cls).forEach { refClass ->
-                                if (refClass.java.name !in visited) {
-                                    queue.add(refClass.java)
-                                }
-                            }
+                            enqueueTypeReferences(cls, visited, queue)
                         }
                     }
                 }
             })
+        }
+    }
+
+    private fun enqueueTypeReferences(cls: Class<*>, visited: Set<String>, queue: ArrayDeque<Class<*>>) {
+        getAnnotationTypeReferences(cls).forEach { refClass ->
+            if (refClass.java.name !in visited) {
+                queue.add(refClass.java)
+            }
+        }
+    }
+
+    private fun bindClassOnly(cls: Class<*>) {
+        try {
+            ValdiValueMarshallerRegistry.shared.bindClass(cls)
+        } catch (e: Exception) {
+            logger?.warn("preloadMarshallerTransitive: failed to bind ${cls.name}: ${e.message}")
         }
     }
 

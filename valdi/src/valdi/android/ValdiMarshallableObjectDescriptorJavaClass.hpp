@@ -19,6 +19,9 @@ struct ValdiMarshallableObjectDescriptorJavaClass {
     // Batched fetch: returns the requested class + its transitive reference closure packed into one
     // direct java.nio.ByteBuffer (see ValdiMarshallableObjectDescriptor.getDescriptorClosure).
     AnyJavaMethod getDescriptorClosureMethod;
+    // Packs the descriptors of the bundle that generated a class, from its compiler-emitted holder
+    // (see ValdiMarshallableObjectDescriptor.getBundleDescriptorsForClassName). Returns a ByteBuffer or null.
+    AnyJavaMethod getBundleDescriptorsForClassNameMethod;
     AnyJavaMethod objectImplementsMethodMethod;
     AnyJavaField typeField;
     AnyJavaField schemaField;

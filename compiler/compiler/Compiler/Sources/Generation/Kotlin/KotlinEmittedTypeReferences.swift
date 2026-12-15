@@ -27,6 +27,21 @@ class KotlinEmittedTypeReferences: EmittedIdentifiers, CodeWriterContent {
         return deferrableReturnIndices.subtracting(eagerIndices).sorted()
     }
 
+    // Fully-qualified JVM names of the referenced types, aligned by index with `identifiers` (which hold
+    // the imported simple names used for the annotation's `X::class` list). The precomputed descriptor
+    // blob emits fully-qualified `X::class.java.name`, so it needs the FQ names (no imports, R8-safe).
+    private(set) var fullNames: [String] = []
+
+    /// Records a type reference by imported simple [name] and fully-qualified [fullName], keeping
+    /// `fullNames` aligned with `identifiers`. Returns the dedup index used by the schema.
+    func getIdentifierIndex(name: String, fullName: String) -> Int {
+        let index = getIdentifierIndex(name)
+        if index == fullNames.count {
+            fullNames.append(fullName)
+        }
+        return index
+    }
+
     var initializationString: CodeWriter {
         let body = identifiers.map {
              "\($0)::class"

@@ -104,7 +104,7 @@ private class KotlinSchemaWriterListener: SchemaWriterListener {
 
         let jvmClass = try codeGenerator.importClass(androidClassName)
 
-        let identifierIndex = emittedTypeReferences.getIdentifierIndex(jvmClass.name)
+        let identifierIndex = emittedTypeReferences.getIdentifierIndex(name: jvmClass.name, fullName: jvmClass.fullClassName)
         emittedTypeReferences.recordUsage(index: identifierIndex, inDeferrableReturnType: deferrableReturnDepth > 0)
 
         return "[\(identifierIndex)]"
@@ -234,6 +234,38 @@ class KotlinMarshallableObjectDescriptorAnnotation: CodeWriter {
         allParameters.append(contentsOf: additionalParameters)
 
         appendBody(try generator.getJavaAnnotationContent(annotationType: "com.snap.valdi.schema.\(annotationName)", parameters: allParameters))
+    }
+
+    /// This type's entry in its bundle's descriptor holder (see KotlinDescriptorHolderGenerator), or nil
+    /// when one of the JVM names it carries can't be derived reliably, in which case the type resolves
+    /// through its annotation. Must be called after every appendField() call, once the schema is complete.
+    func descriptorTableEntry(classNameFull: String, proxyClassNameFull: String?) -> KotlinDescriptorTableEntry? {
+        let names = [classNameFull] + (proxyClassNameFull.map { [$0] } ?? []) + emittedTypeReferences.fullNames
+        guard names.allSatisfy({ KotlinDescriptorHolderGenerator.jvmNameLiteral($0) != nil }) else {
+            return nil
+        }
+        let typeCode: Int
+        switch type {
+        case .valdiClass, .valdiFunction:
+            typeCode = 1
+        case .valdiInterface:
+            typeCode = 2
+        case .stringEnum:
+            typeCode = 3
+        case .intEnum:
+            typeCode = 4
+        }
+        // Matches ValdiMarshallableObjectDescriptor.forFunction, which maps a function class's single
+        // property to its `_invoker` field when the annotation carries no replacement.
+        let replacementsLiteral = type == .valdiFunction && propertyReplacements.replacements.isEmpty
+            ? "\"0:'_invoker'\""
+            : propertyReplacements.content
+        return KotlinDescriptorTableEntry(className: classNameFull,
+                                          typeCode: typeCode,
+                                          schemaLiteral: schema.content,
+                                          replacementsLiteral: replacementsLiteral,
+                                          proxyClassName: proxyClassNameFull,
+                                          typeReferenceNames: emittedTypeReferences.fullNames)
     }
 
     func appendField(propertyIndex: Int,

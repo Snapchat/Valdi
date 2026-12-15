@@ -4,6 +4,7 @@ import androidx.annotation.Keep
 import com.snap.valdi.exceptions.ValdiException
 import com.snap.valdi.utils.ValdiMarshaller
 import com.snapchat.client.valdi.utils.NativeHandleWrapper
+import java.nio.ByteBuffer
 
 @Keep
 class ValdiValueMarshallerRegistryCpp: NativeHandleWrapper(nativeCreate()), ValdiValueMarshallerRegistry {
@@ -20,6 +21,33 @@ class ValdiValueMarshallerRegistryCpp: NativeHandleWrapper(nativeCreate()), Vald
 
     override fun setLazyFunctionReturnMarshallerEnabled(enabled: Boolean) {
         nativeSetLazyFunctionReturnMarshallerEnabled(nativeHandle, enabled)
+    }
+
+    @Volatile
+    private var lazyClassBindingEnabled = false
+
+    override val isLazyClassBindingEnabled: Boolean
+        get() = lazyClassBindingEnabled
+
+    override fun setLazyClassBindingEnabled(enabled: Boolean) {
+        nativeSetLazyClassBindingEnabled(nativeHandle, enabled)
+        lazyClassBindingEnabled = enabled
+    }
+
+    override fun setLazyClassBindingValidationEnabled(enabled: Boolean) {
+        nativeSetLazyClassBindingValidationEnabled(nativeHandle, enabled)
+    }
+
+    override fun bindClass(cls: Class<*>) {
+        nativeBindClass(nativeHandle, cls.name)
+    }
+
+    override fun bindAllDescriptorClasses(): Int {
+        return nativeBindAllDescriptorClasses(nativeHandle)
+    }
+
+    override fun registerDescriptorBlob(blob: ByteBuffer) {
+        nativeRegisterDescriptorBlob(nativeHandle, blob)
     }
 
     override fun marshallObject(cls: Class<*>, marshaller: ValdiMarshaller, obj: Any): Int {
@@ -76,6 +104,19 @@ class ValdiValueMarshallerRegistryCpp: NativeHandleWrapper(nativeCreate()), Vald
         private external fun nativeDestroy(ptr: Long)
         @JvmStatic
         private external fun nativeSetDescriptorClosureEnabled(ptr: Long, enabled: Boolean)
+        // blob is a direct ByteBuffer, but the param is typed Any so the JNI descriptor is
+        // (JLjava/lang/Object;)V — matching fbjni's makeNativeMethod, which derives Ljava/lang/Object;
+        // from the C++ jobject arg. Typing it ByteBuffer here makes registerNatives fail to bind.
+        @JvmStatic
+        private external fun nativeRegisterDescriptorBlob(ptr: Long, blob: Any)
+        @JvmStatic
+        private external fun nativeSetLazyClassBindingEnabled(ptr: Long, enabled: Boolean)
+        @JvmStatic
+        private external fun nativeSetLazyClassBindingValidationEnabled(ptr: Long, enabled: Boolean)
+        @JvmStatic
+        private external fun nativeBindClass(ptr: Long, className: String)
+        @JvmStatic
+        private external fun nativeBindAllDescriptorClasses(ptr: Long): Int
         @JvmStatic
         private external fun nativeSetLazyFunctionReturnMarshallerEnabled(ptr: Long, enabled: Boolean)
         @JvmStatic

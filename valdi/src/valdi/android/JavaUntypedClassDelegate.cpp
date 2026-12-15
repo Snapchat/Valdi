@@ -9,9 +9,12 @@
 
 namespace ValdiAndroid {
 
-JavaUntypedClassDelegate::JavaUntypedClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier, jclass cls)
-    : JavaClassDelegate(identifier, cls) {}
+JavaUntypedClassDelegate::JavaUntypedClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier,
+                                                   const Valdi::StringBox& className)
+    : JavaClassDelegate(identifier, className) {}
 
 JavaUntypedClassDelegate::~JavaUntypedClassDelegate() = default;
+
+void JavaUntypedClassDelegate::ensureBound() {}
 
 } // namespace ValdiAndroid

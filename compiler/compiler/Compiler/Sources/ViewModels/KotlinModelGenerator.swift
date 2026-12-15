@@ -38,6 +38,9 @@ final class KotlinModelGenerator {
     private let usePublicFields: Bool
     private let nameAllocator = PropertyNameAllocator.forKotlin()
 
+    // This class's descriptor holder entry, built during write() once the schema is complete.
+    private var descriptorTableEntry: KotlinDescriptorTableEntry?
+
     init(bundleInfo: CompilationItem.BundleInfo,
          className: String,
          typeParameters: [ValdiTypeParameter]?,
@@ -249,16 +252,23 @@ final class KotlinModelGenerator {
         writer.appendBody("\n")
 
         let descriptorAnnotation: KotlinMarshallableObjectDescriptorAnnotation
+        var descriptorProxyFullName: String? = nil
 
         // ValdiMarshallableObject implements DisposablePrivate so we need to reserve the __dispose__() method
         _ = nameAllocator.allocate(property: "__dispose__")
 
         if isInterface {
             let proxyClassName = nameAllocator.allocate(property: "\(fullTypeName)_Proxy").name
+            if let package = jvmClass.package, !package.isEmpty {
+                descriptorProxyFullName = "\(package).\(proxyClassName)"
+            } else {
+                descriptorProxyFullName = proxyClassName
+            }
             let marshallableInterface = try writer.importClass("com.snap.valdi.utils.ValdiMarshallable").name
 
             descriptorAnnotation = try writer.getDescriptorAnnotation(type: KotlinMarshallableObjectDescriptorAnnotation.ObjectType.valdiInterface, typeParameters: typeParameters, additionalParameters: [("proxyClass", "\(proxyClassName)::class")])
 
+            writer.appendBody(KotlinDescriptorHolderGenerator.holderAnnotation(bundleInfo: bundleInfo))
             writer.appendBody(descriptorAnnotation)
             writer.appendBody("interface \(fullTypeName): \(marshallableInterface) {\n\n")
             writer.appendBody(propertiesBody)
@@ -280,6 +290,7 @@ final class KotlinModelGenerator {
         } else {
             descriptorAnnotation = try writer.getDescriptorAnnotation(type: KotlinMarshallableObjectDescriptorAnnotation.ObjectType.valdiClass, typeParameters: typeParameters, additionalParameters: [])
 
+            writer.appendBody(KotlinDescriptorHolderGenerator.holderAnnotation(bundleInfo: bundleInfo))
             writer.appendBody(descriptorAnnotation)
             writer.appendBody("class \(fullTypeName): \(marshallableObjectClass.name) {\n\n")
             writer.appendBody(propertiesBody)
@@ -400,12 +411,18 @@ final class KotlinModelGenerator {
         try writeConstructors(writer: writer,
                               constructors: constructors,
                               constructorParameters: resolvedNamesAndTypes)
+
+        descriptorTableEntry = descriptorAnnotation.descriptorTableEntry(
+            classNameFull: jvmClass.fullClassName,
+            proxyClassNameFull: descriptorProxyFullName)
     }
 
     func write() throws -> [NativeSource] {
         try write(className: jvmClass.name, properties: properties, writer: writer, usePublicFields: usePublicFields)
 
         let data = try writer.content.indented(indentPattern: "    ").utf8Data()
-        return [KotlinCodeGenerator.makeNativeSource(bundleInfo: bundleInfo, jvmClass: jvmClass, file: .data(data))]
+        var nativeSource = KotlinCodeGenerator.makeNativeSource(bundleInfo: bundleInfo, jvmClass: jvmClass, file: .data(data))
+        nativeSource.kotlinDescriptorEntry = KotlinDescriptorEntry(package: jvmClass.package, descriptor: descriptorTableEntry)
+        return [nativeSource]
     }
 }

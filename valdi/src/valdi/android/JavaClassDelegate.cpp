@@ -9,8 +9,9 @@
 
 namespace ValdiAndroid {
 
-JavaClassDelegate::JavaClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier, jclass cls)
-    : _identifier(identifier), _class(JavaEnv(), cls) {}
+JavaClassDelegate::JavaClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier,
+                                     const Valdi::StringBox& className)
+    : _identifier(identifier), _className(className) {}
 
 JavaClassDelegate::~JavaClassDelegate() = default;
 
@@ -18,8 +19,8 @@ Valdi::ValueSchemaRegistrySchemaIdentifier JavaClassDelegate::getIdentifier() co
     return _identifier;
 }
 
-const JavaClass& JavaClassDelegate::getClass() const {
-    return _class;
+const Valdi::StringBox& JavaClassDelegate::getClassName() const {
+    return _className;
 }
 
 Valdi::ValueMarshaller<JavaValue>* JavaClassDelegate::getValueMarshaller() const {

@@ -28,6 +28,12 @@ struct NativeSource {
      */
     let localFilenameDependencies: [String]
 
+    /**
+     Marshaller descriptor entry for the Kotlin type this source declares, if any. Collected per bundle
+     into the bundle's descriptor holder by GenerateKotlinDescriptorHoldersProcessor.
+     */
+    var kotlinDescriptorEntry: KotlinDescriptorEntry?
+
     init(relativePath: String?, filename: String, file: File, groupingIdentifier: String, groupingPriority: Int, localFilenameDependencies: [String] = []) {
         self.relativePath = relativePath
         self.filename = filename

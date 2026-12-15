@@ -39,6 +39,54 @@ public:
     }
 
     // NOLINTNEXTLINE
+    static void nativeSetLazyClassBindingEnabled(fbjni::alias_ref<fbjni::JClass> /* clazz */,
+                                                 jlong ptr,
+                                                 jboolean enabled) {
+        auto registry = bridge<AndroidValueMarshallerRegistry>(ptr);
+        registry->setLazyClassBindingEnabled(enabled != JNI_FALSE);
+    }
+
+    // NOLINTNEXTLINE
+    static void nativeSetLazyClassBindingValidationEnabled(fbjni::alias_ref<fbjni::JClass> /* clazz */,
+                                                           jlong ptr,
+                                                           jboolean enabled) {
+        auto registry = bridge<AndroidValueMarshallerRegistry>(ptr);
+        registry->setLazyClassBindingValidationEnabled(enabled != JNI_FALSE);
+    }
+
+    // NOLINTNEXTLINE
+    static void nativeBindClass(fbjni::alias_ref<fbjni::JClass> /* clazz */, jlong ptr, jstring className) {
+        auto registry = bridge<AndroidValueMarshallerRegistry>(ptr);
+        auto result = registry->bindClass(toInternedString(JavaEnv(), className));
+        if (!result) {
+            throwJavaValdiException(JavaEnv::getUnsafeEnv(), result.error());
+        }
+    }
+
+    // NOLINTNEXTLINE
+    static jint nativeBindAllDescriptorClasses(fbjni::alias_ref<fbjni::JClass> /* clazz */, jlong ptr) {
+        auto registry = bridge<AndroidValueMarshallerRegistry>(ptr);
+        jint count = 0;
+        for (const auto& className : registry->getDescriptorClassNames()) {
+            auto result = registry->bindClass(className);
+            if (!result) {
+                throwJavaValdiException(JavaEnv::getUnsafeEnv(), result.error());
+                return count;
+            }
+            count++;
+        }
+        return count;
+    }
+
+    // NOLINTNEXTLINE
+    static void nativeRegisterDescriptorBlob(fbjni::alias_ref<fbjni::JClass> /* clazz */,
+                                             jlong ptr,
+                                             jobject byteBuffer) {
+        auto registry = bridge<AndroidValueMarshallerRegistry>(ptr);
+        registry->registerDescriptorBlob(JavaValue::unsafeMakeObject(byteBuffer));
+    }
+
+    // NOLINTNEXTLINE
     static jint nativeMarshallObject(fbjni::alias_ref<fbjni::JClass> /* clazz */,
                                      jlong ptr,
                                      jstring className,
@@ -133,6 +181,15 @@ public:
                              ValueMarshallerRegistryCppJNI::nativeSetDescriptorClosureEnabled),
             makeNativeMethod("nativeSetLazyFunctionReturnMarshallerEnabled",
                              ValueMarshallerRegistryCppJNI::nativeSetLazyFunctionReturnMarshallerEnabled),
+            makeNativeMethod("nativeRegisterDescriptorBlob",
+                             ValueMarshallerRegistryCppJNI::nativeRegisterDescriptorBlob),
+            makeNativeMethod("nativeSetLazyClassBindingEnabled",
+                             ValueMarshallerRegistryCppJNI::nativeSetLazyClassBindingEnabled),
+            makeNativeMethod("nativeSetLazyClassBindingValidationEnabled",
+                             ValueMarshallerRegistryCppJNI::nativeSetLazyClassBindingValidationEnabled),
+            makeNativeMethod("nativeBindClass", ValueMarshallerRegistryCppJNI::nativeBindClass),
+            makeNativeMethod("nativeBindAllDescriptorClasses",
+                             ValueMarshallerRegistryCppJNI::nativeBindAllDescriptorClasses),
             makeNativeMethod("nativeMarshallObject", ValueMarshallerRegistryCppJNI::nativeMarshallObject),
             makeNativeMethod("nativeMarshallObjectAsMap", ValueMarshallerRegistryCppJNI::nativeMarshallObjectAsMap),
             makeNativeMethod("nativeUnmarshallObject", ValueMarshallerRegistryCppJNI::nativeUnmarshallObject),

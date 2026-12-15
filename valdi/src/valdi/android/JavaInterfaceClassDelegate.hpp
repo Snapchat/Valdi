@@ -7,8 +7,12 @@
 
 #pragma once
 
+#include "valdi/android/AndroidValueMarshallerRegistry.hpp"
 #include "valdi/android/JavaClassDelegate.hpp"
+#include "valdi/android/LazyJavaBinding.hpp"
 #include "valdi_core/jni/IndirectJavaGlobalRef.hpp"
+#include <memory>
+#include <vector>
 
 namespace ValdiAndroid {
 
@@ -21,12 +25,34 @@ struct JavaInterfaceClassDelegateMethod {
     bool isPropertyLike = false;
 };
 
+struct JavaInterfaceClassBinding {
+    JavaClass interfaceClass;
+    std::vector<JavaInterfaceClassDelegateMethod> methods;
+};
+
+// The generated _Proxy class implementing the interface, used only to create objects from JS values.
+struct JavaInterfaceProxyBinding {
+    JavaClass proxyClass;
+    JavaMethodBase constructor;
+};
+
 /**
  Concrete implementation of JavaClassDelegate which integrates the PlatformObjectClassDelegate API.
  Allows the ValueMarshallerRegistry to create and retrieve properties from Java objects.
  */
 class JavaInterfaceClassDelegate : public Valdi::PlatformObjectClassDelegate<JavaValue>, public JavaClassDelegate {
 public:
+    /**
+     Creates a delegate whose interface and proxy classes are each bound on first use. Pass bindings to
+     create it bound.
+     */
+    JavaInterfaceClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier,
+                               const Valdi::StringBox& className,
+                               const Valdi::StringBox& proxyClassName,
+                               const Valdi::Ref<Valdi::ClassSchema>& schema,
+                               FieldNameMap fieldMap,
+                               std::unique_ptr<JavaInterfaceClassBinding> binding,
+                               std::unique_ptr<JavaInterfaceProxyBinding> proxyBinding);
     ~JavaInterfaceClassDelegate() override;
 
     JavaValue newObject(const JavaValue* propertyValues, Valdi::ExceptionTracker& exceptionTracker) final;
@@ -39,25 +65,22 @@ public:
                                                       const Valdi::Ref<Valdi::ValueTypedObject>& typedObject,
                                                       Valdi::ExceptionTracker& exceptionTracker) final;
 
-    void setMethod(size_t index, const AnyJavaMethod& method, jobject javaMethod, bool isOptional, bool isPropertyLike);
+    void ensureBound() final;
 
-    static Valdi::Ref<JavaInterfaceClassDelegate> make(Valdi::ValueSchemaRegistrySchemaIdentifier identifier,
-                                                       jclass cls,
-                                                       jclass interfaceCls,
-                                                       const JavaMethodBase& constructor,
-                                                       size_t methodsCount);
+    static std::unique_ptr<JavaInterfaceClassBinding> bind(JavaClass interfaceClass,
+                                                           const Valdi::ClassSchema& schema,
+                                                           const FieldNameMap& fieldMap);
+    static std::unique_ptr<JavaInterfaceProxyBinding> bindProxy(JavaClass proxyClass, const Valdi::ClassSchema& schema);
 
 private:
-    friend Valdi::InlineContainerAllocator<JavaInterfaceClassDelegate, JavaInterfaceClassDelegateMethod>;
-    JavaClass _interfaceClass;
-    JavaMethodBase _constructor;
-    size_t _methodsCount;
+    Valdi::StringBox _proxyClassName;
+    Valdi::Ref<Valdi::ClassSchema> _classSchema;
+    FieldNameMap _fieldMap;
+    LazyJavaBinding<JavaInterfaceClassBinding> _binding;
+    LazyJavaBinding<JavaInterfaceProxyBinding> _proxyBinding;
 
-    JavaInterfaceClassDelegate(Valdi::ValueSchemaRegistrySchemaIdentifier identifier,
-                               jclass cls,
-                               jclass interfaceCls,
-                               const JavaMethodBase& constructor,
-                               size_t methodsCount);
+    const JavaInterfaceClassBinding& getBinding();
+    const JavaInterfaceProxyBinding& getProxyBinding();
 
     bool objectImplementsMethod(const JavaValue& object, const IndirectJavaGlobalRef& method) const;
 };
