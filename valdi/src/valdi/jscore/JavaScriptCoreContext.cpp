@@ -1117,8 +1117,11 @@ Valdi::JSValueRef JavaScriptCoreContext::callObjectAsFunction(const Valdi::JSVal
         return Valdi::JSValueRef();
     }
 
-    JSValueRef arguments[callContext.getParameterSize()];
-    for (size_t i = 0; i < callContext.getParameterSize(); i++) {
+    // A zero-length VLA is undefined behaviour and trips ASan; size the buffer to at least one
+    // for the no-argument case.
+    size_t parameterSize = callContext.getParameterSize();
+    JSValueRef arguments[parameterSize > 0 ? parameterSize : 1];
+    for (size_t i = 0; i < parameterSize; i++) {
         arguments[i] = fromValdiJSValue(callContext.getParameter(i)).valueRef;
     }
 
@@ -1138,8 +1141,11 @@ Valdi::JSValueRef JavaScriptCoreContext::callObjectAsConstructor(const Valdi::JS
         return Valdi::JSValueRef();
     }
 
-    JSValueRef arguments[callContext.getParameterSize()];
-    for (size_t i = 0; i < callContext.getParameterSize(); i++) {
+    // A zero-length VLA is undefined behaviour and trips ASan; size the buffer to at least one
+    // for the no-argument case.
+    size_t parameterSize = callContext.getParameterSize();
+    JSValueRef arguments[parameterSize > 0 ? parameterSize : 1];
+    for (size_t i = 0; i < parameterSize; i++) {
         arguments[i] = fromValdiJSValue(callContext.getParameter(i)).valueRef;
     }
 

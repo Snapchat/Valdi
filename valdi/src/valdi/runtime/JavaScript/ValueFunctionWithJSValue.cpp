@@ -578,7 +578,8 @@ Value UntypedValueFunctionWithJSValue::callJsFunction(JavaScriptEntryParameters&
                                                       const Value* parameters,
                                                       size_t parametersSize,
                                                       bool ignoreRetValue) const {
-    JSValueRef jsParameterRefs[parametersSize];
+    // Guard against a zero-length VLA (UB, trips ASan) for no-argument calls.
+    JSValueRef jsParameterRefs[parametersSize > 0 ? parametersSize : 1];
 
     for (size_t i = 0; i < parametersSize; i++) {
         jsParameterRefs[i] = valueToJSValue(jsEntry.jsContext,

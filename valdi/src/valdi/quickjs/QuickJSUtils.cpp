@@ -42,7 +42,8 @@ static JSValue callNativeClassInstanceMember(
     auto* opaque = JS_GetOpaque(funcObject, getNativeClassInstanceMemberClassDef()->classID);
     auto functionData = Valdi::unsafeBridge<NativeClassFunctionData>(opaque);
 
-    Valdi::JSValueRef arguments[argc];
+    // Guard against a zero-length VLA (undefined behaviour, trips ASan) for no-argument calls.
+    Valdi::JSValueRef arguments[argc > 0 ? argc : 1];
     for (int i = 0; i < argc; i++) {
         arguments[i] = Valdi::JSValueRef::makeUnretained(valdiJsContext, toValdiJSValue(argv[i]));
     }
@@ -75,7 +76,8 @@ static JSValue callNativeClassStaticMember(
     auto* opaque = JS_GetOpaque(funcObject, getNativeClassStaticMemberClassDef()->classID);
     auto functionData = Valdi::unsafeBridge<NativeClassFunctionData>(opaque);
 
-    Valdi::JSValueRef arguments[argc];
+    // Guard against a zero-length VLA (undefined behaviour, trips ASan) for no-argument calls.
+    Valdi::JSValueRef arguments[argc > 0 ? argc : 1];
     for (int i = 0; i < argc; i++) {
         arguments[i] = Valdi::JSValueRef::makeUnretained(valdiJsContext, toValdiJSValue(argv[i]));
     }
@@ -112,7 +114,8 @@ static JSValue callNativeClassConstructor(
         return JS_ThrowTypeError(context, "Native class cannot be constructed from JavaScript");
     }
 
-    Valdi::JSValueRef arguments[argc];
+    // Guard against a zero-length VLA (undefined behaviour, trips ASan) for no-argument calls.
+    Valdi::JSValueRef arguments[argc > 0 ? argc : 1];
     for (int i = 0; i < argc; i++) {
         arguments[i] = Valdi::JSValueRef::makeUnretained(valdiJsContext, toValdiJSValue(argv[i]));
     }
@@ -160,7 +163,8 @@ JSValue jsCall(
 
     // Note: for even faster call performance, we could have Valdi::JSValue being the exact
     // same size as QuickJS's JSValue, and just pass the argv pointer directly.
-    Valdi::JSValueRef arguments[argc];
+    // Guard against a zero-length VLA (undefined behaviour, trips ASan) for no-argument calls.
+    Valdi::JSValueRef arguments[argc > 0 ? argc : 1];
     for (int i = 0; i < argc; i++) {
         arguments[i] = Valdi::JSValueRef::makeUnretained(valdiJsContext, toValdiJSValue(argv[i]));
     }

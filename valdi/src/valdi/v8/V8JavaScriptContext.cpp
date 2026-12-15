@@ -302,7 +302,7 @@ static void InvokeCallable(const v8::FunctionCallbackInfo<v8::Value>& info) {
     }
 
     auto callable = unsafeBridge<JSFunction>(data);
-    JSValueRef outArguments[info.Length()];
+    JSValueRef outArguments[info.Length() > 0 ? info.Length() : 1];
     for (int i = 0; i < info.Length(); i++) {
         outArguments[i] =
             JSValueRef::makeUnretained(*context, toValdiJSValue(IndirectV8Persistent::make(isolate, info[i])));

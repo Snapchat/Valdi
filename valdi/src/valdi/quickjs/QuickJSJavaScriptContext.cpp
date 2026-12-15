@@ -993,8 +993,11 @@ void QuickJSJavaScriptContext::setObjectPropertyIndex(const Valdi::JSValue& obje
 Valdi::JSValueRef QuickJSJavaScriptContext::callObjectAsFunction(const Valdi::JSValue& object,
                                                                  Valdi::JSFunctionCallContext& callContext) {
     auto guard = _threadAccessChecker.guard();
-    JSValue argv[callContext.getParameterSize()];
-    for (size_t i = 0; i < callContext.getParameterSize(); i++) {
+    // A zero-length VLA is undefined behaviour and trips ASan's dynamic-stack-buffer check when
+    // JS_Call inspects the argv pointer; size the buffer to at least one for the no-argument case.
+    size_t parameterSize = callContext.getParameterSize();
+    JSValue argv[parameterSize > 0 ? parameterSize : 1];
+    for (size_t i = 0; i < parameterSize; i++) {
         argv[i] = fromValdiJSValue(callContext.getParameter(i));
     }
 
@@ -1009,8 +1012,11 @@ Valdi::JSValueRef QuickJSJavaScriptContext::callObjectAsFunction(const Valdi::JS
 Valdi::JSValueRef QuickJSJavaScriptContext::callObjectAsConstructor(const Valdi::JSValue& object,
                                                                     Valdi::JSFunctionCallContext& callContext) {
     auto guard = _threadAccessChecker.guard();
-    JSValue argv[callContext.getParameterSize()];
-    for (size_t i = 0; i < callContext.getParameterSize(); i++) {
+    // A zero-length VLA is undefined behaviour and trips ASan's dynamic-stack-buffer check when
+    // JS_Call inspects the argv pointer; size the buffer to at least one for the no-argument case.
+    size_t parameterSize = callContext.getParameterSize();
+    JSValue argv[parameterSize > 0 ? parameterSize : 1];
+    for (size_t i = 0; i < parameterSize; i++) {
         argv[i] = fromValdiJSValue(callContext.getParameter(i));
     }
 

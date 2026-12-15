@@ -97,7 +97,7 @@ hermes::vm::CallResult<hermes::vm::HermesValue> callTrampoline(void* context,
     auto* functionData = unsafeBridgeUnretained<JSFunctionData>(context);
 
     auto thisRef = functionData->jsContext.toJSValueRef(args.getThisArg());
-    JSValueRef outArguments[args.getArgCount()];
+    JSValueRef outArguments[args.getArgCount() > 0 ? args.getArgCount() : 1];
     for (size_t i = 0; i < args.getArgCount(); i++) {
         outArguments[i] = functionData->jsContext.toJSValueRef(args.getArg(i));
     }
@@ -130,7 +130,8 @@ hermes::vm::CallResult<hermes::vm::HermesValue> callNativeClassInstanceMember(vo
     auto& jsContext = functionData->jsContext;
 
     auto argumentCount = args.getArgCount();
-    JSValueRef arguments[argumentCount];
+    // Guard against a zero-length VLA (UB, trips ASan) for no-argument calls.
+    JSValueRef arguments[argumentCount > 0 ? argumentCount : 1];
     for (size_t i = 0; i < argumentCount; i++) {
         arguments[i] = jsContext.toJSValueRef(args.getArg(i));
     }
@@ -170,7 +171,8 @@ hermes::vm::CallResult<hermes::vm::HermesValue> callNativeClassStaticMember(void
     auto& jsContext = functionData->jsContext;
 
     auto argumentCount = args.getArgCount();
-    JSValueRef arguments[argumentCount];
+    // Guard against a zero-length VLA (UB, trips ASan) for no-argument calls.
+    JSValueRef arguments[argumentCount > 0 ? argumentCount : 1];
     for (size_t i = 0; i < argumentCount; i++) {
         arguments[i] = jsContext.toJSValueRef(args.getArg(i));
     }
@@ -225,7 +227,8 @@ hermes::vm::CallResult<hermes::vm::HermesValue> callNativeClassConstructor(void*
 
     auto& jsContext = classData->jsContext;
     auto argumentCount = args.getArgCount();
-    JSValueRef arguments[argumentCount];
+    // Guard against a zero-length VLA (UB, trips ASan) for no-argument calls.
+    JSValueRef arguments[argumentCount > 0 ? argumentCount : 1];
     for (size_t i = 0; i < argumentCount; i++) {
         arguments[i] = jsContext.toJSValueRef(args.getArg(i));
     }

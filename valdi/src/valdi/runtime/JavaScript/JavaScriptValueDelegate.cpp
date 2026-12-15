@@ -382,7 +382,8 @@ protected:
                          size_t parametersSize,
                          bool /*ignoreRetValue*/) const final {
         auto referenceInfoBuilder = ReferenceInfoBuilder(getReferenceInfo());
-        JSValueRef jsParameters[parametersSize];
+        // Guard against a zero-length VLA (UB, trips ASan) for no-argument calls.
+        JSValueRef jsParameters[parametersSize > 0 ? parametersSize : 1];
 
         if (!_trampoline->unmarshallParameters(parameters,
                                                parametersSize,
@@ -435,7 +436,8 @@ protected:
             return Value::undefined();
         }
 
-        JSValueRef jsParameters[parametersSize];
+        // Guard against a zero-length VLA (UB, trips ASan) for no-argument calls.
+        JSValueRef jsParameters[parametersSize > 0 ? parametersSize : 1];
 
         if (!_trampoline->unmarshallParameters(parameters,
                                                parametersSize,

@@ -48,7 +48,8 @@ JSValueRef callAsFunction(JSContextRef ctx,
     auto* attachedJsFunctionData = getAttachedJsFunctionData(function);
     auto& jsContext = attachedJsFunctionData->jsContext;
 
-    Valdi::JSValueRef outArguments[argumentCount];
+    // Guard against a zero-length VLA (undefined behaviour, trips ASan) for no-argument calls.
+    Valdi::JSValueRef outArguments[argumentCount > 0 ? argumentCount : 1];
     for (size_t i = 0; i < argumentCount; i++) {
         outArguments[i] = Valdi::JSValueRef::makeUnretained(
             jsContext, toValdiJSValue(JSCoreRef(arguments[i], JSValueGetType(ctx, arguments[i]))));
