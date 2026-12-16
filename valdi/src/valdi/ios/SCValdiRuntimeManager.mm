@@ -43,6 +43,7 @@
 #import "valdi/ios/SCValdiUserDefaultsStore.h"
 #import "valdi/runtime/JavaScript/JavaScriptANRDetector.hpp"
 #import "valdi/runtime/RuntimeManager.hpp"
+#import "valdi/runtime/ValdiRuntimeTweaks.hpp"
 #import "valdi/runtime/Resources/AssetLoaderManager.hpp"
 #import "valdi/runtime/Resources/ModuleArchiveCache.hpp"
 
@@ -58,6 +59,7 @@
 #import <utils/debugging/Assert.hpp>
 
 static NSString *const SCValdiGetWorkerAttribution = @"platform.runtimeManager.getWorker";
+static const int64_t SCValdiWorkerIdleEvictionDelayNanos = 10 * NSEC_PER_SEC;
 
 static NSString *SCValdiComposeWorkerAttribution(NSString *operation, NSString *caller)
 {
@@ -876,7 +878,7 @@ static SCValdiCapturedJSStacktrace *toObjCStacktrace(const Valdi::JavaScriptCapt
     // Lookup and create-and-insert must be atomic: with a non-atomic empty-slot check,
     // concurrent callers each create a worker runtime (a full JS context) and the loser
     // survives as an orphan owned by whichever caller received it.
-    id<SCValdiJSRuntime> worker = nil;
+    SCValdiJSWorker *worker = nil;
     if (runtimeInstance != nullptr) {
         @synchronized(_workerExecutorCache) {
             worker = [_workerExecutorCache objectForKey:executor];
@@ -893,10 +895,15 @@ static SCValdiCapturedJSStacktrace *toObjCStacktrace(const Valdi::JavaScriptCapt
                     SC_ASSERT(workerRuntime);
                     if (workerRuntime != nil) {
                         worker = [[SCValdiJSWorker alloc] initWithWorkerRuntime:workerRuntime];
+                        auto runtimeTweaks = runtimeInstance->getResourceManager().getRuntimeTweaks();
+                        if (runtimeTweaks != nullptr && runtimeTweaks->enableTeardownIdleWorkerEvictionIos()) {
+                            [self _evictWorkerWhenIdle:worker forExecutor:executor];
+                        }
                         [_workerExecutorCache setObject:worker forKey:executor];
                     }
                 }
             }
+            [worker beginBorrow];
         }
     }
 
@@ -905,9 +912,42 @@ static SCValdiCapturedJSStacktrace *toObjCStacktrace(const Valdi::JavaScriptCapt
         block(nil);
         return;
     }
-    id<SCValdiJSRuntime> resolvedWorker = worker;
-    [resolvedWorker dispatchInJsThread:^() { block(resolvedWorker); }
+    SCValdiJSWorker *resolvedWorker = worker;
+    [resolvedWorker dispatchInJsThread:^() {
+        block(resolvedWorker);
+        [resolvedWorker endBorrow];
+    }
                              attribution:dispatchAttribution];
+}
+
+- (void)_evictWorkerWhenIdle:(SCValdiJSWorker *)worker forExecutor:(NSString *)executor
+{
+    __weak SCValdiRuntimeManager *weakSelf = self;
+    __weak SCValdiJSWorker *weakWorker = worker;
+    worker.onIdle = ^(NSUInteger borrowGeneration) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, SCValdiWorkerIdleEvictionDelayNanos),
+                       dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+                           [weakSelf _evictIdleWorker:weakWorker
+                                     borrowGeneration:borrowGeneration
+                                          forExecutor:executor];
+                       });
+    };
+}
+
+- (void)_evictIdleWorker:(SCValdiJSWorker *)worker
+        borrowGeneration:(NSUInteger)borrowGeneration
+             forExecutor:(NSString *)executor
+{
+    if (worker == nil) {
+        return;
+    }
+    @synchronized(_workerExecutorCache) {
+        if (worker.hasBorrowers || worker.borrowGeneration != borrowGeneration ||
+            [_workerExecutorCache objectForKey:executor] != worker) {
+            return;
+        }
+        [_workerExecutorCache removeObjectForKey:executor];
+    }
 }
 
 + (void)disableModuleArchiveCacheForCurrentBuild

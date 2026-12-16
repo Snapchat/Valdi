@@ -70,6 +70,9 @@ public:
     // Serve module archives from a per-build pack of decompressed archives, mapped once per process, instead
     // of decompressing each archive to the heap on every load. Off deletes the pack.
     bool enableMmapModuleArchiveCacheReuse() const;
+    // VALDI_ENABLE_TEARDOWN_IDLE_WORKER_EVICTION_IOS (default false). When true, iOS evicts a cached
+    // worker runtime after 10s with no borrowers, destroying its JS context.
+    bool enableTeardownIdleWorkerEvictionIos() const;
     // Compiles the JS files of module archives to bytecode before they are added to the pack, so later
     // processes load bytecode instead of parsing source. Needs the pack and an engine with precompilation.
     bool enableModuleArchiveBytecodeCompile() const;

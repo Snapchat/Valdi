@@ -4,9 +4,16 @@
 #import "valdi_core/SCValdiFunctionWithBlock.h"
 #import "valdi_core/SCValdiObjCConversionUtils.h"
 
+#include <atomic>
+
+static constexpr uint64_t kSCValdiBorrowGenerationShift = 32;
+static constexpr uint64_t kSCValdiBorrowCountMask = (1ULL << kSCValdiBorrowGenerationShift) - 1;
+
 @implementation SCValdiJSWorker {
     SCNValdiCoreJSRuntime *_jsRuntime;
     SCNValdiCoreJSRuntimeNativeObjectsManager *_nativeObjectsManager;
+    SCValdiJSWorker *_borrowedWorker;
+    std::atomic<uint64_t> _borrowState;
 }
 
 - (instancetype)initWithWorkerRuntime:(SCNValdiCoreJSRuntime*)runtime
@@ -22,12 +29,14 @@
 
 - (instancetype)initWithWorkerRuntime:(SCNValdiCoreJSRuntime*)runtime
                  nativeObjectsManager:(SCNValdiCoreJSRuntimeNativeObjectsManager *)nativeObjectsManager
+                       borrowedWorker:(SCValdiJSWorker *)borrowedWorker
 {
     self = [super init];
 
     if (self) {
         _jsRuntime = runtime;
         _nativeObjectsManager = nativeObjectsManager;
+        _borrowedWorker = borrowedWorker;
     }
 
     return self;
@@ -37,6 +46,33 @@
 {
     if (_nativeObjectsManager) {
         [_jsRuntime destroyNativeObjectsManager:_nativeObjectsManager];
+    }
+    [_borrowedWorker endBorrow];
+}
+
+- (BOOL)hasBorrowers
+{
+    return (_borrowState.load() & kSCValdiBorrowCountMask) > 0;
+}
+
+- (NSUInteger)borrowGeneration
+{
+    return (NSUInteger)(_borrowState.load() >> kSCValdiBorrowGenerationShift);
+}
+
+- (void)beginBorrow
+{
+    _borrowState.fetch_add((1ULL << kSCValdiBorrowGenerationShift) + 1);
+}
+
+- (void)endBorrow
+{
+    uint64_t previousState = _borrowState.fetch_sub(1);
+    if ((previousState & kSCValdiBorrowCountMask) == 1) {
+        void (^onIdle)(NSUInteger) = self.onIdle;
+        if (onIdle != nil) {
+            onIdle((NSUInteger)(previousState >> kSCValdiBorrowGenerationShift));
+        }
     }
 }
 
@@ -118,7 +154,11 @@
 - (id<SCValdiJSRuntime>)createScopedJSRuntimeWithScopeName:(NSString *)scopeName
 {
     SCNValdiCoreJSRuntimeNativeObjectsManager *nativeObjectsManager = [_jsRuntime createNativeObjectsManager:scopeName];
-    return [[SCValdiJSWorker alloc] initWithWorkerRuntime:_jsRuntime nativeObjectsManager:nativeObjectsManager];
+    SCValdiJSWorker *rootWorker = _borrowedWorker ?: self;
+    [rootWorker beginBorrow];
+    return [[SCValdiJSWorker alloc] initWithWorkerRuntime:_jsRuntime
+                                     nativeObjectsManager:nativeObjectsManager
+                                           borrowedWorker:rootWorker];
 }
 
 - (void)dispose

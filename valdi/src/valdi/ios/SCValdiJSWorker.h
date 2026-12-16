@@ -17,6 +17,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (instancetype)initWithWorkerRuntime:(SCNValdiCoreJSRuntime*)runtime;
 
+@property (nonatomic, readonly) BOOL hasBorrowers;
+@property (nonatomic, readonly) NSUInteger borrowGeneration;
+@property (atomic, copy, nullable) void (^onIdle)(NSUInteger borrowGeneration);
+
+- (void)beginBorrow;
+- (void)endBorrow;
+
 @end
 
 NS_ASSUME_NONNULL_END

@@ -37,6 +37,10 @@ bool ValdiRuntimeTweaks::enableAccessibility() const {
     return getConfigKey("VALDI_ENABLE_ACCESSIBILITY_TRAITS");
 }
 
+bool ValdiRuntimeTweaks::enableTeardownIdleWorkerEvictionIos() const {
+    return getConfigKey("VALDI_ENABLE_TEARDOWN_IDLE_WORKER_EVICTION_IOS");
+}
+
 bool ValdiRuntimeTweaks::enableDeferredGC() const {
     return getConfigKey("VALDI_ENABLE_DEFERRED_GC");
 }
