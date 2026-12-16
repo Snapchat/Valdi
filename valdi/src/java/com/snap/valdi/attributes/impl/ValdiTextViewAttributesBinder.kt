@@ -4,6 +4,8 @@ import android.content.Context
 import android.view.ViewGroup
 import com.snap.valdi.attributes.AttributesBinder
 import com.snap.valdi.attributes.AttributesBindingContext
+import com.snap.valdi.attributes.impl.animations.ValdiAnimator
+import com.snap.valdi.views.TextViewUtils
 import com.snap.valdi.views.ValdiTextView
 
 class ValdiTextViewAttributesBinder(
@@ -21,5 +23,14 @@ class ValdiTextViewAttributesBinder(
             )
             textView
         })
+        attributesBindingContext.bindStringAttribute("textDirection", true, this::applyTextDirection, this::resetTextDirection)
+    }
+
+    fun applyTextDirection(view: ValdiTextView, value: String, animator: ValdiAnimator?) {
+        TextViewUtils.applyTextDirection(view, view.backingTextView, value)
+    }
+
+    fun resetTextDirection(view: ValdiTextView, animator: ValdiAnimator?) {
+        TextViewUtils.resetTextDirection(view, view.backingTextView)
     }
 }

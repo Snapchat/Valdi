@@ -46,6 +46,7 @@ class ValdiObjects: DrawableInfoProvider {
     var touchAreaInsets: RectF? = null
     override var borderRadii: BorderRadii? = null
     var isRightToLeft = false
+    var textDirectionFollowsLayout = false
     var calculatedX = 0
     var calculatedY = 0
     var calculatedWidth = 0

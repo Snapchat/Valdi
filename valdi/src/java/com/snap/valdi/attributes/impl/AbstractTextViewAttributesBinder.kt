@@ -16,6 +16,7 @@ import com.snap.valdi.attributes.impl.richtext.TextViewHelper
 import com.snap.valdi.exceptions.AttributeError
 import com.snap.valdi.logger.Logger
 import com.snap.valdi.utils.CoordinateResolver
+import com.snap.valdi.views.TextViewUtils
 import com.snap.valdi.views.ValdiTextBindableView
 import com.snapchat.client.valdi_core.AttributeType
 import com.snapchat.client.valdi_core.CompositeAttributePart
@@ -194,6 +195,22 @@ abstract class AbstractTextViewAttributesBinder<T>(
 
     fun resetTextOverflow(view: T, animator: ValdiAnimator?) {
         view.bindingTextView.ellipsize = TextUtils.TruncateAt.END
+    }
+
+    fun applyTextDirection(view: T, value: String, animator: ValdiAnimator?) {
+        TextViewUtils.applyTextDirection(view, view.bindingTextView, value)
+    }
+
+    fun resetTextDirection(view: T, animator: ValdiAnimator?) {
+        TextViewUtils.resetTextDirection(view, view.bindingTextView)
+    }
+
+    /**
+     * Binds the label `textDirection` attribute. Not part of [bindTextAttributes] because
+     * ValdiEditText shares that path and has its own `textDirection` with different values.
+     */
+    protected fun bindTextDirectionAttribute(attributesBindingContext: AttributesBindingContext<T>) {
+        attributesBindingContext.bindStringAttribute("textDirection", true, this::applyTextDirection, this::resetTextDirection)
     }
 
     /**

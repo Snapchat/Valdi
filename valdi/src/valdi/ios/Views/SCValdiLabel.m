@@ -58,6 +58,8 @@ static NSString *const kTextGradientLayoutKey = @"text_gradient";
     SCValdiProcessedText *_processedText;
     BOOL _updateOnLayout;
     SCValdiCustomUnderlineStyle *_customUnderlineStyle;
+    NSString *_textDirection;
+    BOOL _lastIsRightToLeft;
     BOOL _selectable;
     NSArray *_selection;
     id<SCValdiFunction> _onSelectionChange;
@@ -159,6 +161,11 @@ static NSString *const kTextGradientLayoutKey = @"text_gradient";
 
 - (BOOL)_needAttributedString
 {
+    // Plain UILabel text has no paragraph style to carry the base writing direction.
+    if (_textDirection != nil) {
+        return YES;
+    }
+
     // Plain UILabel text cannot carry the language attribute that selects strict line breaking.
     if (_fontAttributes.needAttributedString || [SCValdiFontAttributes strictJapaneseLineBreakingEnabled]) {
         return YES;
@@ -346,6 +353,7 @@ static NSString *const kTextGradientLayoutKey = @"text_gradient";
         _needAttributedTextUpdate = NO;
 
         BOOL isRightToLeft = self.valdiViewNode.isRightToLeft;
+        _lastIsRightToLeft = isRightToLeft;
         UITraitCollection *traitCollection = self.valdiContext.traitCollection;
 
         SCValdiFontAttributes *fontAttributes = [self fontAttributes];
@@ -371,7 +379,9 @@ static NSString *const kTextGradientLayoutKey = @"text_gradient";
 
             _processedText =
                 [SCValdiProcessedText processedTextWithAttributeValue:_textValue
-                                                           attributes:[fontAttributes resolveAttributesWithIsRightToLeft:isRightToLeft traitCollection:traitCollection]
+                                                           attributes:[self _resolvedTextAttributesWithFontAttributes:fontAttributes
+                                                                                                        isRightToLeft:isRightToLeft
+                                                                                                      traitCollection:traitCollection]
                                                         isRightToLeft:isRightToLeft
                                                           fontManager:_fontManager
                                                       traitCollection:traitCollection
@@ -439,7 +449,9 @@ static NSString *const kTextGradientLayoutKey = @"text_gradient";
                 self.textColor = fontAttributes.color;
             }
 
-            NSTextAlignment resolvedTextAlignment = [fontAttributes resolveTextAlignmentWithIsRightToLeft:isRightToLeft];
+            NSTextAlignment resolvedTextAlignment =
+                [SCValdiLabel valdi_resolvedAlignment:[fontAttributes resolveTextAlignmentWithIsRightToLeft:isRightToLeft]
+                                        isRightToLeft:isRightToLeft];
             if (self.textAlignment != resolvedTextAlignment) {
                 self.textAlignment = resolvedTextAlignment;
             }
@@ -506,6 +518,86 @@ static NSString *const kTextGradientLayoutKey = @"text_gradient";
     _textValue = textValue;
     _needAttributedTextUpdate = YES;
     [self setNeedsLayout];
+}
+
++ (NSWritingDirection)valdi_writingDirectionForTextDirection:(NSString *)textDirection isRightToLeft:(BOOL)isRightToLeft
+{
+    if ([textDirection isEqualToString:@"ltr"]) {
+        return NSWritingDirectionLeftToRight;
+    }
+    if ([textDirection isEqualToString:@"rtl"]) {
+        return NSWritingDirectionRightToLeft;
+    }
+    if ([textDirection isEqualToString:@"layout"]) {
+        return isRightToLeft ? NSWritingDirectionRightToLeft : NSWritingDirectionLeftToRight;
+    }
+    return NSWritingDirectionNatural;
+}
+
+/// UIKit resolves NSTextAlignmentNatural from the system locale, which ignores a `direction` set on a container.
+/// Labels resolve it from the node direction instead. Text inputs keep Natural on purpose, because it follows the
+/// keyboard language there, so this is not part of SCValdiFontAttributes.
++ (NSTextAlignment)valdi_resolvedAlignment:(NSTextAlignment)alignment isRightToLeft:(BOOL)isRightToLeft
+{
+    if (alignment == NSTextAlignmentNatural) {
+        return isRightToLeft ? NSTextAlignmentRight : NSTextAlignmentLeft;
+    }
+    return alignment;
+}
+
+- (NSDictionary<NSAttributedStringKey, id> *)_resolvedTextAttributesWithFontAttributes:(SCValdiFontAttributes *)fontAttributes
+                                                                         isRightToLeft:(BOOL)isRightToLeft
+                                                                       traitCollection:(UITraitCollection *)traitCollection
+{
+    NSDictionary<NSAttributedStringKey, id> *attributes = [fontAttributes resolveAttributesWithIsRightToLeft:isRightToLeft
+                                                                                              traitCollection:traitCollection];
+    NSParagraphStyle *existingStyle = ObjectAs(attributes[NSParagraphStyleAttributeName], NSParagraphStyle);
+    BOOL needsNaturalAlignmentResolved = existingStyle != nil && existingStyle.alignment == NSTextAlignmentNatural;
+    if (_textDirection == nil && !needsNaturalAlignmentResolved) {
+        return attributes;
+    }
+
+    NSMutableDictionary<NSAttributedStringKey, id> *resolved = [attributes mutableCopy] ?: [NSMutableDictionary new];
+    NSMutableParagraphStyle *paragraphStyle = [existingStyle mutableCopy];
+    if (paragraphStyle == nil) {
+        paragraphStyle = [NSMutableParagraphStyle new];
+        paragraphStyle.alignment = [SCValdiLabel valdi_resolvedAlignment:[fontAttributes resolveTextAlignmentWithIsRightToLeft:isRightToLeft]
+                                                           isRightToLeft:isRightToLeft];
+    } else {
+        paragraphStyle.alignment = [SCValdiLabel valdi_resolvedAlignment:paragraphStyle.alignment isRightToLeft:isRightToLeft];
+    }
+    if (_textDirection != nil) {
+        paragraphStyle.baseWritingDirection = [SCValdiLabel valdi_writingDirectionForTextDirection:_textDirection
+                                                                                     isRightToLeft:isRightToLeft];
+    }
+    resolved[NSParagraphStyleAttributeName] = [paragraphStyle copy];
+    return [resolved copy];
+}
+
+- (void)valdi_layoutDirectionDidChange:(BOOL)isRightToLeft
+{
+    if (_lastIsRightToLeft == isRightToLeft) {
+        return;
+    }
+    _lastIsRightToLeft = isRightToLeft;
+    // Alignment resolves from the node direction in every mode, not only "layout".
+    _needAttributedTextUpdate = YES;
+    [self setNeedsLayout];
+}
+
+- (BOOL)valdi_setTextDirection:(NSString *)textDirection
+{
+    if (textDirection != nil && ![@[ @"auto", @"layout", @"ltr", @"rtl" ] containsObject:textDirection]) {
+        return NO;
+    }
+    NSString *resolved = [textDirection isEqualToString:@"auto"] ? nil : textDirection;
+    if ((_textDirection == nil && resolved == nil) || [_textDirection isEqualToString:resolved]) {
+        return YES;
+    }
+    _textDirection = [resolved copy];
+    _needAttributedTextUpdate = YES;
+    [self setNeedsLayout];
+    return YES;
 }
 
 - (void)valdi_setCustomUnderlineStyle:(SCValdiCustomUnderlineStyle *)customUnderlineStyle
@@ -656,6 +748,15 @@ static NSString *const kTextGradientLayoutKey = @"text_gradient";
         }
         resetBlock:^(SCValdiLabel *view, id<SCValdiAnimatorProtocol> animator) {
             [view valdi_setCustomUnderlineStyle:nil];
+        }];
+
+    [attributesBinder bindAttribute:@"textDirection"
+        invalidateLayoutOnChange:YES
+        withStringBlock:^BOOL(SCValdiLabel *view, NSString *attributeValue, id<SCValdiAnimatorProtocol> animator) {
+            return [view valdi_setTextDirection:attributeValue];
+        }
+        resetBlock:^(SCValdiLabel *view, id<SCValdiAnimatorProtocol> animator) {
+            [view valdi_setTextDirection:nil];
         }];
 
     [attributesBinder registerPreprocessorForAttribute:@"customUnderlineStyle" enableCache:YES withBlock:^id(id value) {

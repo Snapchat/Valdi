@@ -104,6 +104,7 @@ public:
     DECLARE_BOOLEAN_ATTRIBUTE(TextLayer, selectable)
 
     DECLARE_UNTYPED_ATTRIBUTE(TextLayer, selection)
+    DECLARE_STRING_ATTRIBUTE(TextLayer, textDirection)
 
     // NOLINTNEXTLINE(readability-identifier-naming, readability-convert-member-functions-to-static)
     Valdi::Result<Valdi::Void> apply_onSelectionChange(TextLayer& textLayer,

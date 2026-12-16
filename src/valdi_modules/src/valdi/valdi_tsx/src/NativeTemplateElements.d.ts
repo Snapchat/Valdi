@@ -1770,6 +1770,17 @@ export interface CommonLabel extends CommonTextAttributes {
   textAlign?: LabelTextAlign;
 
   /**
+   * Sets how the label resolves the paragraph (content) direction, independently of `textAlign`.
+   * - "auto": the first strong character of the text decides, with the locale breaking ties.
+   * - "layout": follows the label's layout direction, so mixed RTL/LTR text such as a name in
+   *   another script embedded in localized copy keeps the word order of the surrounding UI.
+   * - "ltr" / "rtl": forces the direction.
+   * Supported on iOS and Android. Other renderers ignore it.
+   * @default: "auto"
+   */
+  textDirection?: LabelTextDirection;
+
+  /**
    * Optionally adds a visual decoration effect to the label's text
    * @default: undefined
    */
@@ -2601,6 +2612,7 @@ export type TextFieldAutocapitalization = 'sentences' | 'words' | 'characters' |
 export type TextFieldAutocorrection = 'default' | 'none';
 export type TextFieldTextAlign = 'left' | 'center' | 'right';
 export type TextFieldTextDirection = 'ltr' | 'rtl' | 'locale';
+export type LabelTextDirection = 'auto' | 'layout' | 'ltr' | 'rtl';
 export type TextFieldReturnKeyText = 'done' | 'go' | 'join' | 'next' | 'search' | 'send' | 'continue';
 export type TextFieldKeyboardAppearance = 'default' | 'dark' | 'light';
 export type TextFieldContentType =

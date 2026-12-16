@@ -110,7 +110,8 @@
         "selection": "[number, number] (optional)",
         "textAlign": "TextFieldTextAlign (optional)",
         "textDirection": "TextFieldTextDirection (optional)",
-        "tintColor": "Color (optional)"
+        "tintColor": "Color (optional)",
+        "valueEditCount": "number (optional)"
       }
     },
     "CommonLabel": {
@@ -129,7 +130,8 @@
         "selectable": "boolean (optional)",
         "selection": "[number, number] (optional)",
         "textAlign": "LabelTextAlign (optional)",
-        "textDecoration": "LabelTextDecoration (optional)"
+        "textDecoration": "LabelTextDecoration (optional)",
+        "textDirection": "LabelTextDirection (optional)"
       }
     },
     "CommonTextAttributes": {
@@ -176,6 +178,7 @@
     "EditTextEvent": {
       "extends": [],
       "properties": {
+        "editCount": "number (optional)",
         "selectionEnd": "number",
         "selectionStart": "number",
         "text": "string"
@@ -650,6 +653,7 @@
     "LabelFontWeight": "'light' | 'normal' | 'medium' | 'demi-bold' | 'bold' | 'black'",
     "LabelTextAlign": "'left' | 'right' | 'center' | 'justified'",
     "LabelTextDecoration": "'none' | 'strikethrough' | 'underline' | 'dashed-underline' | 'dotted-underline'",
+    "LabelTextDirection": "'auto' | 'layout' | 'ltr' | 'rtl'",
     "LabelValue": "string | AttributedText",
     "LayoutAccessibilityCategory": "| 'auto' | 'view' | 'text' | 'button' | 'image' | 'image-button' | 'input' | 'header' | 'link' | 'checkbox' | 'radio' | 'keyboard-key'",
     "LayoutAccessibilityNavigation": "'auto' | 'passthrough' | 'leaf' | 'cover' | 'group' | 'ignored'",

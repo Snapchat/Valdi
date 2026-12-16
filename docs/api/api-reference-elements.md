@@ -993,6 +993,13 @@ All properties from [Layout Attributes](#layout), plus:
   - In RTL locales, "right" will align text to the left of the label's bounds
 - Default: `'left'`
 
+**`textDirection`**: `'auto' | 'layout' | 'ltr' | 'rtl'` (iOS and Android)
+- Set how the label resolves the paragraph direction of its text, independently of `textAlign`.
+- `'auto'`: the first strong character of the text decides, the locale breaks ties.
+- `'layout'`: follows the label's layout direction. Keeps the word order of localized copy that embeds text in another script (e.g. an Arabic name in an English sentence).
+- `'ltr'` / `'rtl'`: force the direction.
+- Default: `'auto'`
+
 **`textDecoration`**: `'none' | 'strikethrough' | 'underline' | 'dashed-underline' | 'dotted-underline'`
 - Optionally adds a visual decoration effect to the label's text.
 - Default: `undefined`
@@ -1675,6 +1682,7 @@ type LayoutAccessibilityNavigation =
 ```typescript
 type LabelTextDecoration = 'none' | 'strikethrough' | 'underline' | 'dashed-underline' | 'dotted-underline';
 type LabelTextAlign = 'left' | 'right' | 'center' | 'justified';
+type LabelTextDirection = 'auto' | 'layout' | 'ltr' | 'rtl';
 type LabelFontWeight = 'light' | 'normal' | 'medium' | 'demi-bold' | 'bold' | 'black';
 type LabelFontStyle = 'normal' | 'italic';
 ```

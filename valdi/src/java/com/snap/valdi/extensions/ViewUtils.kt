@@ -34,6 +34,7 @@ import com.snap.valdi.utils.InternedString
 import com.snap.valdi.utils.Ref
 import com.snap.valdi.views.ValdiClippableView
 import com.snap.valdi.views.ValdiForegroundHolder
+import com.snap.valdi.views.TextViewUtils
 import com.snap.valdi.views.ValdiTextViewBase
 import com.snap.valdi.views.touches.ValdiGestureRecognizer
 import com.snap.valdi.views.touches.GestureRecognizers
@@ -384,12 +385,24 @@ object ViewUtils {
         return view.valdiForeground === drawable
     }
 
+    fun setTextDirectionFollowsLayout(view: View, follows: Boolean) {
+        getOrCreateValdiObjects(view).textDirectionFollowsLayout = follows
+    }
+
     fun isRightToLeft(view: View): Boolean {
         return getOptionalValdiObjects(view)?.isRightToLeft ?: false
     }
 
     fun setIsRightToLeft(view: View, isRightToLeft: Boolean) {
-        getOrCreateValdiObjects(view).isRightToLeft = isRightToLeft
+        val objects = getOrCreateValdiObjects(view)
+        objects.isRightToLeft = isRightToLeft
+
+        if (objects.textDirectionFollowsLayout) {
+            val followingTextView = if (view is ValdiTextViewBase) view.backingTextView else view as? android.widget.TextView
+            if (followingTextView != null) {
+                TextViewUtils.applyLayoutTextDirection(followingTextView, isRightToLeft)
+            }
+        }
 
         if (!enableTextAlignmentForRTL) {
             return;

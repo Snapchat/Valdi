@@ -32,4 +32,20 @@
     objc_setAssociatedObject(self, @selector(valdiViewNode), valdiViewNode, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
+- (UIUserInterfaceLayoutDirection)valdi_layoutDirection
+{
+    for (UIView *view = self; view != nil; view = view.superview) {
+        id<SCValdiViewNodeProtocol> node = view.valdiViewNode;
+        if (node != nil) {
+            return node.isRightToLeft ? UIUserInterfaceLayoutDirectionRightToLeft : UIUserInterfaceLayoutDirectionLeftToRight;
+        }
+    }
+    return self.effectiveUserInterfaceLayoutDirection;
+}
+
+- (BOOL)valdi_isRightToLeft
+{
+    return self.valdi_layoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+}
+
 @end

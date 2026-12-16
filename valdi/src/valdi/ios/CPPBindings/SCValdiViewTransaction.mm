@@ -34,6 +34,11 @@
 
 #import "valdi_core/SCNValdiCoreAnimator+Private.h"
 
+// Views that resolve text from the layout direction (SCValdiLabel) opt in to hear about changes.
+@protocol SCValdiLayoutDirectionObserving <NSObject>
+- (void)valdi_layoutDirectionDidChange:(BOOL)isRightToLeft;
+@end
+
 namespace ValdiIOS {
 
 static void addCrossfadeAnimationIfNeeded(UIView *parentView, const Valdi::Ref<Valdi::Animator> &animator) {
@@ -167,6 +172,10 @@ ViewTransaction::~ViewTransaction() = default;
         UIView *uiView = toUIView(view);
         if (!uiView) {
             return;
+        }
+
+        if ([uiView respondsToSelector:@selector(valdi_layoutDirectionDidChange:)]) {
+            [(id<SCValdiLayoutDirectionObserving>)uiView valdi_layoutDirectionDidChange:isRightToLeft];
         }
 
         SCValdiViewLayout calculatedLayout =

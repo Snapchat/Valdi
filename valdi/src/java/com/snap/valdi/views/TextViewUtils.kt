@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import com.snap.valdi.exceptions.AttributeError
 import com.snap.valdi.extensions.ViewUtils
 import com.snap.valdi.utils.ValdiTextDirectionHeuristic
 
@@ -28,6 +29,37 @@ object TextViewUtils {
                     ViewGroup.LayoutParams.WRAP_CONTENT
             )
         }
+    }
+
+    /**
+     * Applies the label `textDirection` attribute. [owner] is the view the Valdi node is bound to and
+     * [textView] the TextView that renders the text; they are the same view for host-app text views.
+     * "layout" follows the node's resolved layout direction, which [ViewUtils.setIsRightToLeft] keeps
+     * current.
+     */
+    fun applyTextDirection(owner: View, textView: TextView, value: String) {
+        val explicitDirection = when (value) {
+            "auto" -> View.TEXT_DIRECTION_LOCALE
+            "ltr" -> View.TEXT_DIRECTION_LTR
+            "rtl" -> View.TEXT_DIRECTION_RTL
+            "layout" -> null
+            else -> throw AttributeError("Invalid textDirection value: $value")
+        }
+        ViewUtils.setTextDirectionFollowsLayout(owner, explicitDirection == null)
+        if (explicitDirection != null) {
+            textView.textDirection = explicitDirection
+        } else {
+            applyLayoutTextDirection(textView, ViewUtils.isRightToLeft(owner))
+        }
+    }
+
+    fun resetTextDirection(owner: View, textView: TextView) {
+        ViewUtils.setTextDirectionFollowsLayout(owner, false)
+        textView.textDirection = View.TEXT_DIRECTION_LOCALE
+    }
+
+    fun applyLayoutTextDirection(textView: TextView, isRightToLeft: Boolean) {
+        textView.textDirection = if (isRightToLeft) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
     }
 
     fun isFirstStrongTextDirectionEnabled(view: View): Boolean {

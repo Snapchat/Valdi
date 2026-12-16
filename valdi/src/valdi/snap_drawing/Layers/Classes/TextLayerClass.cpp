@@ -203,6 +203,7 @@ void TextLayerClass::bindAttributes(Valdi::AttributesBindingContext& binder) {
 
     BIND_BOOLEAN_ATTRIBUTE(TextLayer, selectable, false);
     BIND_UNTYPED_ATTRIBUTE(TextLayer, selection, false);
+    BIND_STRING_ATTRIBUTE(TextLayer, textDirection, false);
     BIND_FUNCTION_ATTRIBUTE(TextLayer, onSelectionChange);
 
     REGISTER_PREPROCESSOR(font, true);
@@ -558,6 +559,9 @@ IMPLEMENT_UNTYPED_ATTRIBUTE(
 IMPLEMENT_BOOLEAN_ATTRIBUTE(TextLayer, selectable, { return Valdi::Void(); }, {})
 
 IMPLEMENT_UNTYPED_ATTRIBUTE(TextLayer, selection, { return Valdi::Void(); }, {})
+
+// Paragraph direction is only controlled by the native iOS and Android renderers.
+IMPLEMENT_STRING_ATTRIBUTE(TextLayer, textDirection, { return Valdi::Void(); }, {})
 
 Valdi::Result<Valdi::Void> TextLayerClass::apply_onSelectionChange(TextLayer& /*textLayer*/,
                                                                    const Valdi::Ref<Valdi::ValueFunction>& /*value*/,

@@ -19,6 +19,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (strong, nonatomic, nullable) id<SCValdiViewNodeProtocol> valdiViewNode;
 
+/// The layout direction this view lays out in: the direction of the nearest Valdi view node at or above
+/// the view. It differs from `effectiveUserInterfaceLayoutDirection` when a container sets `direction`,
+/// because UIKit only knows the system direction. Outside a Valdi hierarchy it returns the UIKit direction.
+@property (nonatomic, readonly) UIUserInterfaceLayoutDirection valdi_layoutDirection;
+
+@property (nonatomic, readonly) BOOL valdi_isRightToLeft;
+
 @end
 
 NS_ASSUME_NONNULL_END

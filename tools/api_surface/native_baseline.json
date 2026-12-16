@@ -940,6 +940,7 @@
     "com.snap.valdi.attributes.impl.AbstractTextViewAttributesBinder": {
       "bindings": [
         "fontAttributes",
+        "textDirection",
         "textGradient",
         "textOverflow",
         "textShadow",
@@ -949,6 +950,9 @@
       "members": {
         "applyFontAttributes": [
           "fun applyFontAttributes(view: T, value: Any?, animator: ValdiAnimator?)"
+        ],
+        "applyTextDirection": [
+          "fun applyTextDirection(view: T, value: String, animator: ValdiAnimator?)"
         ],
         "applyTextGradient": [
           "fun applyTextGradient(view: T, value: Array<Any>, animator: ValdiAnimator?)"
@@ -965,6 +969,9 @@
         "bindTextAttributes": [
           "protected fun bindTextAttributes(attributesBindingContext: AttributesBindingContext<T>)"
         ],
+        "bindTextDirectionAttribute": [
+          "protected fun bindTextDirectionAttribute(attributesBindingContext: AttributesBindingContext<T>)"
+        ],
         "coordinateResolver": [
           "protected val coordinateResolver"
         ],
@@ -979,6 +986,9 @@
         ],
         "resetFontAttributes": [
           "fun resetFontAttributes(view: T, animator: ValdiAnimator?)"
+        ],
+        "resetTextDirection": [
+          "fun resetTextDirection(view: T, animator: ValdiAnimator?)"
         ],
         "resetTextGradient": [
           "fun resetTextGradient(view: T, animator: ValdiAnimator?)"
@@ -1054,7 +1064,8 @@
         "selectable",
         "textDirection",
         "tintColor",
-        "value"
+        "value",
+        "valueEditCount"
       ],
       "declaration": "class EditTextAttributesBinder(private val context: Context, private val fontManager: FontManager, private val defaultAttributes: FontAttributes, private val resetSelectionMatchesIos: Boolean, private val logger: Logger): AttributesBinder<ValdiEditText>",
       "members": {
@@ -1337,9 +1348,18 @@
       "members": {}
     },
     "com.snap.valdi.attributes.impl.ValdiTextViewAttributesBinder": {
-      "bindings": [],
+      "bindings": [
+        "textDirection"
+      ],
       "declaration": "class ValdiTextViewAttributesBinder(private val context: Context): AttributesBinder<ValdiTextView>",
-      "members": {}
+      "members": {
+        "applyTextDirection": [
+          "fun applyTextDirection(view: ValdiTextView, value: String, animator: ValdiAnimator?)"
+        ],
+        "resetTextDirection": [
+          "fun resetTextDirection(view: ValdiTextView, animator: ValdiAnimator?)"
+        ]
+      }
     },
     "com.snap.valdi.attributes.impl.ValdiTextViewBackgroundEffects": {
       "bindings": [],
@@ -2879,6 +2899,9 @@
         "updateTextAnimationGroupRegistration": [
           "fun updateTextAnimationGroupRegistration()"
         ],
+        "valueEditCount": [
+          "var valueEditCount: Int?"
+        ],
         "viewNode": [
           "var viewNode: IValdiViewNode?"
         ]
@@ -2914,6 +2937,9 @@
         ],
         "isTextValueEqual": [
           "fun isTextValueEqual(valdiText: Any?, viewText: CharSequence): Boolean"
+        ],
+        "isValueBehindUserEdits": [
+          "fun isValueBehindUserEdits(valueEditCount: Int?, userEditCount: Int): Boolean"
         ],
         "lastMeasuredFontAttributes": [
           "var lastMeasuredFontAttributes: FontAttributes?"
@@ -3241,8 +3267,20 @@
       "bindings": [],
       "declaration": "object TextViewUtils",
       "members": {
+        "applyLayoutTextDirection": [
+          "fun applyLayoutTextDirection(textView: TextView, isRightToLeft: Boolean)"
+        ],
+        "applyTextDirection": [
+          "fun applyTextDirection(owner: View, textView: TextView, value: String)"
+        ],
         "configure": [
           "fun configure(textView: TextView)"
+        ],
+        "isFirstStrongTextDirectionEnabled": [
+          "fun isFirstStrongTextDirectionEnabled(view: View): Boolean"
+        ],
+        "resetTextDirection": [
+          "fun resetTextDirection(owner: View, textView: TextView)"
         ],
         "resolveEmptyTextHeightMeasureSpec": [
           "fun resolveEmptyTextHeightMeasureSpec(heightMeasureSpec: Int): Int"
@@ -3450,6 +3488,9 @@
         "editTextOwner": [
           "protected val editTextOwner: ValdiEditText?"
         ],
+        "firstStrongTextDirectionOverride": [
+          "var firstStrongTextDirectionOverride: Boolean?"
+        ],
         "isSettingTextCount": [
           "protected var isSettingTextCount"
         ],
@@ -3498,6 +3539,9 @@
         "refreshTextAndSelection": [
           "fun refreshTextAndSelection()"
         ],
+        "resetUserEditCount": [
+          "fun resetUserEditCount()"
+        ],
         "selectTextOnFocus": [
           "var selectTextOnFocus: Boolean"
         ],
@@ -3535,6 +3579,9 @@
         ],
         "textHolder": [
           "lateinit var textHolder: ValdiTextHolder"
+        ],
+        "userEditCount": [
+          "var userEditCount"
         ],
         "valdiInputType": [
           "var valdiInputType: Int"
@@ -3663,7 +3710,11 @@
     "com.snap.valdi.views.ValdiLabelBackingTextView": {
       "bindings": [],
       "declaration": "class ValdiLabelBackingTextView(context: Context): TextView(context), ValdiTouchTarget",
-      "members": {}
+      "members": {
+        "firstStrongTextDirectionOverride": [
+          "var firstStrongTextDirectionOverride: Boolean?"
+        ]
+      }
     },
     "com.snap.valdi.views.ValdiMeasurer": {
       "bindings": [],
@@ -4079,7 +4130,8 @@
           "const val EXPECTED_SELECTION_DATA_SIZE"
         ],
         "callSelectionChangeCallback": [
-          "fun callSelectionChangeCallback(callback: ValdiFunction?, text: CharSequence, selectionStart: Int, selectionEnd: Int)"
+          "fun callSelectionChangeCallback(callback: ValdiFunction?, text: CharSequence, selectionStart: Int, selectionEnd: Int)",
+          "fun callSelectionChangeCallback(callback: ValdiFunction?, text: CharSequence, selectionStart: Int, selectionEnd: Int, editCount: Int?)"
         ],
         "notifySelectionChanged": [
           "fun notifySelectionChanged(view: View, selectionStart: Int, selectionEnd: Int)"
@@ -5255,6 +5307,7 @@
         "selectable",
         "selection",
         "shadowAttributes",
+        "textDirection",
         "textGradient",
         "value"
       ],
