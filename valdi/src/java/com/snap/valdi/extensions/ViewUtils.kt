@@ -429,11 +429,11 @@ object ViewUtils {
             } else {
                 View.LAYOUT_DIRECTION_LTR
             }
-            
-            // Only set if changed to avoid potential invalidation overhead
-            if (textView.layoutDirection != targetDirection) {
-                textView.layoutDirection = targetDirection
-            }
+
+            // Don't compare with textView.layoutDirection: it is the resolved direction, and a view that is not
+            // attached yet reports LTR, so an LTR node would skip this and later inherit RTL from an RTL system.
+            // View.setLayoutDirection ignores a repeat of the same value.
+            textView.layoutDirection = targetDirection
         }
     }
 

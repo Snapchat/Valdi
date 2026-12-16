@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.text.Layout
 import android.view.View
+import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider.getApplicationContext
 import com.snap.valdi.attributes.impl.ValdiTextViewAttributesBinder
 import com.snap.valdi.exceptions.AttributeError
@@ -268,6 +269,47 @@ internal class ValdiLabelTextDirectionTest {
         view.backing.measure(widthSpec, heightSpec)
 
         assertEquals(Layout.DIR_LEFT_TO_RIGHT, view.backing.layout.getParagraphDirection(0))
+    }
+
+    // Alignment follows the node direction, including an LTR node inside an RTL system.
+
+    private fun measuredAlignment(view: ValdiTextView, parentDirection: Int): Layout.Alignment {
+        val parent = FrameLayout(context)
+        parent.layoutDirection = parentDirection
+        view.backing.text = "Sara and 3 others"
+        parent.addView(view)
+        // Measure from the root so layout direction resolves down the hierarchy, as in a real layout pass.
+        parent.measure(
+            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.AT_MOST),
+        )
+        return view.backing.layout.alignment
+    }
+
+    @Test
+    fun ltrNodeAlignsLeftWhenItIsAttachedUnderAnRtlSystem() {
+        val view = label()
+        // The runtime pushes the node direction on every frame, before the view is attached.
+        ViewUtils.setIsRightToLeft(view, false)
+
+        assertEquals(Layout.Alignment.ALIGN_LEFT, measuredAlignment(view, View.LAYOUT_DIRECTION_RTL))
+    }
+
+    @Test
+    fun rtlNodeAlignsRightWhenItIsAttachedUnderAnLtrSystem() {
+        val view = label()
+        ViewUtils.setIsRightToLeft(view, true)
+
+        assertEquals(Layout.Alignment.ALIGN_RIGHT, measuredAlignment(view, View.LAYOUT_DIRECTION_LTR))
+    }
+
+    @Test
+    fun nodeDirectionStillWinsWhenAnLtrNodeIsPushedAgain() {
+        val view = label()
+        ViewUtils.setIsRightToLeft(view, false)
+        ViewUtils.setIsRightToLeft(view, false)
+
+        assertEquals(Layout.Alignment.ALIGN_LEFT, measuredAlignment(view, View.LAYOUT_DIRECTION_RTL))
     }
 
     // Host-app text views (ComposerSnapTextView, ComposerEmojiTextView) share the same path.

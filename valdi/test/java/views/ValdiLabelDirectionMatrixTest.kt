@@ -56,12 +56,6 @@ internal class ValdiLabelDirectionMatrixTest {
         private fun dir(rtl: Boolean) = if (rtl) "rtl" else "ltr"
     }
 
-    private companion object {
-        // Alignment of an LTR node under an RTL system depends on ViewUtils.setIsRightToLeft always setting the
-        // raw layout direction, which a separate change makes. Paragraph direction does not.
-        const val CHECK_ALIGNMENT = false
-    }
-
     private val modes = listOf("auto", "layout", "ltr", "rtl")
     private val booleans = listOf(false, true)
     private lateinit var previousLocale: Locale
@@ -160,7 +154,7 @@ internal class ValdiLabelDirectionMatrixTest {
         if (actual.first != scenario.expectedParagraphRtl) {
             failures += "$label [$scenario] paragraph rtl=${actual.first}, expected ${scenario.expectedParagraphRtl}"
         }
-        if (CHECK_ALIGNMENT && actual.second != scenario.expectedAlignment) {
+        if (actual.second != scenario.expectedAlignment) {
             failures += "$label [$scenario] alignment=${actual.second}, expected ${scenario.expectedAlignment}"
         }
     }
