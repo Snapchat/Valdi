@@ -41,8 +41,7 @@ They check ordinary TypeScript, not the TSRX parser or renderer.
   ref can access. A portable handle is not the entire DOM node.
 - [PositionObserver](valdi_core/src/PositionObserver.d.ts) is also available
   through a module import. [AnchorHandler](valdi_octane/src/AnchorHandler.d.ts)
-  describes native link handling. Capability checks are declarations, not a
-  guarantee that a particular host implements a feature.
+  describes native link handling.
 
 ## Scope and attribution
 

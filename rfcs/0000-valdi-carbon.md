@@ -17,7 +17,7 @@ components keep their TSX semantics.
 This RFC proposes the [API declarations](carbon/api/) and behavior for review,
 not a switch to a new renderer.
 
-**[Download the interactive showcase and API reference](https://github.com/Snapchat/Valdi/raw/85ad50c0bb18068d13b21a0545fdf70022a56c58/valdi-carbon.zip)**
+**[Download the interactive showcase and API reference](https://github.com/Snapchat/Valdi/raw/58f878fdc5dc2c31b48f0928268dcfc5d4848afd/valdi-carbon.zip)**
 (9.7 MB ZIP). Unzip it and open `valdi-carbon.html` in a browser. The seven
 demos, source examples, mobile recordings and searchable API reference work
 offline. The download is a review aid, not part of the proposed SDK.
@@ -157,8 +157,7 @@ Type acceptance alone is not a promise of identical behavior. For example,
 `img.decoding` is a browser hint, and `embed-view` needs a native view factory.
 The reference must distinguish declarations, supported behavior and
 host-specific limitations. Standard browser APIs should retain the browser's
-implementation on web. A native capability must be available on the host
-before a component relies on it.
+implementation on web.
 
 The initial target is iOS and Android native views, the web DOM and supported
 SnapDrawing behavior on macOS. SnapDrawing can draw a tree without supplying
@@ -166,7 +165,7 @@ every platform control or media loader. Linux remains a development and test
 host; this proposal makes no new Linux shipping commitment. Server rendering,
 hydration and a general-purpose DOM on native are out of scope.
 
-### Adoption and delivery
+### Interoperability with existing TSX
 
 Keep a boundary between the two native element vocabularies. Mount a TSRX
 component in a TSX layout with `adaptOctaneComponent`, or register a TSX class
@@ -174,32 +173,25 @@ for use in TSRX with `adaptValdiComponent`. Each side measures its own subtree;
 inherited Element styles and keyed moves do not cross the boundary. The
 adapters are not a way to mix arbitrary primitives in a single document.
 
-Review the type environment and declarations first. Follow with independently
-testable changes for the compiler and editor, web mounting, native Element
-services and controls, and the adapters. Each implementation PR should link
-back here and identify the subset it enables. Use the native API version
-check (`supportsElementAPI()`) to choose an existing TSX fallback on older
-hosts. Significant changes to shared runtime paths also require the
+Significant changes to shared runtime paths require the
 [usual runtime tweaks](../CONTRIBUTING.md#safe-changes), defaulting to the old
-behavior, including on failures. A version check is not a rollback switch.
+behavior, including on failures.
 
 ## Automated test strategy
 
-These are acceptance criteria for the implementation PRs, not claims about
-what the declarations alone can run. Extend the following CI jobs:
+To verify the Carbon implementation, extend the following CI jobs:
 
 | Suite | Cases that must fail on a regression |
 | --- | --- |
 | Compiler Swift Unit Tests on macOS and companion tests on Linux | Compile matched Portable and Browser fixtures for TS, TSX and TSRX. Reject `document`, a transfer list and invalid handle methods in Portable; accept the DOM cases in Browser. Include a mixed dependency graph, source ranges, editor configuration and a type-library regeneration diff. |
 | Valdi CI: API Surface Check and smoke tests | Diff the reviewed API against generated declarations. Build a conventional TSX app and a Carbon app from a clean checkout. Verify that the default web entry point and existing TSX output do not change. |
 | Valdi CI: valdi_web Integration Test | In a browser, mount the counter, increment and reset it, reorder keyed rows, focus an input and observe a resize. Verify DOM identity and cleanup after unmount. Run the same portable fixture through the web bridge. |
-| Valdi CI: macOS C++ & Platform Tests and Snapshot Tests | Exercise native handle identity through culling, TSX adapter measurement, old-host fallback, layout invalidation and accessibility. Compare logical output and per-renderer images for flex, grid, wrapping, RTL, SVG and popovers. Use per-platform baselines for font and control differences. |
+| Valdi CI: macOS C++ & Platform Tests and Snapshot Tests | Exercise native handle identity through culling, TSX adapter measurement, layout invalidation and accessibility. Compare logical output and per-renderer images for flex, grid, wrapping, RTL, SVG and popovers. Use per-platform baselines for font and control differences. |
 | Android Instrumentation Tests and iOS platform tests | Drive real controls: type, edit a selection, activate, scroll, dismiss a popover and restore focus. Check event order and handle identity. Run Espresso and Objective-C integration coverage on import where it is not public. |
 | Valdi ASan and TSan Integration Tests | Destroy the owning context during pending observer delivery, effect cleanup and view recycling. Fail on a callback into a disposed context, leaked subscriptions, a race or invalid memory access. |
 
 Run native fixtures with the supported JS engines and with shared runtime
-tweaks both off and on. Test unsupported host versions separately from
-disabled tweaks. For screen readers, automate the projected accessibility
+tweaks both off and on. For screen readers, automate the projected accessibility
 tree and manually verify spoken order and focus recovery with VoiceOver and
 TalkBack; a tree assertion cannot establish what the user actually hears.
 
@@ -241,7 +233,5 @@ and explicit support notes are as important as matching names.
 - Should existing modules retain their current type environment until a major
   release, with Portable initially enabled only by explicit selection or for
   newly generated modules?
-- Which elements and Web API families must have full native coverage before
-  the first supported release, and which should remain experimental?
 - Which differences in timing, rendering and accessibility warrant a platform
   restriction in the type system rather than a documented behavior difference?

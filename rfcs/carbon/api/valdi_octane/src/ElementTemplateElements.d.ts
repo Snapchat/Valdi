@@ -708,7 +708,7 @@ export interface ImageElement extends Omit<FocusableElement<ImageElementHandle>,
 }
 
 export interface VideoElement extends Omit<FocusableElement<VideoElementHandle>, 'ref'> {
-  /** Keep other audio playing (default true). Omit unless supportsVideoAudioMixing() returns true. */
+  /** Keep other audio playing (default true). */
   'valdi-mixWithOthers'?: boolean;
   /** Stable logical playback handle; cleared when replaced or removed. */
   ref?: ElementHandleRef<VideoElementHandle>;
