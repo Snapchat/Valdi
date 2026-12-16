@@ -17,6 +17,9 @@ extension String {
             output.insert("_", at: 0)
         }
         let identifier = String(output)
+        if RustValidation.nonRawKeywords.contains(identifier) {
+            return "\(identifier)_"
+        }
         return RustValidation.keywords.contains(identifier) ? "r#\(identifier)" : identifier
     }
 

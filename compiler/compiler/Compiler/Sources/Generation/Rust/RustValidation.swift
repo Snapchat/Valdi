@@ -11,6 +11,9 @@ enum RustValidation {
         "union", "unsafe", "unsized", "use", "virtual", "where", "while", "yield",
     ]
 
+    // Keywords that rustc rejects as raw identifiers (`r#self` is an error), so they need another escape.
+    static let nonRawKeywords: Set<String> = ["Self", "crate", "self", "super"]
+
     static func validateDeclarationIsLocal(tsType: String,
                                            declarationIncludeDir: String?,
                                            moduleIncludeDir: String?,
