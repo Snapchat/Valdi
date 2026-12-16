@@ -62,6 +62,16 @@ final class RustCodeGeneratorTests: XCTestCase {
         }
     }
 
+    func testNullableStringsUseStringRefOnlyWhenNested() {
+        let optionalString = RustType.nullable(.string)
+        XCTAssertEqual(optionalString.rustBorrowedType, "Option<&str>")
+        XCTAssertEqual(optionalString.rustOwnedType, "Option<String>")
+        XCTAssertEqual(optionalString.rustNestedBorrowedType, "Option<valdi_core_rust::StringRef<'_>>")
+        XCTAssertEqual(
+            RustType.valueArray(optionalString).rustBorrowedType,
+            "valdi_core_rust::ArrayRef<'_, Option<valdi_core_rust::StringRef<'_>>>")
+    }
+
     func testRustTypesUseBorrowedModelsAndCollectionsForParameters() {
         let model = RustType.model(rust: "User", borrowed: "UserRef<'_>")
         XCTAssertEqual(model.rustOwnedType, "User")
