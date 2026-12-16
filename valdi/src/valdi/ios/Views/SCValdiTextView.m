@@ -274,6 +274,7 @@ static CGFloat SCValdiTextViewContentHeightForGravity(UITextView *textView,
     SCValdiTextGradientHelper *_textGradientHelper;
 
     SCValdiTextInputUnfocusReason _lastUnfocusReason;
+    NSString *_composingMeasureValue;
     /// YES if a focus request arrived before the view was attached to a window; applied in didMoveToWindow
     BOOL _pendingFocused;
 
@@ -488,6 +489,7 @@ static CGFloat SCValdiTextViewContentHeightForGravity(UITextView *textView,
     _textAnimationPartCount = 0;
     [_textView unmarkText];
     [_textView resignFirstResponder];
+    [self _setComposingValueForMeasurement:nil];
     _pendingFocused = NO;
     _lastUnfocusReason = SCValdiTextInputUnfocusReasonUnknown;
 
@@ -1014,6 +1016,7 @@ INTERNED_STRING_CONST("selection", SCValdiTextViewSelectionKey);
 INTERNED_STRING_CONST("selectionStart", SCValdiTextViewSelectionStartKey);
 INTERNED_STRING_CONST("selectionEnd", SCValdiTextViewSelectionEndKey);
 INTERNED_STRING_CONST("reason", SCValdiTextViewReasonKey);
+static NSString *const SCValdiTextViewComposingValueAttribute = @"imeComposingValue";
 
 static NSInteger SCValdiMarshallEditTextEvent(SCValdiMarshallerRef marshaller, UITextView *textView) {
     UITextPosition *origin = textView.beginningOfDocument;
@@ -1059,6 +1062,19 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
                     forInternedValdiAttribute:SCValdiTextViewValueKey()
                               inViewNode:self.valdiViewNode];
     SCValdiCallEvent(_onChange, _textView);
+}
+
+// IME marked text must not reach the `value` attribute: that also updates the JS element cache, and a
+// re-render with the stale state would push it back and break composition (COMPOSER-5546). This
+// native-owned attribute only feeds the measure delegate and is never sent to JS.
+- (void)_setComposingValueForMeasurement:(nullable NSString *)composingValue
+{
+    if (composingValue == _composingMeasureValue || [composingValue isEqualToString:_composingMeasureValue]) {
+        return;
+    }
+    _composingMeasureValue = [composingValue copy];
+    [self.valdiViewNode setValue:_composingMeasureValue forValdiAttribute:SCValdiTextViewComposingValueAttribute];
+    [self invalidateLayout];
 }
 
 #pragma mark - AttributedString management
@@ -1440,6 +1456,10 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
     _textValue = textValue;
     _needAttributedTextUpdate = YES;
     [self _updateAttributedTextIfNeeded];
+    if (_textView.markedTextRange == nil) {
+        // Assigning text programmatically drops marked text without calling textViewDidChange:.
+        [self _setComposingValueForMeasurement:nil];
+    }
     if (textValue != nil && ![oldTextValue isEqualToString:_textView.text]) {
         // Text changed programatically. Manually trigger delegate callback for selection change.
         // If the textValue is nil, it means we're resetting the binding and do not need to trigger events
@@ -1866,7 +1886,7 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
         fontAttributes = [fontAttributes
             fontAttributesBySettingLineBreakStrategy:[SCValdiFontAttributes lineBreakStrategyFromAttributeValue:lineBreakStrategy]];
     }
-    id text = [attributes valueForAttributeName:@"value"];
+    id text = [attributes valueForAttributeName:SCValdiTextViewComposingValueAttribute] ?: [attributes valueForAttributeName:@"value"];
     NSString *placeholder = ObjectAs([attributes valueForAttributeName:@"placeholder"], NSString);
     CGFloat backgroundEffectPadding = [attributes doubleValueForAttributeName:@"backgroundEffectPadding"];
 
@@ -2151,6 +2171,15 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
             SCValdiAnimatorTransitionWrap(animator, textView, { [textView valdi_setPlaceholder:nil]; });
         }];
 
+    // Set natively by -_setComposingValueForMeasurement:; bound only so the measure delegate can read it.
+    [attributesBinder bindAttribute:SCValdiTextViewComposingValueAttribute
+        invalidateLayoutOnChange:YES
+        withStringBlock:^BOOL(SCValdiTextView *textView, NSString *attributeValue, id<SCValdiAnimatorProtocol> animator) {
+            return YES;
+        }
+        resetBlock:^(SCValdiTextView *textView, id<SCValdiAnimatorProtocol> animator) {
+        }];
+
     [attributesBinder setMeasureDelegate:^CGSize(id<SCValdiViewLayoutAttributes> attributes,
                                                  CGSize maxSize,
                                                  UITraitCollection *traitCollection) {
@@ -2314,8 +2343,10 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
     // Skip during IME composition to avoid interfering with marked text
     if (textView.markedTextRange != nil) {
         _placeholder.hidden = textView.text.length > 0;
+        [self _setComposingValueForMeasurement:textView.text];
         return;
     }
+    [self _setComposingValueForMeasurement:nil];
 
     if (_onWillChange != nil) {
         SCValdiMarshallerScoped(marshaller, {
@@ -2399,6 +2430,7 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
 
 - (void)textViewDidEndEditing:(UITextView *)textView
 {
+    [self _setComposingValueForMeasurement:nil];
     if (textView && textView.window) {
         id<SCValdiViewNodeProtocol> viewNode = self.valdiViewNode;
         id<SCValdiContextProtocol> context = self.valdiContext;
