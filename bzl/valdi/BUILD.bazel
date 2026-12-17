@@ -40,6 +40,19 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 
+# Repo-wide default for valdi_module(strict_deps = ...). With "warn" or "error" a module's TS imports are checked
+# against its DIRECT deps instead of the transitive closure. Default "off" keeps today's behavior.
+string_flag(
+    name = "strict_deps",
+    build_setting_default = "off",
+    values = [
+        "off",
+        "warn",
+        "error",
+    ],
+    visibility = ["//visibility:public"],
+)
+
 # Flag to control the valdi compilation log level
 string_flag(
     name = "compilation_log_level",

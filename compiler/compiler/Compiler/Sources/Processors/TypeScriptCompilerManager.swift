@@ -405,6 +405,34 @@ final class TypeScriptCompilerManager {
             let message = "Found imports from undeclared dependencies in \(sourcePath): [\(undeclaredDependencies.joined(separator: ","))]. Please update the '\(thisModule.name)' module.yaml and specify the missing dependencies."
             throw CompilerError(message)
         }
+
+        try verifyStrictDependencies(item: item, thisModule: thisModule, importedModuleNames: Set(importedModuleNames))
+    }
+
+    private func verifyStrictDependencies(item: IntermediateTypeScriptItem, thisModule: CompilationItem.BundleInfo, importedModuleNames: Set<String>) throws {
+        let config = thisModule.strictDependencies
+        guard config.mode != .off else {
+            return
+        }
+
+        let violations = StrictDependencyVerifier.findViolations(moduleName: thisModule.name,
+                                                                 sourcePath: item.compilationItem.relativeProjectPath,
+                                                                 isTestFile: item.compilationItem.isTestItem,
+                                                                 importedModuleNames: importedModuleNames,
+                                                                 directDependencyNames: Set(thisModule.dependencies.map { $0.name }),
+                                                                 config: config)
+        switch config.mode {
+        case .off:
+            break
+        case .warn:
+            for violation in violations {
+                logger.warn(violation.message)
+            }
+        case .error:
+            if !violations.isEmpty {
+                throw CompilerError(violations.map { $0.message }.joined(separator: "\n"))
+            }
+        }
     }
 
     private func check(item: IntermediateTypeScriptItem, compileSequence: CompilationSequence) -> Promise<CompilationItem> {

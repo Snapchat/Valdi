@@ -226,6 +226,7 @@ class BundleManager {
         let disableHotReload = config["disable_hotreload"]?.bool ?? false
         let disableAnnotationProcessing = config["disable_annotation_processing"]?.bool ?? false
         let disableDependencyVerification = config["disable_dependency_verification"]?.bool ?? false
+        let strictDependencies = try StrictDependenciesConfig.parse(from: config)
         let disableCodeCoverage = config["disable_code_coverage"]?.bool ?? false
         let disableBazelBuildFileGeneration = config["bazel_build_file_generation_disabled"]?.bool ?? false
         let asyncStrictMode = config["async_strict_mode"]?.bool ?? false
@@ -351,6 +352,7 @@ class BundleManager {
                                                         disableHotReload: disableHotReload,
                                                         disableAnnotationProcessing: disableAnnotationProcessing,
                                                         disableDependencyVerification: disableDependencyVerification,
+                                                        strictDependencies: strictDependencies,
                                                         disableBazelBuildFileGeneration: disableBazelBuildFileGeneration,
                                                         asyncStrictMode: asyncStrictMode,
                                                         webNpmScope: webNpmScope,

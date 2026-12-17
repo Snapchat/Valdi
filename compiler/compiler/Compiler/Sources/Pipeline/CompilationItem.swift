@@ -240,6 +240,7 @@ struct CompilationItem {
         let disableHotReload: Bool
         let disableAnnotationProcessing: Bool
         let disableDependencyVerification: Bool
+        let strictDependencies: StrictDependenciesConfig
         let disableBazelBuildFileGeneration: Bool
         let asyncStrictMode: Bool
 
@@ -318,6 +319,7 @@ struct CompilationItem {
              disableHotReload: Bool,
              disableAnnotationProcessing: Bool,
              disableDependencyVerification: Bool,
+             strictDependencies: StrictDependenciesConfig = .off,
              disableBazelBuildFileGeneration: Bool,
              asyncStrictMode: Bool,
              webNpmScope: String,
@@ -358,6 +360,7 @@ struct CompilationItem {
             self.disableHotReload = disableHotReload
             self.disableAnnotationProcessing = disableAnnotationProcessing
             self.disableDependencyVerification = disableDependencyVerification
+            self.strictDependencies = strictDependencies
             self.disableBazelBuildFileGeneration = disableBazelBuildFileGeneration
             self.asyncStrictMode = asyncStrictMode
             self.webNpmScope = webNpmScope

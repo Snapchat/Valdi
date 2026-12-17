@@ -353,6 +353,19 @@ valdi_compiled = rule(
             doc = "Disable dependency verifications for this module",
             default = False,
         ),
+        "strict_deps": attr.string(
+            doc = "How strictly TS imports are checked against the module's DIRECT deps: 'off', 'warn' or 'error'. Empty means use the @valdi//bzl/valdi:strict_deps flag (default 'off').",
+            default = "",
+            values = ["", "off", "warn", "error"],
+        ),
+        "strict_deps_allowlist": attr.string_list(
+            doc = "Names of modules that may be imported without being a direct dep (per-module baseline). Only used when strict deps is 'warn' or 'error'.",
+            default = [],
+        ),
+        "_strict_deps_flag": attr.label(
+            doc = "Repo-wide default for strict_deps",
+            default = "@valdi//bzl/valdi:strict_deps",
+        ),
         "disable_hotreload": attr.bool(
             doc = "Disable hotreload from rebuilding this module",
             default = False,
@@ -510,7 +523,7 @@ def _invoke_valdi_compiler(ctx, module_name, module_yaml, enable_android = True,
         )
         explicit_image_asset_manifest_file = manifest_with_sizes_file
 
-    args = _prepare_arguments(ctx.actions.args(), ctx.attr.log_level[BuildSettingInfo].value, localization_mode, js_bytecode_format, config_yaml_file, explicit_input_list_file, explicit_image_asset_manifest_file, module_name, base_output_dir, disable_downloadable_assets, ctx.configuration.default_shell_env, prepared_upload_artifact_file, ctx.attr.inline_assets, valdi_copts, enable_web, ctx.attr.web_register_native_module_id_overrides, disable_minify_web, code_coverage, enable_android, enable_ios, emit_debug, emit_release, compiler_output_target)
+    args = _prepare_arguments(ctx.actions.args(), _compiler_log_level(ctx), localization_mode, js_bytecode_format, config_yaml_file, explicit_input_list_file, explicit_image_asset_manifest_file, module_name, base_output_dir, disable_downloadable_assets, ctx.configuration.default_shell_env, prepared_upload_artifact_file, ctx.attr.inline_assets, valdi_copts, enable_web, ctx.attr.web_register_native_module_id_overrides, disable_minify_web, code_coverage, enable_android, enable_ios, emit_debug, emit_release, compiler_output_target)
 
     compile_inputs = all_inputs + [config_yaml_file, explicit_input_list_file] + ([explicit_image_asset_manifest_file] if explicit_image_asset_manifest_file else [])
     if declared_processed_image_files:
@@ -1893,6 +1906,8 @@ compilation_mode: {compilation_mode}
         exclude_globs = _yaml_named_list("exclude_globs", attr.exclude_globs),
     )
 
+    module_def += _strict_deps_module_definition(ctx)
+
     if attr.native_language == "rust":
         module_def += "\nnative_language: rust"
 
@@ -1923,6 +1938,48 @@ compilation_mode: {compilation_mode}
             module_def += "\ndownloadable:\n  assets: true"
 
     return module_def
+
+def _resolve_strict_deps_mode(ctx):
+    """Returns 'off', 'warn' or 'error': the module's strict_deps attribute, or the repo-wide flag when unset."""
+    mode = ctx.attr.strict_deps
+    if not mode:
+        mode = ctx.attr._strict_deps_flag[BuildSettingInfo].value
+    return mode
+
+def _bazel_label_string(label):
+    """Label as a user would type it in BUILD files / buildozer ('@valdi//pkg:name' for the valdi repo)."""
+    if not label.workspace_name:
+        return "//{}:{}".format(label.package, label.name)
+
+    # Canonical repo names look like '+ext+valdi' or 'valdi+' (bzlmod, bazel_dep) or 'valdi' (WORKSPACE). Use the apparent name.
+    apparent = label.workspace_name.replace("~", "+").rstrip("+").split("+")[-1]
+    return "@{}//{}:{}".format(apparent, label.package, label.name)
+
+def _strict_deps_module_definition(ctx):
+    """module.yaml lines for strict deps. Empty when the mode is 'off', so module.yaml (and thus every cache key) is unchanged."""
+    mode = _resolve_strict_deps_mode(ctx)
+    if mode == "off":
+        return ""
+
+    labels = []
+    for dep in ctx.attr.deps:
+        for transitive_dep in [dep] + dep[ValdiModuleInfo].deps.to_list():
+            labels.append("{}={}".format(transitive_dep[ValdiModuleInfo].name, _bazel_label_string(transitive_dep.label)))
+
+    return "\n" + "\n".join([
+        "strict_dependencies: {}".format(mode),
+        "bazel_label: \"{}\"".format(_bazel_label_string(ctx.label)),
+        _yaml_named_list("strict_dependencies_allowlist", sorted(ctx.attr.strict_deps_allowlist)),
+        _yaml_named_list("strict_dependencies_labels", ["\"{}\"".format(l) for l in sorted(depset(labels).to_list())]),
+    ]) + "\n"
+
+def _compiler_log_level(ctx):
+    """The compiler runs at --log-level error, which hides warnings. Raise it to 'warn' for modules in strict_deps 'warn' mode
+    so their findings show up in the action output."""
+    log_level = ctx.attr.log_level[BuildSettingInfo].value
+    if log_level == "error" and _resolve_strict_deps_mode(ctx) == "warn":
+        return "warn"
+    return log_level
 
 def _yaml_named_list(name, items):
     if not items:

@@ -20,6 +20,7 @@ load(
     "IOS_OUTPUT_BASE",
     "IOS_SWIFT_SUFFIX",
 )
+load(":config.bzl", "STRICT_DEPS_BASELINE")
 load(":extract_rust_outputs.bzl", "extract_rust_crate", "extract_rust_link_params")
 load(":generate_android_manifest.bzl", "generate_android_manifest")
 load(":valdi_compiled.bzl", "valdi_compiled", _valdi_hotreload = "valdi_hotreload")
@@ -91,6 +92,8 @@ def valdi_module(
         has_android_exports = True,
         disable_code_coverage = False,
         disable_dependency_verification = False,
+        strict_deps = "",
+        strict_deps_allowlist = [],
         disable_hotreload = False,
         visibility = None,
         ios_language = "objc",
@@ -143,6 +146,11 @@ def valdi_module(
         disable_annotation_processing: Flag to disable annotation processing.
         async_strict_mode: When true, raise exceptions for sync calls made by native code.
         disable_dependency_verification: Flag to disable verification of module dependencies
+        strict_deps: "off", "warn" or "error". Check that TS imports only name DIRECT deps (deps + test_deps) instead of the
+            transitive closure. "" (default) takes the repo-wide @valdi//bzl/valdi:strict_deps flag, which defaults to "off".
+            Test files (under test/) may always import jasmine and valdi_test.
+        strict_deps_allowlist: Module names that may still be imported without being declared (baseline of existing
+            violations, shrink it over time). Merged with STRICT_DEPS_BASELINE in config.bzl.
         disable_code_coverage: Flag to disable code coverage reporting.
         disable_hotreload: Flag to disable hotreload
         ids_yaml: The YAML file containing the IDs.
@@ -249,6 +257,8 @@ def valdi_module(
         ios_language = ios_language if type(ios_language) == "list" else [ios_language],
         disable_code_coverage = disable_code_coverage,
         disable_dependency_verification = disable_dependency_verification,
+        strict_deps = strict_deps,
+        strict_deps_allowlist = strict_deps_allowlist + STRICT_DEPS_BASELINE.get("//{}:{}".format(native.package_name(), name), []),
         disable_hotreload = disable_hotreload,
         exclude_patterns = exclude_patterns,
         exclude_globs = exclude_globs,
