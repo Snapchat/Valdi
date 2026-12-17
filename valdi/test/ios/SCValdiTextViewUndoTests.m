@@ -427,7 +427,66 @@
               shouldChangeTextInRange:NSMakeRange(5, 0)
                       replacementText:@" world"],
                    @"an in-bounds edit past the limit must still be clamped by the delegate");
+    XCTAssertEqualObjects(self.textView.text, @"hello", @"the delegate must not set the text while UIKit is editing");
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
     XCTAssertEqualObjects(self.textView.text, @"hello ");
+}
+
+- (void)testDeferredClampIsDroppedWhenTheTextChangesFirst
+{
+    XCTAssertTrue([self.view valdi_setCharacterLimit:@(6)]);
+    id<UITextViewDelegate> delegate = (id<UITextViewDelegate>)self.view;
+    XCTAssertFalse([delegate textView:self.textView
+              shouldChangeTextInRange:NSMakeRange(5, 0)
+                      replacementText:@" world"]);
+    self.textView.selectedRange = NSMakeRange(self.textView.text.length, 0);
+    [self.textView.undoManager beginUndoGrouping];
+    [self.textView insertText:@"!"];
+    [self.textView.undoManager endUndoGrouping];
+    [self.view valdi_setValue:self.textView.text];
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+    XCTAssertEqualObjects(self.textView.text, @"hello!");
+}
+
+- (UIColor *)textColor
+{
+    return [self.textView.attributedText attribute:NSForegroundColorAttributeName atIndex:0 effectiveRange:NULL];
+}
+
+- (void)spinMainQueue
+{
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+}
+
+- (void)testAttributedClampIsAppliedAfterTheDelegateReturns
+{
+    [self enableAttributedTextWithColor:UIColor.redColor];
+    XCTAssertTrue([self.view valdi_setCharacterLimit:@(6)]);
+    [self spinMainQueue];
+    id<UITextViewDelegate> delegate = (id<UITextViewDelegate>)self.view;
+    XCTAssertFalse([delegate textView:self.textView
+              shouldChangeTextInRange:NSMakeRange(5, 0)
+                      replacementText:@" world"]);
+    XCTAssertEqualObjects(self.textView.text, @"hello");
+    [self spinMainQueue];
+    XCTAssertEqualObjects(self.textView.text, @"hello ");
+    XCTAssertEqualObjects([self textColor], UIColor.redColor);
+}
+
+- (void)testDeferredAttributedClampIsDroppedWhenTheStyleChangesFirst
+{
+    [self enableAttributedTextWithColor:UIColor.redColor];
+    XCTAssertTrue([self.view valdi_setCharacterLimit:@(6)]);
+    [self spinMainQueue];
+    id<UITextViewDelegate> delegate = (id<UITextViewDelegate>)self.view;
+    XCTAssertFalse([delegate textView:self.textView
+              shouldChangeTextInRange:NSMakeRange(5, 0)
+                      replacementText:@" world"]);
+    [self enableAttributedTextWithColor:UIColor.blueColor];
+    XCTAssertEqualObjects([self textColor], UIColor.blueColor);
+    [self spinMainQueue];
+    XCTAssertEqualObjects(self.textView.text, @"hello");
+    XCTAssertEqualObjects([self textColor], UIColor.blueColor);
 }
 
 #pragma mark - UIKit's typing group must survive a programmatic replacement

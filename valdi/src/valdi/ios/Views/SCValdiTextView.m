@@ -2310,23 +2310,40 @@ static void SCValdiCallEventWithReason(id<SCValdiFunction> function, UITextView 
         return NO;
     }
 
-    // Set the text to the clamped value if it violates formatting rules
+    // Set the text to the clamped value if it violates formatting rules. Deferred because setting it inside this
+    // delegate deadlocks UIKeyboardTaskQueue on iOS 27 when accepting an autocorrection.
     if ([self _needAttributedString]) {
         NSMutableAttributedString *mutableNewText = [textView.attributedText mutableCopy];
         [mutableNewText replaceCharactersInRange:range withAttributedString:[[NSAttributedString alloc] initWithString:text]];
         NSAttributedString *clampedText = SCValdiClampAttributedStringValue(mutableNewText, [_characterLimit integerValue], _ignoreNewlines);
         if(![mutableNewText.string isEqualToString:clampedText.string]) {
-            textView.attributedText = clampedText;
-            [self textViewDidChange:textView];
+            NSAttributedString *currentAttributedText = [textView.attributedText copy];
+            if (![clampedText isEqualToAttributedString:currentAttributedText]) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (![textView.attributedText isEqualToAttributedString:currentAttributedText]) {
+                        return;
+                    }
+                    textView.attributedText = clampedText;
+                    [self textViewDidChange:textView];
+                });
+            }
             return NO;
         }
     } else {
         NSString *newText = [textView.text stringByReplacingCharactersInRange:range withString:text];
         NSString *clampedText = SCValdiClampTextValueChanged(textView.text, text, range, [_characterLimit integerValue], _ignoreNewlines);
         if (![newText isEqualToString:clampedText]) {
-            textView.text = clampedText;
-            // Manually trigger the did change event to cause the event calls to fire
-            [self textViewDidChange:textView];
+            NSString *currentText = textView.text;
+            if (![clampedText isEqualToString:currentText]) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (![textView.text isEqualToString:currentText]) {
+                        return;
+                    }
+                    textView.text = clampedText;
+                    // Manually trigger the did change event to cause the event calls to fire
+                    [self textViewDidChange:textView];
+                });
+            }
             return NO;
         }
     }
