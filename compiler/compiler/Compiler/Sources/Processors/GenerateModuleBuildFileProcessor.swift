@@ -43,7 +43,6 @@ private struct ModuleBuildTargetConfig {
     let downloadableSources: Bool
     let androidClassPath: String?
     let androidExportStrings: Bool
-    let singleFileCodegen: Bool
     let hasIOSExports: Bool
     let hasAndroidExports: Bool
 
@@ -204,7 +203,6 @@ private struct ModuleBuildFile {
             android_output_target = \(androidOutputTargetString),
             srcs = \(srcGlobCallString),
             module_yaml = "module.yaml",
-            single_file_codegen = \(config.singleFileCodegen ? "True" : "False"),
         """)
 
         if !config.hasIOSExports || !config.hasAndroidExports {
@@ -645,7 +643,6 @@ final class GenerateModuleBuildFileProcessor: CompilationProcessor {
                                              downloadableSources: bundleInfo.downloadableSources,
                                              androidClassPath: bundleInfo.androidClassPath,
                                              androidExportStrings: bundleInfo.androidExportStrings,
-                                             singleFileCodegen: bundleInfo.singleFileCodegen,
                                              hasIOSExports: hasIOSExports,
                                              hasAndroidExports: hasAndroidExports,
                                              iosDeps: iosDeps,

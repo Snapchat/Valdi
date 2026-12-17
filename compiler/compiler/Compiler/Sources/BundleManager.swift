@@ -82,7 +82,7 @@ class BundleManager {
                                                     cppCodegenEnabled: false,
                                                     nativeLanguage: .cpp,
                                                     disableCodeCoverage: false,
-                                                    singleFileCodegen: false,
+                                                    singleFileCodegen: true,
                                                     compilationModeConfig: CompilationModeConfig(js: nil, jsBytecode: nil, native: nil),
                                                     compilationModeExplicit: false,
                                                     iosOutputTarget: .releaseReady,
@@ -344,7 +344,7 @@ class BundleManager {
 
         let relativeProjectPathPrefix = config["path_prefix"]?.string ?? "\(bundleName)/"
 
-        let singleFileCodegen = config["single_file_codegen"]?.bool ?? false
+        let singleFileCodegen = config["single_file_codegen"]?.bool ?? true
 
         let bundleInfo = try CompilationItem.BundleInfo(name: bundleName,
                                                         baseDir: resolvedBundleDir,
