@@ -3,7 +3,8 @@ use rust_codegen_test::__valdi_core::{
     ValdiStatus, Value, ValueKind, ValueRef, ffi_boundary,
 };
 use rust_codegen_test::{
-    Accumulator, AccumulatorProxy, AccumulatorRef, Boxed, BoxedRef, CalculatorModule,
+    Accumulator, AccumulatorOnChangeCallback, AccumulatorOnChangeCallbackFn, AccumulatorProxy,
+    AccumulatorRef, Boxed, BoxedRef, CalculatorModule, CalculatorModuleAbsentModuleTransformCallback,
     CalculatorModuleApplyCallbackCallbackRef, CalculatorModuleCallOptionalCallbackCallbackRef,
     CalculatorModuleEchoOptionalFutureReturnFuture,
     CalculatorModuleEchoOptionalFutureValueFutureRef,
@@ -12,7 +13,8 @@ use rust_codegen_test::{
     CalculatorModuleMakeResolvedFutureReturnFuture,
     CalculatorModuleMakeResolvedStringFutureReturnFuture,
     CalculatorModuleMakeResolvedVoidFutureReturnFuture,
-    CalculatorModuleObserveFutureValueFutureRef, CalculatorModuleStoreCallbackCallback,
+    CalculatorModuleObserveFutureValueFutureRef, CalculatorModuleOptionalModuleTransformCallback,
+    CalculatorModuleOptionalModuleTransformCallbackFn, CalculatorModuleStoreCallbackCallback,
     CalculatorModuleStoreCallbackCallbackRef, KeywordModel, KeywordModelRef, MultiplyInTypeScript,
     Operation, Point, PointRef, Unit, register_calculator,
 };
@@ -39,13 +41,65 @@ struct OffsetCallback {
     offset: f64,
 }
 
+struct ProxyChangeCallback {
+    offset: f64,
+}
+
+struct ModuleTransformCallback;
+
 impl CalculatorModuleMakeCallbackReturnCallbackFn for OffsetCallback {
     fn call(&self, value: f64) -> Result<f64, String> {
         Ok(value + self.offset)
     }
 }
 
+impl AccumulatorOnChangeCallbackFn for ProxyChangeCallback {
+    fn call(&self, value: f64) -> Result<f64, String> {
+        Ok(value + self.offset)
+    }
+}
+
+impl CalculatorModuleOptionalModuleTransformCallbackFn for ModuleTransformCallback {
+    fn call(&self, value: f64) -> Result<f64, String> {
+        Ok(value * 2.0)
+    }
+}
+
 impl AccumulatorProxy for RustAccumulator {
+    fn name(&self) -> Result<String, String> {
+        Ok(format!("Accumulator({})", self.value))
+    }
+
+    fn initial_count(&self) -> Result<f64, String> {
+        Ok(self.value)
+    }
+
+    fn enabled(&self) -> Result<bool, String> {
+        Ok(self.value > 0.0)
+    }
+
+    fn origin(&self) -> Result<Point, String> {
+        Ok(Point::new(
+            self.value,
+            "rust-proxy".to_owned(),
+            Some(self.value > 0.0),
+        ))
+    }
+
+    fn tag(&self) -> Result<Option<String>, String> {
+        Ok((self.value > 0.0).then(|| format!("seed-{}", self.value)))
+    }
+
+    fn on_change(&self) -> Result<Option<AccumulatorOnChangeCallback>, String> {
+        if self.value > 0.0 {
+            Ok(Some(AccumulatorOnChangeCallback::new(
+                ProxyChangeCallback { offset: self.value },
+            )?))
+        } else {
+            Ok(None)
+        }
+    }
+
     fn add(&self, value: f64) -> Result<f64, String> {
         Ok(self.value + value)
     }
@@ -56,6 +110,48 @@ impl AccumulatorProxy for RustAccumulator {
 }
 
 impl CalculatorModule for Calculator {
+    fn module_version(&self) -> Result<String, String> {
+        Ok("1.0.0".to_owned())
+    }
+
+    fn module_build(&self) -> Result<f64, String> {
+        Ok(42.0)
+    }
+
+    fn module_enabled(&self) -> Result<bool, String> {
+        Ok(true)
+    }
+
+    fn default_point(&self) -> Result<Point, String> {
+        Ok(Point::new(7.0, "default".to_owned(), Some(true)))
+    }
+
+    fn module_tags(&self) -> Result<Array<String>, String> {
+        Ok(Array::from_vec(vec!["rust".to_owned(), "valdi".to_owned()]))
+    }
+
+    fn optional_module_tag(&self) -> Result<Option<String>, String> {
+        Ok(Some("beta".to_owned()))
+    }
+
+    fn absent_module_tag(&self) -> Result<Option<String>, String> {
+        Ok(None)
+    }
+
+    fn optional_module_transform(
+        &self,
+    ) -> Result<Option<CalculatorModuleOptionalModuleTransformCallback>, String> {
+        Ok(Some(CalculatorModuleOptionalModuleTransformCallback::new(
+            ModuleTransformCallback,
+        )?))
+    }
+
+    fn absent_module_transform(
+        &self,
+    ) -> Result<Option<CalculatorModuleAbsentModuleTransformCallback>, String> {
+        Ok(None)
+    }
+
     fn add(&self, left: f64, right: f64) -> Result<f64, String> {
         Ok(left + right)
     }
@@ -125,6 +221,32 @@ impl CalculatorModule for Calculator {
 
     fn call_proxy(&self, proxy: AccumulatorRef<'_>, value: f64) -> Result<f64, String> {
         proxy.add(value)
+    }
+
+    fn describe_proxy(&self, proxy: AccumulatorRef<'_>) -> Result<String, String> {
+        let name = proxy.name()?;
+        let initial_count = proxy.initial_count()?;
+        let enabled = proxy.enabled()?;
+        let origin = proxy.origin()?;
+        Ok(format!(
+            "{name}:{initial_count}:{enabled}:{}:{}",
+            origin.x, origin.label
+        ))
+    }
+
+    fn read_proxy_tag(&self, proxy: AccumulatorRef<'_>) -> Result<Option<String>, String> {
+        proxy.tag()
+    }
+
+    fn call_proxy_on_change(
+        &self,
+        proxy: AccumulatorRef<'_>,
+        value: f64,
+    ) -> Result<Option<f64>, String> {
+        proxy
+            .on_change()?
+            .map(|callback| callback.call(value))
+            .transpose()
     }
 
     fn echo_optional_proxy(

@@ -1,8 +1,13 @@
 #include "valdi_modules/rust_codegen_test/rust_codegen_test_ffi.h"
+#include "valdi_core/cpp/JavaScript/ModuleFactoryRegistry.hpp"
 #include "valdi_core/cpp/Marshalling/RustValdi.hpp"
 #include "valdi_core/cpp/Utils/Marshaller.hpp"
 #include "valdi_core/cpp/Utils/Value.hpp"
+#include "valdi_core/cpp/Utils/ValueArray.hpp"
+#include "valdi_core/cpp/Utils/ValueMap.hpp"
 #include "valdi_core/cpp/Utils/ValueTypedArray.hpp"
+#include "valdi_core/cpp/Utils/ValueTypedObject.hpp"
+#include "valdi_core/cpp/Utils/ValueTypedProxyObject.hpp"
 
 #include <gtest/gtest.h>
 
@@ -28,14 +33,20 @@ void expectOk(ValdiRustStatus status) {
     if (status.code == 0) {
         return;
     }
-    const string_view message(reinterpret_cast<const char*>(status.message.data), status.message.len);
+    const string_view message =
+        status.message.data != nullptr && status.message.len != 0
+            ? string_view(reinterpret_cast<const char*>(status.message.data), status.message.len)
+            : string_view();
     ADD_FAILURE() << message;
     valdi_rust_buffer_drop(status.message);
 }
 
 void expectError(ValdiRustStatus status, string_view expectedMessage) {
     ASSERT_NE(status.code, 0);
-    const string_view message(reinterpret_cast<const char*>(status.message.data), status.message.len);
+    const string_view message =
+        status.message.data != nullptr && status.message.len != 0
+            ? string_view(reinterpret_cast<const char*>(status.message.data), status.message.len)
+            : string_view();
     EXPECT_EQ(message, expectedMessage);
     valdi_rust_buffer_drop(status.message);
 }
@@ -408,6 +419,473 @@ TEST(RustCodegenFfiTest, CallsRustThroughMarshallerAbiAndBalancesOwnedHandles) {
         valdi_rust_codegen_test_snap__valdi_modules__rust_codegen_test__calculatormodule_module_drop(module);
         EXPECT_EQ(valdi_rust_handle_live_count(), baseline) << "iteration " << iteration;
     }
+}
+
+enum class PropertyGetterFailureMode {
+    None,
+    ErrorMessage,
+    NullErrorBuffer,
+    NullErrorBufferWithNonZeroLen,
+    EmptyRustErrorMessage,
+    ZeroValuesPushed,
+    TwoValuesPushed,
+    TailErrorAfterPopulated,
+};
+
+struct OptionalCallbackState {
+    double multiplier = 3.0;
+    int* drops = nullptr;
+};
+
+ValdiRustStatus invokeOptionalCallback(void* instance, ValdiRustCall call) {
+    auto* state = static_cast<OptionalCallbackState*>(instance);
+    double arg = 0.0;
+    const auto status = valdi_rust_value_ref_get_number(valdi_rust_marshaller_get(call.marshaller, 0), &arg);
+    if (status.code != 0) {
+        return status;
+    }
+    valdi_rust_marshaller_push_number(call.marshaller, arg * state->multiplier);
+    return {0, {nullptr, 0, 0}};
+}
+
+void dropOptionalCallback(void* instance) {
+    auto* state = static_cast<OptionalCallbackState*>(instance);
+    if (state->drops != nullptr) {
+        ++(*state->drops);
+    }
+    delete state;
+}
+
+struct DoubleCallContext {
+    double arg = 0.0;
+    double result = 0.0;
+};
+
+ValdiRustStatus pushDoubleArgument(void* context, void* marshaller) {
+    valdi_rust_marshaller_push_number(marshaller, static_cast<DoubleCallContext*>(context)->arg);
+    return {0, {nullptr, 0, 0}};
+}
+
+ValdiRustStatus readDoubleResult(void* context, const void* marshaller, size_t index) {
+    return valdi_rust_value_ref_get_number(valdi_rust_marshaller_get(marshaller, index),
+                                           &static_cast<DoubleCallContext*>(context)->result);
+}
+
+void* registeredNonFunctionPointSchema() {
+    static void* schema = nullptr;
+    if (schema == nullptr) {
+        expectOk(valdi_rust_register_schema(
+            slice("c 'TestNonFunctionPoint'{'x':d, 'label':s}"),
+            ValdiRustSchemaKindClass,
+            {nullptr, 0},
+            &schema));
+    }
+    return schema;
+}
+
+struct NonFunctionProxyState {
+    double seed = 40.0;
+    bool hasTag = false;
+    bool hasOnChange = false;
+    PropertyGetterFailureMode failureMode = PropertyGetterFailureMode::None;
+    int* drops = nullptr;
+    int* callbackDrops = nullptr;
+};
+
+ValdiRustStatus invokeNonFunctionProxy(void* instance, size_t method, ValdiRustCall call) {
+    auto* state = static_cast<NonFunctionProxyState*>(instance);
+    if (method == 0) {
+        double arg = 0.0;
+        const auto status = valdi_rust_value_ref_get_number(valdi_rust_marshaller_get(call.marshaller, 0), &arg);
+        if (status.code != 0) {
+            return status;
+        }
+        valdi_rust_marshaller_push_number(call.marshaller, state->seed + arg);
+        return {0, {nullptr, 0, 0}};
+    }
+    if (method == 1) {
+        switch (state->failureMode) {
+            case PropertyGetterFailureMode::ErrorMessage:
+                return valdi_rust_status_error(slice("label getter failed"));
+            case PropertyGetterFailureMode::NullErrorBuffer:
+                return {1, {nullptr, 0, 0}};
+            case PropertyGetterFailureMode::NullErrorBufferWithNonZeroLen:
+                return {1, {nullptr, 5, 0}};
+            case PropertyGetterFailureMode::EmptyRustErrorMessage:
+                return valdi_rust_status_error(slice(""));
+            case PropertyGetterFailureMode::ZeroValuesPushed:
+                return {0, {nullptr, 0, 0}};
+            case PropertyGetterFailureMode::TwoValuesPushed:
+                valdi_rust_marshaller_push_string(call.marshaller, slice("first"));
+                valdi_rust_marshaller_push_string(call.marshaller, slice("second"));
+                return {0, {nullptr, 0, 0}};
+            case PropertyGetterFailureMode::None:
+            case PropertyGetterFailureMode::TailErrorAfterPopulated:
+                break;
+        }
+        valdi_rust_marshaller_push_string(call.marshaller, slice("counter-label"));
+        return {0, {nullptr, 0, 0}};
+    }
+    if (method == 2) {
+        valdi_rust_marshaller_push_number(call.marshaller, 42.5);
+        return {0, {nullptr, 0, 0}};
+    }
+    if (method == 3) {
+        valdi_rust_marshaller_push_bool(call.marshaller, 1);
+        return {0, {nullptr, 0, 0}};
+    }
+    if (method == 4) {
+        const auto arr = valdi_rust_marshaller_push_array(call.marshaller, 3);
+        valdi_rust_marshaller_push_number(call.marshaller, 1.0);
+        auto status = valdi_rust_marshaller_set_array_item(call.marshaller, arr, 0);
+        if (status.code != 0) {
+            return status;
+        }
+        valdi_rust_marshaller_push_number(call.marshaller, 2.0);
+        status = valdi_rust_marshaller_set_array_item(call.marshaller, arr, 1);
+        if (status.code != 0) {
+            return status;
+        }
+        valdi_rust_marshaller_push_number(call.marshaller, 39.0);
+        return valdi_rust_marshaller_set_array_item(call.marshaller, arr, 2);
+    }
+    if (method == 5) {
+        const auto map = valdi_rust_marshaller_push_map(call.marshaller, 2);
+        valdi_rust_marshaller_push_number(call.marshaller, 7.0);
+        auto status = valdi_rust_marshaller_put_map_property(call.marshaller, map, slice("x"));
+        if (status.code != 0) {
+            return status;
+        }
+        valdi_rust_marshaller_push_string(call.marshaller, slice("origin"));
+        return valdi_rust_marshaller_put_map_property(call.marshaller, map, slice("label"));
+    }
+    if (method == 6) {
+        if (state->hasTag) {
+            valdi_rust_marshaller_push_string(call.marshaller, slice("release-tag"));
+        } else {
+            valdi_rust_marshaller_push_undefined(call.marshaller);
+        }
+        return {0, {nullptr, 0, 0}};
+    }
+    if (method == 7) {
+        if (state->hasOnChange) {
+            ValdiRustHandle* callbackHandle = nullptr;
+            const auto status = valdi_rust_value_new_function(
+                new OptionalCallbackState{3.0, state->callbackDrops},
+                invokeOptionalCallback,
+                dropOptionalCallback,
+                &callbackHandle);
+            if (status.code != 0) {
+                return status;
+            }
+            valdi_rust_marshaller_push_value(call.marshaller, valdi_rust_value_borrow(callbackHandle));
+            valdi_rust_handle_release(callbackHandle);
+        } else {
+            valdi_rust_marshaller_push_undefined(call.marshaller);
+        }
+        return {0, {nullptr, 0, 0}};
+    }
+    if (method == 8) {
+        if (state->failureMode == PropertyGetterFailureMode::TailErrorAfterPopulated) {
+            return valdi_rust_status_error(slice("tail getter failed"));
+        }
+        valdi_rust_marshaller_push_string(call.marshaller, slice("tail-ok"));
+        return {0, {nullptr, 0, 0}};
+    }
+    return valdi_rust_status_error(slice("unexpected method index"));
+}
+
+void dropNonFunctionProxy(void* instance) {
+    auto* state = static_cast<NonFunctionProxyState*>(instance);
+    if (state->drops != nullptr) {
+        ++(*state->drops);
+    }
+    delete state;
+}
+
+TEST(RustCodegenFfiTest, RustProxyPopulatesNonFunctionPropertiesAndOptionalFunctions) {
+    const auto baseline = valdi_rust_handle_live_count();
+    const ValdiRustSchemaFunction dependencies[] = {registeredNonFunctionPointSchema};
+    void* schema = nullptr;
+    expectOk(valdi_rust_register_schema(
+        slice("c+ 'TestNonFunctionProxy'{'add':f|m|(d): d, 'label':s, 'count':d, 'enabled':b, 'scores':a<d>, "
+              "'origin':r:'TestNonFunctionPoint', 'tag':s?, 'onChange':f?|m|(d): d, 'tail':s}"),
+        ValdiRustSchemaKindClass,
+        {dependencies, 1},
+        &schema));
+
+    // Absent optional properties + primitive, array, and model properties.
+    {
+        int drops = 0;
+        int callbackDrops = 0;
+        ValdiRustHandle* proxyHandle = nullptr;
+        expectOk(valdi_rust_value_new_proxy(
+            schema,
+            9,
+            new NonFunctionProxyState{40.0, false, false, PropertyGetterFailureMode::None, &drops, &callbackDrops},
+            invokeNonFunctionProxy,
+            dropNonFunctionProxy,
+            &proxyHandle));
+        ValueHandle proxy(proxyHandle);
+
+        const void* addProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(proxy.borrow(), slice("add"), &addProp));
+        EXPECT_TRUE(static_cast<const Valdi::Value*>(addProp)->isFunction());
+        DoubleCallContext addCall{2.0, 0.0};
+        expectOk(valdi_rust_value_call_function(addProp, &addCall, pushDoubleArgument, readDoubleResult));
+        EXPECT_DOUBLE_EQ(addCall.result, 42.0);
+
+        const void* labelProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(proxy.borrow(), slice("label"), &labelProp));
+        EXPECT_EQ(valdi_rust_value_ref_kind(labelProp), ValdiRustValueKindString);
+        ValdiRustString labelStr{};
+        expectOk(valdi_rust_value_ref_get_string(labelProp, &labelStr));
+        EXPECT_EQ(string_view(reinterpret_cast<const char*>(labelStr.slice.data), labelStr.slice.len), "counter-label");
+        valdi_rust_buffer_drop(labelStr.owned);
+
+        const void* countProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(proxy.borrow(), slice("count"), &countProp));
+        EXPECT_EQ(valdi_rust_value_ref_kind(countProp), ValdiRustValueKindNumber);
+        double count = 0.0;
+        expectOk(valdi_rust_value_ref_get_number(countProp, &count));
+        EXPECT_DOUBLE_EQ(count, 42.5);
+
+        const void* enabledProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(proxy.borrow(), slice("enabled"), &enabledProp));
+        EXPECT_EQ(valdi_rust_value_ref_kind(enabledProp), ValdiRustValueKindBool);
+        uint8_t enabled = 0;
+        expectOk(valdi_rust_value_ref_get_bool(enabledProp, &enabled));
+        EXPECT_EQ(enabled, 1);
+
+        const void* scoresProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(proxy.borrow(), slice("scores"), &scoresProp));
+        size_t scoresLen = 0;
+        expectOk(valdi_rust_value_ref_array_len(scoresProp, &scoresLen));
+        EXPECT_EQ(scoresLen, 3u);
+        const void* lastScore = nullptr;
+        expectOk(valdi_rust_value_ref_array_get(scoresProp, 2, &lastScore));
+        double lastScoreValue = 0.0;
+        expectOk(valdi_rust_value_ref_get_number(lastScore, &lastScoreValue));
+        EXPECT_DOUBLE_EQ(lastScoreValue, 39.0);
+
+        const void* originProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(proxy.borrow(), slice("origin"), &originProp));
+        const void* originXProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(originProp, slice("x"), &originXProp));
+        double originX = 0.0;
+        expectOk(valdi_rust_value_ref_get_number(originXProp, &originX));
+        EXPECT_DOUBLE_EQ(originX, 7.0);
+        const void* originLabelProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(originProp, slice("label"), &originLabelProp));
+        ValdiRustString originLabel{};
+        expectOk(valdi_rust_value_ref_get_string(originLabelProp, &originLabel));
+        EXPECT_EQ(string_view(reinterpret_cast<const char*>(originLabel.slice.data), originLabel.slice.len), "origin");
+        valdi_rust_buffer_drop(originLabel.owned);
+
+        const void* tagProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(proxy.borrow(), slice("tag"), &tagProp));
+        EXPECT_EQ(valdi_rust_value_ref_kind(tagProp), ValdiRustValueKindUndefined);
+
+        const void* onChangeProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(proxy.borrow(), slice("onChange"), &onChangeProp));
+        EXPECT_EQ(valdi_rust_value_ref_kind(onChangeProp), ValdiRustValueKindUndefined);
+
+        proxy = ValueHandle();
+        EXPECT_EQ(drops, 1);
+        EXPECT_EQ(callbackDrops, 0);
+    }
+
+    // Present optional string and present optional callback (callable and cleanly dropped).
+    {
+        int drops = 0;
+        int callbackDrops = 0;
+        ValdiRustHandle* proxyHandle = nullptr;
+        expectOk(valdi_rust_value_new_proxy(
+            schema,
+            9,
+            new NonFunctionProxyState{40.0, true, true, PropertyGetterFailureMode::None, &drops, &callbackDrops},
+            invokeNonFunctionProxy,
+            dropNonFunctionProxy,
+            &proxyHandle));
+        ValueHandle proxy(proxyHandle);
+
+        const void* tagProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(proxy.borrow(), slice("tag"), &tagProp));
+        EXPECT_EQ(valdi_rust_value_ref_kind(tagProp), ValdiRustValueKindString);
+        ValdiRustString tagStr{};
+        expectOk(valdi_rust_value_ref_get_string(tagProp, &tagStr));
+        EXPECT_EQ(string_view(reinterpret_cast<const char*>(tagStr.slice.data), tagStr.slice.len), "release-tag");
+        valdi_rust_buffer_drop(tagStr.owned);
+
+        const void* onChangeProp = nullptr;
+        expectOk(valdi_rust_value_ref_get_property(proxy.borrow(), slice("onChange"), &onChangeProp));
+        EXPECT_TRUE(static_cast<const Valdi::Value*>(onChangeProp)->isFunction());
+        DoubleCallContext onChangeCall{14.0, 0.0};
+        expectOk(valdi_rust_value_call_function(onChangeProp, &onChangeCall, pushDoubleArgument, readDoubleResult));
+        EXPECT_DOUBLE_EQ(onChangeCall.result, 42.0);
+        EXPECT_EQ(callbackDrops, 0);
+
+        proxy = ValueHandle();
+        EXPECT_EQ(drops, 1);
+        EXPECT_EQ(callbackDrops, 1);
+    }
+
+    // Getter error paths (error string, null error buffer, empty Rust error, bad stack count, and
+    // mid-population failure after an optional callback was already stored) all propagate cleanly
+    // and drop every Rust instance exactly once without leaks or double-frees.
+    const struct {
+        PropertyGetterFailureMode mode;
+        bool hasOnChange;
+        string_view expectedError;
+        int expectedCallbackDrops;
+    } errorCases[] = {
+        {PropertyGetterFailureMode::ErrorMessage, false, "label getter failed", 0},
+        {PropertyGetterFailureMode::NullErrorBuffer, false, "", 0},
+        {PropertyGetterFailureMode::NullErrorBufferWithNonZeroLen, false, "", 0},
+        {PropertyGetterFailureMode::EmptyRustErrorMessage, false, "", 0},
+        {PropertyGetterFailureMode::ZeroValuesPushed, false, "Rust property getter did not produce exactly one Valdi value", 0},
+        {PropertyGetterFailureMode::TwoValuesPushed, false, "Rust property getter did not produce exactly one Valdi value", 0},
+        {PropertyGetterFailureMode::TailErrorAfterPopulated, true, "tail getter failed", 1},
+    };
+    for (const auto& errorCase : errorCases) {
+        int failedDrops = 0;
+        int failedCallbackDrops = 0;
+        ValdiRustHandle* failedHandle = nullptr;
+        expectError(
+            valdi_rust_value_new_proxy(
+                schema,
+                9,
+                new NonFunctionProxyState{
+                    40.0, true, errorCase.hasOnChange, errorCase.mode, &failedDrops, &failedCallbackDrops},
+                invokeNonFunctionProxy,
+                dropNonFunctionProxy,
+                &failedHandle),
+            errorCase.expectedError);
+        EXPECT_EQ(failedHandle, nullptr);
+        EXPECT_EQ(failedDrops, 1);
+        EXPECT_EQ(failedCallbackDrops, errorCase.expectedCallbackDrops);
+    }
+
+    EXPECT_EQ(valdi_rust_handle_live_count(), baseline);
+}
+
+int gNonFunctionModuleDrops = 0;
+int gNonFunctionModuleCallbackDrops = 0;
+bool gNonFunctionModuleHasTag = false;
+bool gNonFunctionModuleHasOnChange = false;
+PropertyGetterFailureMode gNonFunctionModuleFailureMode = PropertyGetterFailureMode::None;
+
+void* createNonFunctionModule() {
+    return new NonFunctionProxyState{
+        10.0,
+        gNonFunctionModuleHasTag,
+        gNonFunctionModuleHasOnChange,
+        gNonFunctionModuleFailureMode,
+        &gNonFunctionModuleDrops,
+        &gNonFunctionModuleCallbackDrops};
+}
+
+TEST(RustCodegenFfiTest, RustModulePopulatesNonFunctionProperties) {
+    const auto baseline = valdi_rust_handle_live_count();
+    const ValdiRustSchemaFunction dependencies[] = {registeredNonFunctionPointSchema};
+    void* schema = nullptr;
+    expectOk(valdi_rust_register_schema(
+        slice("c+ 'TestNonFunctionModule'{'add':f|m|(d): d, 'version':s, 'count':d, 'enabled':b, 'scores':a<d>, "
+              "'origin':r:'TestNonFunctionPoint', 'tag':s?, 'onChange':f?|m|(d): d, 'tail':s}"),
+        ValdiRustSchemaKindClass,
+        {dependencies, 1},
+        &schema));
+
+    const string_view modulePath = "rust_codegen_test/src/NonFunctionModule";
+    expectOk(valdi_rust_register_module(
+        slice(modulePath), schema, 9, createNonFunctionModule, dropNonFunctionProxy, invokeNonFunctionProxy));
+
+    auto factories = Valdi::ModuleFactoryRegistry::sharedInstance()->createModuleFactories(Valdi::Value::undefined());
+    std::shared_ptr<snap::valdi_core::ModuleFactory> moduleFactory;
+    for (const auto& factory : factories) {
+        if (factory->getModulePath().toStringView() == modulePath) {
+            moduleFactory = factory;
+            break;
+        }
+    }
+    ASSERT_NE(moduleFactory, nullptr);
+
+    // Absent optional properties + primitive, array, and model properties.
+    gNonFunctionModuleDrops = 0;
+    gNonFunctionModuleCallbackDrops = 0;
+    gNonFunctionModuleHasTag = false;
+    gNonFunctionModuleHasOnChange = false;
+    gNonFunctionModuleFailureMode = PropertyGetterFailureMode::None;
+    {
+        auto moduleValue = moduleFactory->loadModule();
+        ASSERT_FALSE(moduleValue.isError()) << moduleValue.getError().toString();
+        auto* proxyObj = moduleValue.getProxyObject();
+        ASSERT_NE(proxyObj, nullptr);
+        const auto& typedObj = proxyObj->getTypedObject();
+        EXPECT_TRUE(typedObj->getProperty(0).isFunction());
+        EXPECT_TRUE(typedObj->getProperty(1).isString());
+        EXPECT_EQ(typedObj->getProperty(1).toStringBox().toStringView(), "counter-label");
+        EXPECT_DOUBLE_EQ(typedObj->getProperty(2).toDouble(), 42.5);
+        EXPECT_TRUE(typedObj->getProperty(3).toBool());
+        ASSERT_NE(typedObj->getProperty(4).getArray(), nullptr);
+        EXPECT_EQ(typedObj->getProperty(4).getArray()->size(), 3u);
+        ASSERT_NE(typedObj->getProperty(5).getMap(), nullptr);
+        EXPECT_EQ(typedObj->getProperty(5).getMap()->size(), 2u);
+        EXPECT_TRUE(typedObj->getProperty(6).isUndefined());
+        EXPECT_TRUE(typedObj->getProperty(7).isUndefined());
+        EXPECT_EQ(typedObj->getProperty(8).toStringBox().toStringView(), "tail-ok");
+    }
+    EXPECT_EQ(gNonFunctionModuleDrops, 1);
+    EXPECT_EQ(gNonFunctionModuleCallbackDrops, 0);
+
+    // Present optional string and present optional callback.
+    gNonFunctionModuleDrops = 0;
+    gNonFunctionModuleCallbackDrops = 0;
+    gNonFunctionModuleHasTag = true;
+    gNonFunctionModuleHasOnChange = true;
+    gNonFunctionModuleFailureMode = PropertyGetterFailureMode::None;
+    {
+        auto moduleValue = moduleFactory->loadModule();
+        ASSERT_FALSE(moduleValue.isError()) << moduleValue.getError().toString();
+        const auto& typedObj = moduleValue.getProxyObject()->getTypedObject();
+        EXPECT_EQ(typedObj->getProperty(6).toStringBox().toStringView(), "release-tag");
+        ASSERT_TRUE(typedObj->getProperty(7).isFunction());
+        DoubleCallContext onChangeCall{14.0, 0.0};
+        expectOk(valdi_rust_value_call_function(
+            &typedObj->getProperty(7), &onChangeCall, pushDoubleArgument, readDoubleResult));
+        EXPECT_DOUBLE_EQ(onChangeCall.result, 42.0);
+        EXPECT_EQ(gNonFunctionModuleCallbackDrops, 0);
+    }
+    EXPECT_EQ(gNonFunctionModuleDrops, 1);
+    EXPECT_EQ(gNonFunctionModuleCallbackDrops, 1);
+
+    // Error paths including null error buffer, wrong stack count, and mid-population teardown.
+    const struct {
+        PropertyGetterFailureMode mode;
+        bool hasOnChange;
+        string_view expectedError;
+        int expectedCallbackDrops;
+    } errorCases[] = {
+        {PropertyGetterFailureMode::ErrorMessage, false, "label getter failed", 0},
+        {PropertyGetterFailureMode::NullErrorBuffer, false, "", 0},
+        {PropertyGetterFailureMode::EmptyRustErrorMessage, false, "", 0},
+        {PropertyGetterFailureMode::ZeroValuesPushed, false, "Rust property getter did not produce exactly one Valdi value", 0},
+        {PropertyGetterFailureMode::TailErrorAfterPopulated, true, "tail getter failed", 1},
+    };
+    for (const auto& errorCase : errorCases) {
+        gNonFunctionModuleDrops = 0;
+        gNonFunctionModuleCallbackDrops = 0;
+        gNonFunctionModuleHasTag = true;
+        gNonFunctionModuleHasOnChange = errorCase.hasOnChange;
+        gNonFunctionModuleFailureMode = errorCase.mode;
+        auto failedModule = moduleFactory->loadModule();
+        EXPECT_TRUE(failedModule.isError());
+        EXPECT_EQ(failedModule.getError().getMessage().toStringView(), errorCase.expectedError);
+        EXPECT_EQ(gNonFunctionModuleDrops, 1);
+        EXPECT_EQ(gNonFunctionModuleCallbackDrops, errorCase.expectedCallbackDrops);
+    }
+
+    EXPECT_EQ(valdi_rust_handle_live_count(), baseline);
 }
 
 } // namespace

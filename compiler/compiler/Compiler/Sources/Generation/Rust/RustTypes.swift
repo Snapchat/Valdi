@@ -88,6 +88,7 @@ struct RustResolvedProperty {
 
 struct RustResolvedMethod {
     let property: RustResolvedProperty
+    let isMethod: Bool
     let parameters: [(name: String, type: RustType)]
     let returnType: RustType
 }
