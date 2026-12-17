@@ -203,6 +203,7 @@ swift_test(
         ":CompilerLib",
         "//compiler/compiler/Compiler/Vendors/Zstd",
         "@swiftsoup//:SwiftSoup",
+        "@yams//:Yams",
     ],
 )
 
@@ -236,10 +237,10 @@ native_binary(
 
 filegroup(
     name = "clientsql_generator_test_data",
+    testonly = True,
     srcs = [
         "Compiler/Sources/Processors/ClientSqlProcessor.swift",
         "Compiler/Tests/CompilerTests/ClientSqlProcessorTests.swift",
     ],
-    testonly = True,
     visibility = ["//compiler/clientsql:__pkg__"],
 )

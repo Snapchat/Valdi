@@ -46,6 +46,7 @@ valdi_module(
         "drawing/web/ManagedContextNative.js": "drawing/src/ManagedContextNative",
     },
     deps = [
+        "//src/valdi_modules/src/valdi/valdi_tsx",
         "@valdi//src/valdi_modules/src/valdi/valdi_core",
     ],
 )

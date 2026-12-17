@@ -28,5 +28,6 @@ valdi_module(
     visibility = ["//visibility:public"],
     deps = [
         "//src/valdi_modules/src/valdi/valdi_core",
+        "//src/valdi_modules/src/valdi/valdi_tsx",
     ],
 )

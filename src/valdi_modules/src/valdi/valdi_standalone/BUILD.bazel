@@ -16,6 +16,7 @@ valdi_module(
     ios_output_target = "debug",
     visibility = ["//visibility:public"],
     deps = [
+        "//src/valdi_modules/src/valdi/coreutils",
         "//src/valdi_modules/src/valdi/file_system",
         "//src/valdi_modules/src/valdi/jasmine",
         "//src/valdi_modules/src/valdi/valdi_core",

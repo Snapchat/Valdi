@@ -14,6 +14,8 @@ valdi_module(
     ios_output_target = "release",
     visibility = ["//visibility:public"],
     deps = [
+        "//src/valdi_modules/src/valdi/coreutils",
+        "//src/valdi_modules/src/valdi/valdi_tsx",
         "@valdi//src/valdi_modules/src/valdi/foundation",
         "@valdi//src/valdi_modules/src/valdi/valdi_core",
     ],

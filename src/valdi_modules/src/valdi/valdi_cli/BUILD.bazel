@@ -34,5 +34,6 @@ valdi_module(
     deps = [
         "//src/valdi_modules/src/valdi/coreutils",
         "//src/valdi_modules/src/valdi/file_system",
+        "//src/valdi_modules/src/valdi/valdi_core",
     ],
 )
