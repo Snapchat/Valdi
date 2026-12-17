@@ -780,6 +780,16 @@ static BOOL SCValdiScrollOffsetsMatch(CGPoint a, CGPoint b)
                            // No-op
                          }];
     
+    // Android-only attribute - no-op on iOS
+    [attributesBinder bindAttribute:@"androidOnlyContentOffsetAnimationDurationMs"
+           invalidateLayoutOnChange:NO
+                       withIntBlock:^BOOL(SCValdiScrollView *view, NSInteger attributeValue, id<SCValdiAnimatorProtocol> animator) {
+                          return YES;
+                      }
+                         resetBlock:^(SCValdiScrollView *view, id<SCValdiAnimatorProtocol> animator) {
+                           // No-op
+                         }];
+
     [attributesBinder bindAttribute:@"decelerationRate"
            invalidateLayoutOnChange:NO
                       withStringBlock:^BOOL(SCValdiScrollView *view, NSString *attributeValue, id<SCValdiAnimatorProtocol> animator) {

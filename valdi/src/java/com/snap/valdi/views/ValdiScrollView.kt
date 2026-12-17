@@ -169,6 +169,8 @@ open class ValdiScrollView(context: Context) : ValdiView(context, attributeSet(c
             }
         }
 
+    var contentOffsetAnimationDurationMs: Int = 0
+
     // Extended fading edge support for larger fade lengths (matching iOS behavior)
     // TODO: Remove this flag and always use extended renderer after validation period
     var androidOnlyEnableExtendedFadingEdge: Boolean = false
@@ -760,7 +762,9 @@ open class ValdiScrollView(context: Context) : ValdiView(context, attributeSet(c
         val startY = initialUnclampedContentOffsetY
         val distanceX = x - startX
         val distanceY = y - startY
-        if (fast) {
+        if (fast && contentOffsetAnimationDurationMs > 0) {
+            scroller.startScroll(startX, startY, distanceX, distanceY, contentOffsetAnimationDurationMs)
+        } else if (fast) {
             scroller.startScroll(startX, startY, distanceX, distanceY) // default 250ms animation ("fast" for ios)
         } else {
             scroller.startScroll(startX, startY, distanceX, distanceY, 600) // approx match iOS "slow" duration

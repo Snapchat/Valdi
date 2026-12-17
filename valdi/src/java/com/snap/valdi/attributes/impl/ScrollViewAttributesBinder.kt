@@ -119,6 +119,14 @@ class ScrollViewAttributesBinder(private val coordinateResolver: CoordinateResol
         view.stopScrollingOnTouch = false
     }
 
+    fun applyAndroidOnlyContentOffsetAnimationDurationMs(view: ValdiScrollView, value: Int, animator: ValdiAnimator?) {
+        view.contentOffsetAnimationDurationMs = value
+    }
+
+    fun resetAndroidOnlyContentOffsetAnimationDurationMs(view: ValdiScrollView, animator: ValdiAnimator?) {
+        view.contentOffsetAnimationDurationMs = 0
+    }
+
     fun applyBouncesFromDragAtStart(view: ValdiScrollView, value: Boolean, animator: ValdiAnimator?) {
         view.bouncesFromDragAtStart = value
     }
@@ -224,6 +232,7 @@ class ScrollViewAttributesBinder(private val coordinateResolver: CoordinateResol
         attributesBindingContext.bindStringAttribute("decelerationRate", false, this::applyDecelerationRate, this::resetDecelerationRate)
         attributesBindingContext.bindBooleanAttribute("bounces", false, this::applyBounces, this::resetBounces)
         attributesBindingContext.bindBooleanAttribute("androidOnlyEnableExtendedFadingEdge", false, this::applyAndroidOnlyEnableExtendedFadingEdge, this::resetAndroidOnlyEnableExtendedFadingEdge)
+        attributesBindingContext.bindIntAttribute("androidOnlyContentOffsetAnimationDurationMs", false, this::applyAndroidOnlyContentOffsetAnimationDurationMs, this::resetAndroidOnlyContentOffsetAnimationDurationMs)
 
         attributesBindingContext.registerPreprocessor("scrollPerfLoggerBridge", false, this::preprocessScrollPerfLoggerBridge)
     }

@@ -2108,6 +2108,13 @@ export interface ScrollView extends _ScrollView, CommonView, ContainerTemplateEl
   androidOnlyEnableExtendedFadingEdge?: boolean;
 
   /**
+   * [Android-Only] Duration in milliseconds of animated content offset changes (`contentOffsetAnimated`).
+   * 0 uses the platform default.
+   * @default: 0
+   */
+  androidOnlyContentOffsetAnimationDurationMs?: number;
+
+  /**
    * [iOS-Only]
    * Defines the rate at which the scroll view decelerates after
    * a fling gesture.
