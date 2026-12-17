@@ -44,7 +44,6 @@ valdi_module(
     ios_module_name = "SCCValdiTsx",
     ios_output_target = "release",
     no_compiled_valdimodule_output = True,
-    single_file_codegen = True,
     visibility = ["//visibility:public"],
     web_deps = [":valdi_tsx_web"],
 )

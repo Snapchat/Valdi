@@ -40,7 +40,6 @@ valdi_module(
     android_output_target = "release",
     ios_module_name = "SCCValdiCore",
     ios_output_target = "release",
-    single_file_codegen = True,
     test_deps = ["//src/valdi_modules/src/valdi/jasmine"],
     visibility = ["//visibility:public"],
     web_deps = [":valdi_core_web"],

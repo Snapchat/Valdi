@@ -28,7 +28,6 @@ valdi_module(
         "res/**/*.ttf",
         "res/**/*.webp",
     ]),
-    single_file_codegen = True,
     strings_dir = "strings",
     visibility = ["//visibility:public"],
     deps = [

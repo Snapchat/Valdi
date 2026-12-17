@@ -12,7 +12,6 @@ valdi_module(
     android_output_target = "release",
     ios_module_name = "SCCValdiNavigation",
     ios_output_target = "release",
-    single_file_codegen = True,
     visibility = ["//visibility:public"],
     deps = [
         "@valdi//src/valdi_modules/src/valdi/foundation",

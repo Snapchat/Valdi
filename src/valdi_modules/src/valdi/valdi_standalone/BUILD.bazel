@@ -14,7 +14,6 @@ valdi_module(
     has_ios_exports = False,
     ios_module_name = "SCCValdiStandalone",
     ios_output_target = "debug",
-    single_file_codegen = True,
     visibility = ["//visibility:public"],
     deps = [
         "//src/valdi_modules/src/valdi/file_system",

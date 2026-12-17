@@ -32,7 +32,6 @@ valdi_module(
     android_output_target = "release",
     ios_module_name = "SCCDrawing",
     ios_output_target = "release",
-    single_file_codegen = True,
     test_deps = [
         "@valdi//src/valdi_modules/src/valdi/jasmine",
         "@valdi//src/valdi_modules/src/valdi/valdi_test",

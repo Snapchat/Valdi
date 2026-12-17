@@ -16,7 +16,6 @@ valdi_module(
     ],
     ios_module_name = "SCCBridgeObservables",
     ios_output_target = "release",
-    single_file_codegen = True,
     visibility = ["//visibility:public"],
     deps = [
         "//src/valdi_modules/src/valdi/valdi_rxjs",
