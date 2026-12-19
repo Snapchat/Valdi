@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2019",
+    "lib": ["ES2019"],
+    "types": [],
+    "baseUrl": ".",
+    "paths": {
+      "octane": ["support/octane/index.d.ts"],
+      "octane/signals": ["support/octane/signals.d.ts"]
+    },
+    "moduleResolution": "node",
+    "strict": true,
+    "noEmit": true
+  },
+  "include": ["**/*.d.ts", "examples/portable.ts"]
+}
