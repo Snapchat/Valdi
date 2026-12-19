@@ -1,8 +1,8 @@
 #pragma once
 
 #include "djinni_support.hpp"
-#include "../cpp/DataView.hpp"
-#include "../cpp/DataRef.hpp"
+#include "djinni/cpp/DataView.hpp"
+#include "djinni/cpp/DataRef.hpp"
 
 namespace djinni::swift {
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "djinni_support.hpp"
-#include "../cpp/expected.hpp"
+#include "djinni/cpp/expected.hpp"
 
 namespace djinni::swift {
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "djinni_support.hpp"
-#include "../cpp/Future.hpp"
+#include "djinni/cpp/Future.hpp"
 
 namespace djinni::swift {
 
