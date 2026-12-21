@@ -53,7 +53,9 @@ def _get_relative_project_path_for_source_file(f, module_name, module_directory)
     fixed_path = _fix_base_dir_path(f, f.path)
     module_name = _resolve_module_name_for_path(fixed_path, module_name)
 
-    if f.path.startswith(module_directory):
+    # Generated sources in this module have the same declaration paths as checked-in sources.
+    path_in_workspace = replace_prefix(f.path, f.root.path + "/", "") if not f.is_source else f.path
+    if path_in_workspace.startswith(module_directory + "/"):
         # Note: This is fragile and this breaks if there are two directories nested like
         # module_name/module_name/file .
         # Handle items that are within the module we are currently processing

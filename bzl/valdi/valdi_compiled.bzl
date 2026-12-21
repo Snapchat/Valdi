@@ -53,6 +53,7 @@ ValdiModuleInfo = provider(
     fields = {
         "name": "The name of this valdi module. Usually it's snake_cased (e.g. your_module)",
         "deps": "The deps of the modules",
+        "generated_typescript_srcs": "Generated TypeScript sources consumed by hot reload",
         "disable_annotation_processing": "When set to true, will not expect any Valdi annotation processing to occur for this module. In practice, that means that the .dumped-symbols.json output will not be created",
         "async_strict_mode": "When set to true, raise exceptions for sync calls made by native code in this module",
         "android_debug_resource_files": "Android debug resources",
@@ -2036,6 +2037,7 @@ def _create_valdi_module_info(ctx, module_name, module_yaml, module_definition, 
         intermediates = depset(direct = direct_intermediates, transitive = _get_transitive_intermediates(ctx.attr.deps)),
         module_definition = module_definition,
         base_path = base_path,
+        generated_typescript_srcs = [src for src in ctx.files.srcs if not src.is_source and src.extension in ("ts", "tsx")],
         deps = depset(direct = ctx.attr.deps, transitive = [d[ValdiModuleInfo].deps for d in ctx.attr.deps]),
         disable_annotation_processing = ctx.attr.disable_annotation_processing,
         async_strict_mode = ctx.attr.async_strict_mode,
@@ -2433,16 +2435,24 @@ def _resolve_hotreload_path(path):
         return (path, False)
 
 def _append_hotreload_explicit_input_list_entry(target, json_entries):
-    (base_path, is_external_ref) = _resolve_hotreload_path(target[ValdiModuleInfo].base_path)
+    info = target[ValdiModuleInfo]
+    (base_path, is_external_ref) = _resolve_hotreload_path(info.base_path)
+    (module_directory, _) = resolve_module_dir_and_name(target.label)
 
     json_entries.append({
-        "module_name": target[ValdiModuleInfo].name,
+        "module_name": info.name,
         "module_path": base_path,
-        "module_content": target[ValdiModuleInfo].module_definition,
+        "module_content": info.module_definition,
         "monitor": is_external_ref == False,
         # Single-pass compiles (--compile) never start the monitor, so in-repo modules need discovery too.
         "auto_discover": True,
-        "files": [],
+        "files": [
+            {
+                "file": paths.join("$BAZEL_EXECROOT", src.path),
+                "relative_project_path": resolve_relative_project_path(src, info.name, module_directory),
+            }
+            for src in info.generated_typescript_srcs
+        ],
     })
 
 def _prepare_hotreload_explicit_input_list_file(ctx, all_targets):
@@ -2552,6 +2562,12 @@ def _invoke_valdi_hotreloader(ctx):
 
     all_targets = depset(direct = ctx.attr.targets, transitive = [target[ValdiModuleInfo].deps for target in ctx.attr.targets]).to_list()
 
+    generated_typescript_srcs = depset([
+        src
+        for target in all_targets
+        for src in target[ValdiModuleInfo].generated_typescript_srcs
+    ])
+
     base_project_path = __infer_base_project_path(all_targets)
     explicit_input_list_file = _prepare_hotreload_explicit_input_list_file(ctx, all_targets)
 
@@ -2572,7 +2588,10 @@ echo 'exec {executable} {args} $MODE_ARGS "$@"' >> {script_path}
 
     ctx.actions.run_shell(
         outputs = [run_hotreloader],
-        inputs = depset(direct = [executable, config_yaml_file, explicit_input_list_file], transitive = [tool_inputs]),
+        inputs = depset(
+            direct = [executable, config_yaml_file, explicit_input_list_file],
+            transitive = [tool_inputs, generated_typescript_srcs],
+        ),
         tools = tools,
         command = cmd,
         arguments = [],
@@ -2582,15 +2601,18 @@ echo 'exec {executable} {args} $MODE_ARGS "$@"' >> {script_path}
         progress_message = "Generating hotreloader.sh",
     )
 
-    return (run_hotreloader, [])
+    return (run_hotreloader, generated_typescript_srcs)
 
 def _valdi_hotreload_impl(ctx):
     """Generates a shell script that can start the Compiler in hotreload mode
     """
-    (output, transitive_outputs) = _invoke_valdi_hotreloader(ctx)
+    (output, generated_typescript_srcs) = _invoke_valdi_hotreloader(ctx)
 
     return [
-        DefaultInfo(executable = output, files = depset([output])),
+        DefaultInfo(
+            executable = output,
+            files = depset([output], transitive = [generated_typescript_srcs]),
+        ),
     ]
 
 valdi_hotreload = rule(
