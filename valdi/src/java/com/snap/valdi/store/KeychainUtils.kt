@@ -8,6 +8,8 @@ import com.snap.valdi.exceptions.messageWithCauses
 import com.snap.valdi.logger.Logger
 import com.snap.valdi.utils.error
 import com.snap.valdi.utils.trace
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 import javax.crypto.KeyGenerator
 
 /**
@@ -26,16 +28,23 @@ class KeychainUtils(val context: Context, private val bypassEncryptor: Boolean, 
 
     private val secretKey = lazy { resolveSecretKey() }
 
+    @Volatile
+    private var usingNonPersistedKey = false
+
     private fun getSharedPreferences(): SharedPreferences {
         return checkException {
             context.getSharedPreferences("ValdiKeychain", Context.MODE_PRIVATE)
         }
     }
 
-    private fun generateSecretKey(encryptor: Encryptor): ByteArray {
+    private fun generateAesKey(): ByteArray {
         val keyGenerator = KeyGenerator.getInstance("AES")
         keyGenerator.init(128)
-        val secretKey = keyGenerator.generateKey().encoded
+        return keyGenerator.generateKey().encoded
+    }
+
+    private fun generateSecretKey(encryptor: Encryptor): ByteArray {
+        val secretKey = generateAesKey()
 
         val encryptedSecretKey = encryptor.encrypt(secretKey)
 
@@ -87,7 +96,20 @@ class KeychainUtils(val context: Context, private val bypassEncryptor: Boolean, 
                 logger.error("Failed to resolve SecretKey (attempt #2): ${exc.messageWithCauses()}")
             }
             wait(300L, 600L)
-            return doResolveSecretKey()
+            try {
+                return doResolveSecretKey()
+            } catch (exc: GeneralSecurityException) {
+                logger.error("Failed to resolve SecretKey (attempt #3), using a non-persisted key: ${exc.messageWithCauses()}")
+            } catch (exc: ProviderException) {
+                logger.error("Failed to resolve SecretKey (attempt #3), using a non-persisted key: ${exc.messageWithCauses()}")
+            }
+            // Some devices' AndroidKeyStore keeps failing to begin operations (e.g. KeyMint
+            // MEMORY_ALLOCATION_FAILED), so the key can never be wrapped. A key kept in memory only
+            // lets the process keep running without storing the key unprotected. Stored values fail
+            // to decrypt with it, which the native keychain treats as missing, and writes are
+            // refused (see set()) so the stored values survive for a later process.
+            usingNonPersistedKey = true
+            return generateAesKey()
         }
     }
 
@@ -120,6 +142,12 @@ class KeychainUtils(val context: Context, private val bypassEncryptor: Boolean, 
 
     @Keep
     fun set(key: String, value: String): String? {
+        if (usingNonPersistedKey) {
+            // A value encrypted with the in-memory key would overwrite one that a later process,
+            // with a working keystore, could still read (e.g. EncryptedDiskCache's key, which
+            // would wipe every encrypted PersistentStore).
+            return "Keychain is unavailable: AndroidKeyStore could not unwrap the secret key"
+        }
         val itemKey = getItemKey(key)
         return try {
             getSharedPreferences().edit().putString(itemKey, value).apply()
