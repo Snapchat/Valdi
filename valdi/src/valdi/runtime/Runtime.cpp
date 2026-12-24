@@ -50,6 +50,7 @@
 #include "valdi_core/cpp/Utils/LoggerUtils.hpp"
 #include "valdi_core/cpp/Utils/Trace.hpp"
 #include "valdi_core/cpp/Utils/ValueArrayBuilder.hpp"
+#include "valdi_protobuf/Field.hpp"
 
 #include "utils/platform/BuildOptions.hpp"
 #include "utils/time/StopWatch.hpp"
@@ -744,6 +745,8 @@ void Runtime::registerTypeConverter(const StringBox& className, const StringBox&
 
 void Runtime::setRuntimeTweaks(const Ref<ValdiRuntimeTweaks>& runtimeTweaks) {
     _resourceManager->setRuntimeTweaks(runtimeTweaks);
+    // initializeContext reads this once, so a provider attached or cleared later must push it too.
+    Protobuf::Field::setSafeFieldSetEnabled(runtimeTweaks == nullptr || runtimeTweaks->enableProtobufSafeFieldSet());
     if (_javaScriptRuntime != nullptr) {
         // Push the resolution-teardown-degrade kill switch down to the JS runtime so it can be read
         // during teardown, when the listener (this Runtime) is no longer reachable.

@@ -28,6 +28,7 @@
 #include "valdi/runtime/JavaScript/JavaScriptValueMarshaller.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptWorker.hpp"
 #include "valdi/runtime/JavaScript/ValueFunctionWithJSValue.hpp"
+#include "valdi_protobuf/Field.hpp"
 #include "valdi/runtime/Resources/DirectionalAsset.hpp"
 #include "valdi/runtime/Resources/PlatformSpecificAsset.hpp"
 #include "valdi/runtime/Resources/ThemableAsset.hpp"
@@ -614,6 +615,7 @@ Result<Void> JavaScriptRuntime::initializeContext() {
     if (runtimeTweaks != nullptr) {
         Context::setDestroyedContextFixEnabled(runtimeTweaks->enableRenderRequestContextFix());
         ValueFunctionWithJSValue::setDeadlineCircuitBreakerDisabled(runtimeTweaks->disableSyncDeadlineCircuitBreaker());
+        Protobuf::Field::setSafeFieldSetEnabled(runtimeTweaks->enableProtobufSafeFieldSet());
     }
 
     VALDI_INFO(*_logger, "Creating JSContext from engine '{}'", _javaScriptBridge.getName());

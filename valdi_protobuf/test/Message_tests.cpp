@@ -176,6 +176,38 @@ TEST(Message, canDecodeNested) {
     ASSERT_EQ("Hello World!", parsedOtherMessage->getOrCreateField(1).getRaw().toStringView());
 }
 
+TEST(Message, canDecodeDuplicateSingularNestedMessage) {
+    struct SafeFieldSetEnabledScope {
+        const bool previous = Protobuf::Field::isSafeFieldSetEnabled();
+        SafeFieldSetEnabledScope() {
+            Protobuf::Field::setSafeFieldSetEnabled(true);
+        }
+        ~SafeFieldSetEnabledScope() {
+            Protobuf::Field::setSafeFieldSetEnabled(previous);
+        }
+    } safeFieldSetEnabled;
+
+    test::Message first;
+    first.mutable_other_message()->set_value("first");
+    test::Message second;
+    second.mutable_other_message()->set_value("second");
+
+    auto encoded = first.SerializeAsString() + second.SerializeAsString();
+    auto buffer = makeShared<ByteBuffer>();
+    buffer->append(std::string_view(encoded));
+
+    SimpleExceptionTracker exceptionTracker;
+    auto parsedMessage = Protobuf::Message::parse(buffer->toBytesView(), first.GetDescriptor(), exceptionTracker);
+
+    ASSERT_TRUE(parsedMessage != nullptr);
+    ASSERT_TRUE(parsedMessage->postprocess(true, exceptionTracker));
+
+    auto* parsedOtherMessage = parsedMessage->getOrCreateField(18).getMessage();
+
+    ASSERT_TRUE(parsedOtherMessage != nullptr);
+    ASSERT_EQ("second", parsedOtherMessage->getOrCreateField(1).getRaw().toStringView());
+}
+
 TEST(Message, canEncodeNested) {
     auto message = makeShared<Protobuf::Message>();
     message->getOrCreateField(1).setInt32(42);

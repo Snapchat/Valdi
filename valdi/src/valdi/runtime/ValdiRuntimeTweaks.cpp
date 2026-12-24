@@ -170,6 +170,12 @@ bool ValdiRuntimeTweaks::disableSyncDeadlineCircuitBreaker() const {
     return getConfigKey("VALDI_DISABLE_SYNC_DEADLINE_CIRCUIT_BREAKER");
 }
 
+bool ValdiRuntimeTweaks::enableProtobufSafeFieldSet() const {
+    auto configKey = StringCache::getGlobal().makeStringFromLiteral(
+        std::string_view("VALDI_ENABLE_FRAMEWORK_PROTOBUF_SAFE_FIELD_SET"));
+    return _tweakValueProvider->getBool(configKey, true);
+}
+
 bool ValdiRuntimeTweaks::useTopDownMoveOrder() const {
     auto configKey =
         StringCache::getGlobal().makeStringFromLiteral(std::string_view("VALDI_MAX_VIEW_OPERATIONS_PROCESSING_TIME"));

@@ -65,6 +65,10 @@ public:
     // Killswitch for failing deadline-bounded sync JS calls fast while an earlier one is still
     // overdue (ValueFunctionWithJSValue). Off restores one full deadline wait per call.
     bool disableSyncDeadlineCircuitBreaker() const;
+    // VALDI_ENABLE_FRAMEWORK_PROTOBUF_SAFE_FIELD_SET (default true). When true, valdi_protobuf
+    // Field::set retains the new value before it releases the old one (VULN-49130). Set false to
+    // restore the prior order.
+    bool enableProtobufSafeFieldSet() const;
     // True when VALDI_MAX_VIEW_OPERATIONS_PROCESSING_TIME > 0 (throttling enabled). Gates top-down move order in TS.
     bool useTopDownMoveOrder() const;
     // Serve module archives from a per-build pack of decompressed archives, mapped once per process, instead

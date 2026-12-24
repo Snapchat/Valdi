@@ -147,6 +147,12 @@ public:
     static Field string(const Ref<StaticString>& string);
     static Field typedArray(const Ref<ValueTypedArray>& typedArray);
 
+    // Gated by tweak VALDI_ENABLE_FRAMEWORK_PROTOBUF_SAFE_FIELD_SET (default true). When true, set()
+    // retains the new value before it releases the old one, so assigning a value owned by the old
+    // value (e.g. RepeatedField::last()) does not read freed memory.
+    static bool isSafeFieldSetEnabled();
+    static void setSafeFieldSetEnabled(bool enabled);
+
 private:
     union FieldStorage {
         uint64_t varint;

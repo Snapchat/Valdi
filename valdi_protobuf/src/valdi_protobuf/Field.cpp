@@ -6,6 +6,8 @@
 #include <google/protobuf/io/coded_stream.h>
 #include <google/protobuf/wire_format_lite.h>
 
+#include <atomic>
+
 namespace Valdi::Protobuf {
 
 using WireFormat = google::protobuf::internal::WireFormatLite;
@@ -822,18 +824,46 @@ void Field::setTypedArray(ValueTypedArray* typedArray) {
     setRef(typedArray);
 }
 
+static std::atomic<bool> s_safeFieldSetEnabled{true};
+
+bool Field::isSafeFieldSetEnabled() {
+    return s_safeFieldSetEnabled.load(std::memory_order_relaxed);
+}
+
+void Field::setSafeFieldSetEnabled(bool enabled) {
+    s_safeFieldSetEnabled.store(enabled, std::memory_order_relaxed);
+}
+
 void Field::set(const FieldStorage& storage, InternalType type, uint32_t rawLength) {
+    if (!isSafeFieldSetEnabled()) {
+        if (_type == InternalType::Ref) {
+            unsafeRelease(_data.ref);
+        }
+
+        _data = storage;
+        _type = type;
+        _rawLength = rawLength;
+
+        if (type == InternalType::Ref) {
+            unsafeRetain(storage.ref);
+        }
+        return;
+    }
+
+    // storage may live inside the object that _data.ref owns (e.g. an element of a
+    // RepeatedField held by this Field). Copy and retain it before releasing the old value.
+    FieldStorage newData = storage;
+    if (type == InternalType::Ref) {
+        unsafeRetain(newData.ref);
+    }
+
     if (_type == InternalType::Ref) {
         unsafeRelease(_data.ref);
     }
 
-    _data = storage;
+    _data = newData;
     _type = type;
     _rawLength = rawLength;
-
-    if (type == InternalType::Ref) {
-        unsafeRetain(storage.ref);
-    }
 }
 
 Field Field::varint(uint64_t varint) {
