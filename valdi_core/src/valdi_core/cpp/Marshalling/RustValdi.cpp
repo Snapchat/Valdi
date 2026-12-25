@@ -148,6 +148,29 @@ private:
     std::string_view _type;
 };
 
+Valdi::Result<Valdi::Value> invokeRustPropertyGetter(void* instance,
+                                                     size_t propertyIndex,
+                                                     Valdi::RustModuleInvokeFunction invoke) noexcept {
+    Valdi::SimpleExceptionTracker exceptionTracker;
+    Valdi::Marshaller marshaller(exceptionTracker);
+    const auto status = invoke(instance, propertyIndex, {&marshaller, 0});
+    if (status.code != 0) {
+        std::string message;
+        if (status.message.data != nullptr && status.message.len != 0) {
+            message.assign(reinterpret_cast<const char*>(status.message.data), status.message.len);
+        }
+        valdi_rust_buffer_drop(status.message);
+        return Valdi::Error(std::move(message));
+    }
+    if (!exceptionTracker) {
+        return exceptionTracker.extractError();
+    }
+    if (marshaller.size() != 1) {
+        return Valdi::Error("Rust property getter did not produce exactly one Valdi value");
+    }
+    return marshaller.get(0);
+}
+
 class RustModuleFactory final : public snap::valdi_core::ModuleFactory {
 public:
     RustModuleFactory(const char* modulePath,
@@ -186,7 +209,16 @@ public:
         instanceOwner.release();
         auto object = Valdi::ValueTypedObject::make(schema);
         for (size_t index = 0; index < _methodCount; index++) {
-            object->setProperty(index, Valdi::Value(Valdi::makeShared<RustModuleMethod>(state, index, _invoke)));
+            const auto& propertySchema = schema->getProperty(index).schema;
+            if (propertySchema.isFunction() && !propertySchema.isOptional()) {
+                object->setProperty(index, Valdi::Value(Valdi::makeShared<RustModuleMethod>(state, index, _invoke)));
+            } else {
+                auto value = invokeRustPropertyGetter(state->instance(), index, _invoke);
+                if (!value) {
+                    return Valdi::Value(value.error());
+                }
+                object->setProperty(index, value.moveValue());
+            }
         }
         return Valdi::Value(Valdi::makeShared<RustModuleProxy>(object, state, "Rust Module"));
     }
@@ -850,7 +882,16 @@ ValdiRustStatus makeRustProxyValue(RegisteredCppGeneratedClass* registeredSchema
     instanceOwner.release();
     auto object = ValueTypedObject::make(schema);
     for (size_t index = 0; index < methodCount; index++) {
-        object->setProperty(index, Value(makeShared<RustModuleMethod>(state, index, invoke)));
+        const auto& propertySchema = schema->getProperty(index).schema;
+        if (propertySchema.isFunction() && !propertySchema.isOptional()) {
+            object->setProperty(index, Value(makeShared<RustModuleMethod>(state, index, invoke)));
+        } else {
+            auto value = invokeRustPropertyGetter(state->instance(), index, invoke);
+            if (!value) {
+                return rustErrorStatus(value.error());
+            }
+            object->setProperty(index, value.moveValue());
+        }
     }
     *out = makeRustHandle(Value(makeShared<RustModuleProxy>(object, state, "Rust Proxy")));
     return rustSuccessStatus();
