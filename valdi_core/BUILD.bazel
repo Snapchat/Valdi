@@ -496,3 +496,30 @@ ios_unit_test(
         ":bigint_swift_tests_lib",
     ],
 )
+
+objc_library(
+    name = "objc_map_marshalling_objc_tests_lib",
+    testonly = True,
+    srcs = ["test/apple/SCValdiObjCMapMarshallingTests.mm"],
+    copts = OBJC_FLAGS + COMPILER_FLAGS,
+    target_compatible_with = ["@platforms//os:ios"],
+    deps = [":valdi_core"],
+)
+
+swift_library(
+    name = "objc_map_marshalling_swift_tests_lib",
+    testonly = True,
+    srcs = ["test/apple/SwiftDictionaryFactory.swift"],
+    module_name = "ValdiObjCMapMarshallingTests",
+    target_compatible_with = ["@platforms//os:ios"],
+)
+
+ios_unit_test(
+    name = "objc_map_marshalling_ios_test",
+    minimum_os_version = "18.0",
+    runner = "@build_bazel_rules_apple//apple/testing/default_runner:ios_xctestrun_ordered_runner",
+    deps = [
+        ":objc_map_marshalling_objc_tests_lib",
+        ":objc_map_marshalling_swift_tests_lib",
+    ],
+)

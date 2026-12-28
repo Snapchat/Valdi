@@ -28,6 +28,7 @@
 #import "valdi_core/cpp/Utils/ValueTypedProxyObject.hpp"
 #import "valdi_core/cpp/Utils/ValueMap.hpp"
 #import "valdi_core/cpp/Utils/LoggerUtils.hpp"
+#import "valdi_core/cpp/Utils/SmallVector.hpp"
 #import "valdi_core/cpp/Utils/StaticString.hpp"
 #import "valdi_core/cpp/Utils/LazyValueConvertible.hpp"
 #import "valdi_core/cpp/Resources/Asset.hpp"
@@ -353,10 +354,15 @@ id<SCValdiFunction> FunctionFromValueFunction(const Valdi::Ref<Valdi::ValueFunct
     Valdi::Value ValueFromNSDictionary(NSDictionary<NSString *, id> *dict) {
         auto map = Valdi::makeShared<Valdi::ValueMap>();
         map->reserve(dict.count);
-        for (NSString *key in dict) {
-            id value = [dict objectForKey:key];
-            auto weakValue = ValueFromNSObject(value);
-            auto mapKey = StringFromNSString(key);
+        NSUInteger count = dict.count;
+        Valdi::SmallVector<__unsafe_unretained id, 32> keys;
+        Valdi::SmallVector<__unsafe_unretained id, 32> values;
+        keys.resize(count);
+        values.resize(count);
+        [dict getObjects:values.data() andKeys:keys.data() count:count];
+        for (NSUInteger i = 0; i < count; i++) {
+            auto weakValue = ValueFromNSObject(values[i]);
+            auto mapKey = StringFromNSString(keys[i]);
 
             (*map)[std::move(mapKey)] = std::move(weakValue);
         }

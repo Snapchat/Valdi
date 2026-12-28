@@ -520,15 +520,15 @@ ObjCValueDelegate::~ObjCValueDelegate() = default;
 
     void ObjCValueDelegate::visitMapKeyValues(const ObjCValue& map, Valdi::PlatformMapValueVisitor<ObjCValue>& visitor, Valdi::ExceptionTracker &exceptionTracker) {
         NSDictionary *dictionary = map.getObject();
-        NSEnumerator *enumerator = dictionary.keyEnumerator;
-        for (;;) {
-            id key = [enumerator nextObject];
-            if (!key) {
-                return;
-            }
-            id value = dictionary[key];
+        NSUInteger count = dictionary.count;
+        Valdi::SmallVector<__unsafe_unretained id, 32> keys;
+        Valdi::SmallVector<__unsafe_unretained id, 32> values;
+        keys.resize(count);
+        values.resize(count);
+        [dictionary getObjects:values.data() andKeys:keys.data() count:count];
 
-            if (!visitor.visit(ObjCValue::makeUnretainedObject(key), ObjCValue::makeUnretainedObject(value), exceptionTracker)) {
+        for (NSUInteger i = 0; i < count; i++) {
+            if (!visitor.visit(ObjCValue::makeUnretainedObject(keys[i]), ObjCValue::makeUnretainedObject(values[i]), exceptionTracker)) {
                 return;
             }
         }
