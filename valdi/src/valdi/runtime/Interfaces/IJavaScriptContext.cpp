@@ -8,6 +8,7 @@
 #include "valdi/runtime/Interfaces/IJavaScriptContext.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptFunctionCallContext.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptUtils.hpp"
+#include "valdi/runtime/JavaScript/JavaScriptLiteralFactoryCache.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptValueMarshaller.hpp"
 #include "valdi_core/cpp/Constants.hpp"
 #include "valdi_core/cpp/Utils/ByteBuffer.hpp"
@@ -60,11 +61,16 @@ void IJavaScriptContext::initialize(const IJavaScriptContextConfig& config, JSEx
         _valueMarshaller =
             std::make_unique<JavaScriptValueMarshaller>(*this, config.disableProxyObjectStore, exceptionTracker);
     }
+
+    if (config.enableLiteralFactory) {
+        _literalFactoryCache = std::make_unique<JavaScriptLiteralFactoryCache>(*this, config.literalFactoryOptions);
+    }
 }
 
 void IJavaScriptContext::prepareForTeardown() {
     _tearingDown = true;
     _valueMarshaller = nullptr;
+    _literalFactoryCache = nullptr;
     clearGlobalObjectPropertyCache();
     clearPropertyNameCache();
 
@@ -419,6 +425,15 @@ JSValueRef IJavaScriptContext::ensureRetainedValue(JSValueRef value) {
 
 JavaScriptValueMarshaller* IJavaScriptContext::getValueMarshaller() const {
     return _valueMarshaller.get();
+}
+
+JavaScriptLiteralFactoryCache* IJavaScriptContext::getLiteralFactoryCache() const {
+    return _literalFactoryCache.get();
+}
+
+void IJavaScriptContext::setLiteralFactoryCache(
+    std::unique_ptr<JavaScriptLiteralFactoryCache> literalFactoryCache) {
+    _literalFactoryCache = std::move(literalFactoryCache);
 }
 
 bool IJavaScriptContext::utf16Disabled() const {

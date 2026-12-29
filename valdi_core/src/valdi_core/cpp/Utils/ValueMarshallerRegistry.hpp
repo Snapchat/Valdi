@@ -639,8 +639,10 @@ private:
             return nullptr;
         }
 
-        return Ref<ValueMarshaller<ValueType>>(makeShared<MapValueMarshaller<ValueType>>(
-            _delegate, keyValueMarshaller.valueMarshaller, valueValueMarshaller.valueMarshaller));
+        return Ref<ValueMarshaller<ValueType>>(makeShared<MapValueMarshaller<ValueType>>(_delegate,
+                                                                                          keyValueMarshaller.valueMarshaller,
+                                                                                          valueValueMarshaller.valueMarshaller,
+                                                                                          mapSchema.getKey().isString()));
     }
 
     Ref<ValueMarshaller<ValueType>> createES6MapValueMarshaller(const ValueSchemaRegistryKey& schemaKey,

@@ -15,6 +15,7 @@
 #include "valdi/runtime/JavaScript/JavaScriptCircularRefChecker.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptContextEntryPoint.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptFunctionCallContext.hpp"
+#include "valdi/runtime/JavaScript/JavaScriptLiteralFactoryCache.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptTaskScheduler.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptValueMarshaller.hpp"
 #include "valdi/runtime/JavaScript/ValueFunctionWithJSValue.hpp"
@@ -35,6 +36,7 @@
 #include "valdi_core/cpp/Utils/ValueFunction.hpp"
 #include "valdi_core/cpp/Utils/ValueTypedObject.hpp"
 #include "valdi_core/cpp/Utils/ValueTypedProxyObject.hpp"
+#include <array>
 #include <atomic>
 #include <fmt/format.h>
 #include <sstream>
@@ -250,6 +252,29 @@ JSValueRef proxyObjectToJSValue(IJavaScriptContext& jsContext,
     }
 }
 
+template<size_t kCapacity>
+static JSValueRef mapToJSValueWithLiteralFactory(IJavaScriptContext& jsContext,
+                                                 JavaScriptLiteralFactoryCache& factoryCache,
+                                                 uint64_t signature,
+                                                 const ValueMap& map,
+                                                 JSValueForNativeObjectResolver* nativeObjectResolver,
+                                                 const ReferenceInfoBuilder& referenceInfoBuilder,
+                                                 JSExceptionTracker& exceptionTracker) {
+    // JavaScriptCore only scans the native stack for roots, so the converted values must live on it.
+    std::array<JSValueRef, kCapacity> values;
+    size_t valuesSize = 0;
+    for (const auto& it : map) {
+        values[valuesSize] = valueToJSValue(
+            jsContext, it.second, nativeObjectResolver, referenceInfoBuilder.withProperty(it.first), exceptionTracker);
+        if (!exceptionTracker) {
+            return jsContext.newUndefined();
+        }
+        valuesSize++;
+    }
+
+    return factoryCache.newObjectFromFactory(signature, map, values.data(), exceptionTracker);
+}
+
 JSValueRef valueToJSValue(IJavaScriptContext& jsContext,
                           const Valdi::Value& value,
                           JSValueForNativeObjectResolver* nativeObjectResolver,
@@ -294,6 +319,38 @@ JSValueRef valueToJSValue(IJavaScriptContext& jsContext,
         }
         case ValueType::Map: {
             const auto& map = *value.getMap();
+
+            auto* factoryCache = jsContext.getLiteralFactoryCache();
+            uint64_t signature = 0;
+            if (factoryCache != nullptr &&
+                factoryCache->lookup(map, signature, JavaScriptLiteralFactoryCache::Path::UntypedMap)) {
+                if (map.size() <= 8) {
+                    return mapToJSValueWithLiteralFactory<8>(jsContext,
+                                                             *factoryCache,
+                                                             signature,
+                                                             map,
+                                                             nativeObjectResolver,
+                                                             referenceInfoBuilder,
+                                                             exceptionTracker);
+                } else if (map.size() <= 24) {
+                    return mapToJSValueWithLiteralFactory<24>(jsContext,
+                                                              *factoryCache,
+                                                              signature,
+                                                              map,
+                                                              nativeObjectResolver,
+                                                              referenceInfoBuilder,
+                                                              exceptionTracker);
+                } else {
+                    return mapToJSValueWithLiteralFactory<JavaScriptLiteralFactoryCache::kMaxMapKeys>(
+                        jsContext,
+                        *factoryCache,
+                        signature,
+                        map,
+                        nativeObjectResolver,
+                        referenceInfoBuilder,
+                        exceptionTracker);
+                }
+            }
 
             auto object = jsContext.newObject(exceptionTracker);
             if (!exceptionTracker) {

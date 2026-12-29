@@ -29,6 +29,15 @@ int32_t ValdiRuntimeTweaks::getPositiveIntConfigKey(const char* key, int32_t fal
     return value > 0 ? value : fallback;
 }
 
+size_t ValdiRuntimeTweaks::getBoundedSizeConfigKey(const char* key, size_t fallback, size_t min, size_t max) const {
+    auto configKey = StringCache::getGlobal().makeStringFromLiteral(std::string_view(key));
+    auto value = _tweakValueProvider->getInt(configKey, static_cast<int32_t>(fallback));
+    if (value < 0 || static_cast<size_t>(value) < min || static_cast<size_t>(value) > max) {
+        return fallback;
+    }
+    return static_cast<size_t>(value);
+}
+
 ValdiRuntimeTweaks::ValdiRuntimeTweaks(const Shared<ITweakValueProvider>& tweakValueProvider)
     : _tweakValueProvider(tweakValueProvider) {}
 ValdiRuntimeTweaks::~ValdiRuntimeTweaks() = default;
@@ -220,6 +229,36 @@ bool ValdiRuntimeTweaks::enableFixFlexBasisFitContent() const {
 
 bool ValdiRuntimeTweaks::enableIosNativeDateFormatting() const {
     return getConfigKey("VALDI_ENABLE_IOS_NATIVE_DATE_FORMATTING");
+}
+
+bool ValdiRuntimeTweaks::enableLiteralFactory() const {
+    return getConfigKey("VALDI_LITERAL_FACTORY_ENABLED");
+}
+
+JavaScriptLiteralFactoryCache::Options ValdiRuntimeTweaks::literalFactoryOptions() const {
+    using Cache = JavaScriptLiteralFactoryCache;
+    Cache::Options options;
+    options.untypedMapMinKeys =
+        getBoundedSizeConfigKey("VALDI_LITERAL_FACTORY_MIN_KEYS", options.untypedMapMinKeys, 1, Cache::kMaxMapKeys);
+    options.typedMapFieldMinKeys = getBoundedSizeConfigKey(
+        "VALDI_LITERAL_FACTORY_TYPED_MAP_FIELD_MIN_KEYS", options.typedMapFieldMinKeys, 1, Cache::kMaxMapKeys);
+    options.typedObjectMinKeys = getBoundedSizeConfigKey(
+        "VALDI_LITERAL_FACTORY_TYPED_OBJECT_MIN_KEYS", options.typedObjectMinKeys, 1, Cache::kMaxObjectProperties);
+    options.maxKeys = getBoundedSizeConfigKey("VALDI_LITERAL_FACTORY_MAX_KEYS", options.maxKeys, 1, Cache::kMaxMapKeys);
+    options.maxObjectProperties = getBoundedSizeConfigKey(
+        "VALDI_LITERAL_FACTORY_MAX_OBJECT_PROPERTIES", options.maxObjectProperties, 1, Cache::kMaxObjectProperties);
+    options.maxObjectFactories =
+        getBoundedSizeConfigKey("VALDI_LITERAL_FACTORY_MAX_OBJECT_FACTORIES", options.maxObjectFactories, 1, 4096);
+    options.capacity = getBoundedSizeConfigKey("VALDI_LITERAL_FACTORY_CAPACITY", options.capacity, 1, 4096);
+    options.promoteAfter = getBoundedSizeConfigKey("VALDI_LITERAL_FACTORY_PROMOTE_AFTER", options.promoteAfter, 1, 1000);
+    options.candidateCapacity =
+        getBoundedSizeConfigKey("VALDI_LITERAL_FACTORY_CANDIDATE_CAPACITY", options.candidateCapacity, 1, 65536);
+    options.windowSize = getBoundedSizeConfigKey("VALDI_LITERAL_FACTORY_WINDOW_SIZE", options.windowSize, 1, 1 << 20);
+    options.bypassMissPercent =
+        getBoundedSizeConfigKey("VALDI_LITERAL_FACTORY_BYPASS_MISS_PERCENT", options.bypassMissPercent, 1, 100);
+    options.bypassWindows =
+        getBoundedSizeConfigKey("VALDI_LITERAL_FACTORY_BYPASS_WINDOWS", options.bypassWindows, 1, 1000);
+    return options;
 }
 
 int32_t ValdiRuntimeTweaks::preloadYieldChunkSize() const {

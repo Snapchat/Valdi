@@ -22,6 +22,7 @@
 namespace Valdi {
 
 class ReferenceInfoBuilder;
+class ValueMap;
 class Promise;
 class IDispatchQueue;
 
@@ -312,6 +313,18 @@ public:
                              const ValueType& value,
                              ExceptionTracker& exceptionTracker) = 0;
     virtual size_t getMapEstimatedLength(const ValueType& map, ExceptionTracker& exceptionTracker) = 0;
+
+    virtual bool lookupMapLiteralFactory(const ValueMap& /*map*/, uint64_t& /*outToken*/) {
+        return false;
+    }
+
+    virtual ValueType newMapFromLiteralFactory(uint64_t /*token*/,
+                                               const ValueMap& /*map*/,
+                                               ValueType* /*values*/,
+                                               ExceptionTracker& exceptionTracker) {
+        exceptionTracker.onError("Map literal factories are not supported by this platform");
+        return newNull();
+    }
     virtual void visitMapKeyValues(const ValueType& map,
                                    PlatformMapValueVisitor<ValueType>& visitor,
                                    ExceptionTracker& exceptionTracker) = 0;

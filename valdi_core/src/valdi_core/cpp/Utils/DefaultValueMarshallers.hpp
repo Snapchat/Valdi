@@ -531,10 +531,12 @@ class MapValueMarshaller : public ValueMarshaller<ValueType> {
 public:
     MapValueMarshaller(const Ref<PlatformValueDelegate<ValueType>>& delegate,
                        const Ref<ValueMarshaller<ValueType>>& keyValueMarshaller,
-                       const Ref<ValueMarshaller<ValueType>>& valueValueMarshaller)
+                       const Ref<ValueMarshaller<ValueType>>& valueValueMarshaller,
+                       bool keysAreStrings = false)
         : ValueMarshaller<ValueType>(delegate),
           _keyValueMarshaller(keyValueMarshaller),
-          _valueValueMarshaller(valueValueMarshaller) {}
+          _valueValueMarshaller(valueValueMarshaller),
+          _keysAreStrings(keysAreStrings) {}
     ~MapValueMarshaller() override = default;
 
     ValueType handleUnmarshallMapError(ExceptionTracker& exceptionTracker) const {
@@ -550,6 +552,11 @@ public:
         }
 
         auto length = valueMap->size();
+        uint64_t literalFactoryToken = 0;
+        if (_keysAreStrings && this->_delegate->lookupMapLiteralFactory(*valueMap, literalFactoryToken)) {
+            return unmarshallWithLiteralFactory(*valueMap, literalFactoryToken, referenceInfoBuilder, exceptionTracker);
+        }
+
         auto map = this->_delegate->newMap(static_cast<size_t>(length), exceptionTracker);
         if (!exceptionTracker) {
             return this->handleUnmarshallMapError(exceptionTracker);
@@ -603,8 +610,32 @@ public:
     }
 
 protected:
+    ValueType unmarshallWithLiteralFactory(const ValueMap& valueMap,
+                                           uint64_t literalFactoryToken,
+                                           const ReferenceInfoBuilder& referenceInfoBuilder,
+                                           ExceptionTracker& exceptionTracker) {
+        // The JavaScript delegate only hands out a token for maps of at most 64 keys, and JavaScriptCore needs the
+        // converted values on the native stack.
+        ValueType values[valueMap.size()];
+        size_t i = 0;
+        for (const auto& it : valueMap) {
+            values[i++] =
+                _valueValueMarshaller->unmarshall(it.second, referenceInfoBuilder.withProperty(it.first), exceptionTracker);
+            if (!exceptionTracker) {
+                return this->handleUnmarshallMapError(exceptionTracker);
+            }
+        }
+
+        auto map = this->_delegate->newMapFromLiteralFactory(literalFactoryToken, valueMap, values, exceptionTracker);
+        if (!exceptionTracker) {
+            return this->handleUnmarshallMapError(exceptionTracker);
+        }
+        return map;
+    }
+
     Ref<ValueMarshaller<ValueType>> _keyValueMarshaller;
     Ref<ValueMarshaller<ValueType>> _valueValueMarshaller;
+    bool _keysAreStrings;
 };
 
 template<typename ValueType>

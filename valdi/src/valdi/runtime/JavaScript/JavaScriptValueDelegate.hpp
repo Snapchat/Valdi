@@ -97,6 +97,11 @@ public:
                           ExceptionTracker& exceptionTracker) final;
 
     JSValueRef newMap(size_t capacity, ExceptionTracker& exceptionTracker) final;
+    bool lookupMapLiteralFactory(const ValueMap& map, uint64_t& outToken) final;
+    JSValueRef newMapFromLiteralFactory(uint64_t token,
+                                        const ValueMap& map,
+                                        JSValueRef* values,
+                                        ExceptionTracker& exceptionTracker) final;
     void setMapEntry(const JSValueRef& map,
                      const JSValueRef& key,
                      const JSValueRef& value,

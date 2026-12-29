@@ -8,6 +8,7 @@
 #pragma once
 
 #include "valdi/runtime/Interfaces/ITweakValueProvider.hpp"
+#include "valdi/runtime/JavaScript/JavaScriptLiteralFactoryCache.hpp"
 #include "valdi_core/cpp/Context/PlatformType.hpp"
 #include "valdi_core/cpp/Utils/Shared.hpp"
 #include "valdi_core/cpp/Utils/Value.hpp"
@@ -110,6 +111,8 @@ public:
     // 0 (default) keeps preload as a single uninterrupted task. > 0 bounds the max contiguous JS
     // occupancy during startup preload so the 5s ANR watchdog ack can run. Read via getInt.
     int32_t preloadYieldChunkSize() const;
+    bool enableLiteralFactory() const;
+    JavaScriptLiteralFactoryCache::Options literalFactoryOptions() const;
 
 private:
     Shared<ITweakValueProvider> _tweakValueProvider;
@@ -117,6 +120,7 @@ private:
     bool getConfigKey(const char* key) const;
     // The configured value when positive, otherwise `fallback`.
     int32_t getPositiveIntConfigKey(const char* key, int32_t fallback) const;
+    size_t getBoundedSizeConfigKey(const char* key, size_t fallback, size_t min, size_t max) const;
 };
 
 } // namespace Valdi

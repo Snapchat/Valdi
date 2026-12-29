@@ -139,15 +139,17 @@ public:
     Valdi::Ref<Valdi::Context> valdiContext;
     Valdi::Ref<TaskSchedulerImpl> taskScheduler;
 
-    JSContextWrapper(Valdi::IJavaScriptBridge* jsBridge, Valdi::DispatchQueue* dispatchQueue) {
+    JSContextWrapper(Valdi::IJavaScriptBridge* jsBridge,
+                     Valdi::DispatchQueue* dispatchQueue,
+                     const Valdi::IJavaScriptContextConfig& config = Valdi::IJavaScriptContextConfig()) {
         valdiContext = Valdi::makeShared<Valdi::Context>(1, Valdi::strongSmallRef(&Valdi::ConsoleLogger::getLogger()));
         valdiContext->retainDisposables();
         taskScheduler = Valdi::makeShared<TaskSchedulerImpl>(dispatchQueue, valdiContext);
 
         if (dispatchQueue == nullptr) {
-            initContext(jsBridge);
+            initContext(jsBridge, config);
         } else {
-            dispatchQueue->sync([&]() { initContext(jsBridge); });
+            dispatchQueue->sync([&]() { initContext(jsBridge, config); });
         }
 
         taskScheduler->jsContext = context.get();
@@ -209,11 +211,11 @@ public:
 private:
     Valdi::Ref<Valdi::IJavaScriptContext> context;
 
-    void initContext(Valdi::IJavaScriptBridge* jsBridge) {
+    void initContext(Valdi::IJavaScriptBridge* jsBridge, const Valdi::IJavaScriptContextConfig& config) {
         context = jsBridge->createJsContext(taskScheduler.get(), Valdi::ConsoleLogger::getLogger());
 
         JSEntry jsEntry(*context, valdiContext);
-        context->initialize(Valdi::IJavaScriptContextConfig(), jsEntry.exceptionTracker);
+        context->initialize(config, jsEntry.exceptionTracker);
         jsEntry.checkException();
     }
 };

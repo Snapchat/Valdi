@@ -11,6 +11,7 @@
 #include "valdi/runtime/JavaScript/JSFunctionWithValueFunction.hpp"
 #include "valdi/runtime/JavaScript/JSPromise.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptFunctionCallContext.hpp"
+#include "valdi/runtime/JavaScript/JavaScriptLiteralFactoryCache.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptRuntime.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptUtils.hpp"
 #include "valdi/runtime/JavaScript/ValueFunctionWithJSValue.hpp"
@@ -19,6 +20,7 @@
 #include "valdi_core/cpp/Utils/InlineContainerAllocator.hpp"
 #include "valdi_core/cpp/Utils/StaticString.hpp"
 #include "valdi_core/cpp/Utils/Trace.hpp"
+#include "valdi_core/cpp/Utils/ValueMap.hpp"
 #include "valdi_core/cpp/Utils/ValueMarshaller.hpp"
 #include "valdi_core/cpp/Utils/ValueTypedProxyObject.hpp"
 #include <boost/functional/hash.hpp>
@@ -224,6 +226,24 @@ public:
         auto& jsContext = getContext();
         auto& jsExceptionTracker = toJSExceptionTracker(exceptionTracker);
 
+        auto* factoryCache = jsContext.getLiteralFactoryCache();
+        if (factoryCache != nullptr && _literalFactoryState != LiteralFactoryState::Unavailable) {
+            if (_literalFactoryState == LiteralFactoryState::Untried &&
+                ++_instantiationsWithoutFactory >= factoryCache->getOptions().promoteAfter) {
+                buildLiteralFactory(*factoryCache);
+            }
+            if (_literalFactoryState == LiteralFactoryState::Ready) {
+                JSFunctionCallContext callContext(jsContext, propertyValues, _propertiesSize, jsExceptionTracker);
+                auto object = jsContext.callObjectAsFunction(_literalFactory.get(), callContext);
+                if (jsExceptionTracker) {
+                    return object;
+                }
+                // A factory call can hit a JS stack depth or termination condition the C API path does not;
+                // retrying on the generic path keeps flag-on output identical to flag-off.
+                jsExceptionTracker.clearError();
+            }
+        }
+
         auto object = jsContext.newObject(jsExceptionTracker);
         if (!jsExceptionTracker) {
             return jsContext.newUndefined();
@@ -256,23 +276,47 @@ public:
         return proxy;
     }
 
-    static Ref<JavaScriptClassDelegate> make(IJavaScriptContext& jsContext, size_t propertiesSize) {
+    static Ref<JavaScriptClassDelegate> make(IJavaScriptContext& jsContext, const Ref<ClassSchema>& schema) {
         InlineContainerAllocator<JavaScriptClassDelegate, JSPropertyName> allocator;
 
-        return allocator.allocate(propertiesSize, jsContext, propertiesSize);
+        return allocator.allocate(schema->getPropertiesSize(), jsContext, schema);
     }
 
 private:
+    enum class LiteralFactoryState : uint8_t { Untried, Ready, Unavailable };
+
     IJavaScriptContext& _jsContext;
     size_t _propertiesSize;
+    Ref<ClassSchema> _schema;
+    JSValueRef _literalFactory;
+    size_t _instantiationsWithoutFactory = 0;
+    LiteralFactoryState _literalFactoryState = LiteralFactoryState::Untried;
 
     friend InlineContainerAllocator<JavaScriptClassDelegate, JSPropertyName>;
 
-    JavaScriptClassDelegate(IJavaScriptContext& jsContext, size_t propertiesSize)
-        : _jsContext(jsContext), _propertiesSize(propertiesSize) {}
+    JavaScriptClassDelegate(IJavaScriptContext& jsContext, const Ref<ClassSchema>& schema)
+        : _jsContext(jsContext), _propertiesSize(schema->getPropertiesSize()), _schema(schema) {}
 
     IJavaScriptContext& getContext() const {
         return _jsContext;
+    }
+
+    void buildLiteralFactory(JavaScriptLiteralFactoryCache& factoryCache) {
+        _literalFactoryState = LiteralFactoryState::Unavailable;
+        if (_propertiesSize == 0 ||
+            !factoryCache.acceptsKeyCount(_propertiesSize, JavaScriptLiteralFactoryCache::Path::TypedObject)) {
+            return;
+        }
+
+        std::vector<StringBox> keys;
+        keys.reserve(_propertiesSize);
+        for (size_t i = 0; i < _propertiesSize; i++) {
+            keys.emplace_back(_schema->getProperty(i).name);
+        }
+        _literalFactory = factoryCache.compileObjectFactory(keys);
+        if (!_literalFactory.empty()) {
+            _literalFactoryState = LiteralFactoryState::Ready;
+        }
     }
 };
 
@@ -626,6 +670,21 @@ JSValueRef JavaScriptValueDelegate::newMap(size_t /*capacity*/, ExceptionTracker
     return _jsContext->newObject(toJSExceptionTracker(exceptionTracker));
 }
 
+bool JavaScriptValueDelegate::lookupMapLiteralFactory(const ValueMap& map, uint64_t& outToken) {
+    auto* factoryCache = _jsContext->getLiteralFactoryCache();
+    return factoryCache != nullptr && !map.empty() &&
+           factoryCache->lookup(map, outToken, JavaScriptLiteralFactoryCache::Path::TypedMapField);
+}
+
+JSValueRef JavaScriptValueDelegate::newMapFromLiteralFactory(uint64_t token,
+                                                             const ValueMap& map,
+                                                             JSValueRef* values,
+                                                             ExceptionTracker& exceptionTracker) {
+    auto* factoryCache = _jsContext->getLiteralFactoryCache();
+    SC_ASSERT_NOTNULL(factoryCache);
+    return factoryCache->newObjectFromFactory(token, map, values, toJSExceptionTracker(exceptionTracker));
+}
+
 void JavaScriptValueDelegate::setMapEntry(const JSValueRef& map,
                                           const JSValueRef& key,
                                           const JSValueRef& value,
@@ -867,7 +926,7 @@ JSValueRef JavaScriptValueDelegate::newBridgedPromise(const Ref<Promise>& promis
 
 Ref<PlatformObjectClassDelegate<JSValueRef>> JavaScriptValueDelegate::newObjectClass(
     const Ref<ClassSchema>& schema, ExceptionTracker& exceptionTracker) {
-    auto classDelegate = JavaScriptClassDelegate::make(*_jsContext, schema->getPropertiesSize());
+    auto classDelegate = JavaScriptClassDelegate::make(*_jsContext, schema);
 
     size_t propertyIndex = 0;
     for (const auto& property : *schema) {

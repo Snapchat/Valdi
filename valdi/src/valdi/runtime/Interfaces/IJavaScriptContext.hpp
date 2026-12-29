@@ -12,6 +12,7 @@
 #include "utils/platform/BuildOptions.hpp"
 #include "valdi/runtime/JavaScript/JSClassDefinition.hpp"
 #include "valdi/runtime/JavaScript/JSFunctionExportMode.hpp"
+#include "valdi/runtime/JavaScript/JavaScriptLiteralFactoryCache.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptLong.hpp"
 #include "valdi/runtime/JavaScript/JavaScriptTypes.hpp"
 #include "valdi_core/cpp/Threading/DispatchQueue.hpp"
@@ -85,6 +86,8 @@ struct IJavaScriptContextConfig {
     // Whether the runtime was started with the debugger service. Only consulted when the process has opted in
     // with IJavaScriptContext::setRemoteDebuggerRequiresDebuggerService().
     bool enableRemoteDebugger = false;
+    bool enableLiteralFactory = false;
+    JavaScriptLiteralFactoryCache::Options literalFactoryOptions;
 };
 
 struct IJavaScriptContextDebuggerInfo {
@@ -361,6 +364,9 @@ public:
 
     JavaScriptValueMarshaller* getValueMarshaller() const;
 
+    JavaScriptLiteralFactoryCache* getLiteralFactoryCache() const;
+    void setLiteralFactoryCache(std::unique_ptr<JavaScriptLiteralFactoryCache> literalFactoryCache);
+
     bool utf16Disabled() const;
     bool remoteDebuggerEnabled() const;
 
@@ -466,6 +472,7 @@ private:
     bool _tearingDown = false;
 
     std::unique_ptr<JavaScriptValueMarshaller> _valueMarshaller;
+    std::unique_ptr<JavaScriptLiteralFactoryCache> _literalFactoryCache;
 
     StashedJSValue* doGetStashedJSValue(const JSValueID& id);
 

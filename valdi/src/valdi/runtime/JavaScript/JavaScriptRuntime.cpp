@@ -626,6 +626,10 @@ Result<Void> JavaScriptRuntime::initializeContext() {
 
     IJavaScriptContextConfig config;
     config.enableRemoteDebugger = _enableDebugger;
+    config.enableLiteralFactory = runtimeTweaks != nullptr && runtimeTweaks->enableLiteralFactory();
+    if (config.enableLiteralFactory) {
+        config.literalFactoryOptions = runtimeTweaks->literalFactoryOptions();
+    }
 
     JSExceptionTracker exceptionTracker(*jsContext);
     jsContext->initialize(config, exceptionTracker);
