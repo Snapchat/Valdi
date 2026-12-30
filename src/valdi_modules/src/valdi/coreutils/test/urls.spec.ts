@@ -21,6 +21,13 @@ describe('coreutils > url', () => {
     expect(urls.decodeQueryParams('foo=bar&foo=baz')).toEqual({ foo: 'baz' });
   });
 
+  it('should keep equals signs in query param values', () => {
+    expect(urls.decodeQueryParams('token=YWJjZA==')).toEqual({ token: 'YWJjZA==' });
+    expect(urls.decodeQueryParams('foo=a=b&bar=baz')).toEqual({ foo: 'a=b', bar: 'baz' });
+    expect(urls.decodeQueryParams('foo=')).toEqual({ foo: '' });
+    expect(urls.decodeQueryParams('foo')).toEqual({ foo: undefined });
+  });
+
   it('should create a url with params', () => {
     expect(urls.pathWithParams('', { foo: 'bar', bar: 'baz' })).toEqual('?foo=bar&bar=baz');
     expect(urls.pathWithParams('http://foo', { foo: 'bar', bar: 'baz' })).toEqual('http://foo?foo=bar&bar=baz');
@@ -33,6 +40,15 @@ describe('coreutils > url', () => {
     expect(urls.paramsFromUrl('http://foo?')).toEqual({});
     expect(urls.paramsFromUrl('http://foo?foo=bar')).toEqual({ foo: 'bar' });
     expect(urls.paramsFromUrl('http://foo?foo=bar%20bar&bar=baz')).toEqual({ foo: 'bar bar', bar: 'baz' });
+  });
+
+  it('should ignore the fragment when returning params from a url', () => {
+    expect(urls.paramsFromUrl('http://foo?foo=bar#section')).toEqual({ foo: 'bar' });
+    expect(urls.paramsFromUrl('http://foo#section?foo=bar')).toEqual({});
+  });
+
+  it('should keep question marks in params from a url', () => {
+    expect(urls.paramsFromUrl('http://foo?next=/path?id=7')).toEqual({ next: '/path?id=7' });
   });
 
   it('should return hostname from a url', () => {
