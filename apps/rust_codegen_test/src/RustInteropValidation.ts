@@ -2,15 +2,21 @@
 
 import { isVersionAtLeast } from 'valdi_core/src/CompilerIntrinsics';
 import {
+  Accumulator,
   Operation,
   Unit,
+  absentModuleTag,
+  absentModuleTransform,
   add,
   applyCallback,
   callOptionalCallback,
   callProxy,
+  callProxyOnChange,
   callStored,
   callStoredProxy,
   copyPoint,
+  defaultPoint,
+  describeProxy,
   echoBytes,
   echoBytesBox,
   echoFlags,
@@ -45,7 +51,14 @@ import {
   makeResolvedFuture,
   makeResolvedStringFuture,
   makeResolvedVoidFuture,
+  moduleBuild,
+  moduleEnabled,
+  moduleTags,
+  moduleVersion,
+  optionalModuleTag,
+  optionalModuleTransform,
   readAnyNumber,
+  readProxyTag,
   storeCallback,
   storeBytes,
   storePoint,
@@ -80,6 +93,16 @@ export function validateSynchronousRustInterop(): void {
     assertEqual(integers[1], -integer, 'negative bigint array');
     assertEqual(integers[2], BigInt(0), 'zero bigint array');
   }
+
+  assertEqual(moduleVersion, '1.0.0', 'module string property');
+  assertEqual(moduleBuild, 42, 'module number property');
+  assertEqual(moduleEnabled, true, 'module boolean property');
+  assertDeepEqual(defaultPoint, { x: 7, label: 'default', enabled: true }, 'module model property');
+  assertDeepEqual(moduleTags, ['rust', 'valdi'], 'module string array property');
+  assertEqual(optionalModuleTag, 'beta', 'present optional module string property');
+  assertEqual(absentModuleTag, undefined, 'absent optional module string property');
+  assertEqual(optionalModuleTransform?.(21), 42, 'present optional module callback property');
+  assertEqual(absentModuleTransform, undefined, 'absent optional module callback property');
 
   assertEqual(add(20, 22), 42, 'primitive call');
   assertEqual(greet('TypeScript'), 'Hello, TypeScript', 'string call');
@@ -145,7 +168,15 @@ export function validateRetainedRustInterop(): void {
   );
   assertEqual(makeCallback(40)(2), 42, 'Rust callback');
 
-  const tsProxy = {
+  const tsProxy: Accumulator = {
+    name: 'ts-accumulator',
+    initialCount: 12,
+    enabled: true,
+    origin: { x: 3, label: 'ts-origin', enabled: true },
+    tag: 'ts-tag',
+    onChange(value: number): number {
+      return value + 10;
+    },
     add(value: number): number {
       return value + 40;
     },
@@ -153,7 +184,24 @@ export function validateRetainedRustInterop(): void {
       return 'TypeScript proxy';
     },
   };
+  const tsProxyMinimal: Accumulator = {
+    name: 'ts-minimal',
+    initialCount: 0,
+    enabled: false,
+    origin: { x: 0, label: 'zero', enabled: false },
+    add(value: number): number {
+      return value;
+    },
+    label(): string {
+      return 'TypeScript minimal proxy';
+    },
+  };
   assertEqual(callProxy(tsProxy, 2), 42, 'borrowed TypeScript proxy');
+  assertEqual(describeProxy(tsProxy), 'ts-accumulator:12:true:3:ts-origin', 'TypeScript proxy non-function properties');
+  assertEqual(readProxyTag(tsProxy), 'ts-tag', 'TypeScript proxy present optional string property');
+  assertEqual(readProxyTag(tsProxyMinimal), undefined, 'TypeScript proxy absent optional string property');
+  assertEqual(callProxyOnChange(tsProxy, 32), 42, 'TypeScript proxy present optional callback property');
+  assertEqual(callProxyOnChange(tsProxyMinimal, 32), undefined, 'TypeScript proxy absent optional callback property');
   assertEqual(echoOptionalProxy(tsProxy)?.add(2), 42, 'present optional proxy');
   assertEqual(echoOptionalProxy(undefined), undefined, 'absent optional proxy');
   assertEqual(
@@ -164,7 +212,29 @@ export function validateRetainedRustInterop(): void {
   assertEqual(callOptionalCallback(2, undefined), undefined, 'absent optional callback');
   storeProxy(tsProxy);
   assertEqual(callStoredProxy(2), 42, 'retained TypeScript proxy');
-  assertEqual(makeProxy(40).add(2), 42, 'Rust proxy');
+
+  const rustProxy = makeProxy(40);
+  assertEqual(rustProxy.add(2), 42, 'Rust proxy');
+  assertEqual(rustProxy.name, 'Accumulator(40)', 'Rust proxy string property');
+  assertEqual(rustProxy.initialCount, 40, 'Rust proxy number property');
+  assertEqual(rustProxy.enabled, true, 'Rust proxy boolean property');
+  assertDeepEqual(rustProxy.origin, { x: 40, label: 'rust-proxy', enabled: true }, 'Rust proxy model property');
+  assertEqual(rustProxy.tag, 'seed-40', 'Rust proxy present optional string property');
+  assertEqual(rustProxy.onChange?.(2), 42, 'Rust proxy present optional callback property');
+  assertEqual(
+    describeProxy(rustProxy),
+    'Accumulator(40):40:true:40:rust-proxy',
+    'Rust proxy non-function properties round-trip',
+  );
+  assertEqual(readProxyTag(rustProxy), 'seed-40', 'Rust proxy optional string round-trip');
+  assertEqual(callProxyOnChange(rustProxy, 2), 42, 'Rust proxy optional callback round-trip');
+
+  const emptyRustProxy = makeProxy(0);
+  assertEqual(emptyRustProxy.enabled, false, 'empty Rust proxy boolean property');
+  assertEqual(emptyRustProxy.tag, undefined, 'empty Rust proxy absent optional string property');
+  assertEqual(emptyRustProxy.onChange, undefined, 'empty Rust proxy absent optional callback property');
+  assertEqual(readProxyTag(emptyRustProxy), undefined, 'empty Rust proxy absent optional string round-trip');
+  assertEqual(callProxyOnChange(emptyRustProxy, 2), undefined, 'empty Rust proxy absent optional callback round-trip');
 }
 
 export function validateRustFutures(): Promise<void> {

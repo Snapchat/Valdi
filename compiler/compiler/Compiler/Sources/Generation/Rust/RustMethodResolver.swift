@@ -20,13 +20,16 @@ struct RustMethodResolver {
                 property: property,
                 rustName: try propertyNames.allocate(
                     property.name, resolved: property.name.snakeCased.rustIdentifier))
+            let isMethod: Bool
             let parameters: [ValdiModelProperty]
             let returnType: ValdiModelPropertyType
             switch property.type {
             case .function(let values, let value, _, _, _):
+                isMethod = true
                 parameters = values
                 returnType = value
             default:
+                isMethod = false
                 parameters = []
                 returnType = property.type
             }
@@ -41,8 +44,11 @@ struct RustMethodResolver {
             }
             return RustResolvedMethod(
                 property: resolvedProperty,
+                isMethod: isMethod,
                 parameters: resolvedParameters,
-                returnType: try resolver.resolve(returnType, namePath: [property.name, "Return"]))
+                returnType: try resolver.resolve(
+                    returnType,
+                    namePath: isMethod ? [property.name, "Return"] : [property.name]))
         }
     }
 }

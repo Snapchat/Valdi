@@ -52,6 +52,26 @@ final class RustProxyGenerator {
         let borrowedMethods = methods.map { method in
             let parameters = method.parameters.map { "\($0.name): \($0.type.rustBorrowedType)" }.joined(
                 separator: ", ")
+            if !method.isMethod {
+                if method.returnType.rustOwnedType == "()" {
+                    return """
+                            pub fn \(method.property.rustName)(&self) -> Result<(), String> {
+                                let _ = self.0.property("\(method.property.property.name.escapedForRustStringLiteral)")?;
+                                Ok(())
+                            }
+                        """
+                }
+                let valueReader = method.returnType.deserializeExpression(
+                    from: "property_value",
+                    borrowed: false,
+                    coreModule: "valdi_core_rust")
+                return """
+                        pub fn \(method.property.rustName)(&self) -> Result<\(method.returnType.rustOwnedType), String> {
+                            let property_value = self.0.property("\(method.property.property.name.escapedForRustStringLiteral)")?;
+                            \(valueReader)
+                        }
+                    """
+            }
             let callMarshaller = method.parameters.isEmpty ? "_marshaller" : "marshaller"
             let values = method.parameters.map { parameter in
                 "                \(parameter.type.pushStatement(value: parameter.name, to: callMarshaller, asReturnValue: false, coreModule: "valdi_core_rust"))"

@@ -47,10 +47,25 @@ export enum Unit {
  * @ExportProxy
  */
 export interface Accumulator {
+  name: string;
+  initialCount: number;
+  enabled: boolean;
+  origin: Point;
+  tag?: string;
+  onChange?: (value: number) => number;
   add(value: number): number;
   label(): string;
 }
 
+export const moduleVersion: string;
+export const moduleBuild: number;
+export const moduleEnabled: boolean;
+export const defaultPoint: Point;
+export const moduleTags: string[];
+export const optionalModuleTag: string | undefined;
+export const absentModuleTag: string | undefined;
+export const optionalModuleTransform: ((value: number) => number) | undefined;
+export const absentModuleTransform: ((value: number) => number) | undefined;
 export const add: (left: number, right: number) => number;
 export const negate: (value: boolean) => boolean;
 export const greet: (name: string) => string;
@@ -65,6 +80,9 @@ export const echoKeyword: (value: KeywordModel) => KeywordModel;
 export const storePoint: (point: Point) => void;
 export const storedPointX: () => number;
 export const callProxy: (proxy: Accumulator, value: number) => number;
+export const describeProxy: (proxy: Accumulator) => string;
+export const readProxyTag: (proxy: Accumulator) => string | undefined;
+export const callProxyOnChange: (proxy: Accumulator, value: number) => number | undefined;
 export const echoOptionalProxy: (proxy?: Accumulator) => Accumulator | undefined;
 export const storeProxy: (proxy: Accumulator) => void;
 export const callStoredProxy: (value: number) => number;
